@@ -17489,7 +17489,10 @@ function p85Go(v){
   if(v==="words"){var w=it.ids||p85WeakWords().slice(0,15);ui.mixQueue=null;clearTransientUI();ui.bnav="wordbook";ui.view="word";ui.learnOpen=true;startSessionFromIds(w,"よくまちがえる言葉");return;}
   if(v==="new"){p71Start();return;}
   if(v.indexOf("test:")===0){p58Start(v.slice(5));return;}
-  if(v==="compose"){var b=document.createElement("button");b.type="button";b.style.display="none";b.setAttribute("data-act","openlearn");b.setAttribute("data-val","compose");document.body.appendChild(b);try{b.click();}finally{b.remove();}return;}
+  /* 瞬間作文：声・文字で答える新しい画面（phase90_out）があればそれを開く。なければ学習タブの瞬間作文へ
+     （2026-11-28 不具合：ui.view だけ変えて ui.bnav がホームのままだったので、押しても画面が変わらなかった） */
+  if(v==="compose"){if(typeof pswOpen==="function"){try{pswOpen("say");return;}catch(_){}}
+    clearTransientUI();ui.session=null;ui.composeSession=null;ui.bnav="wordbook";ui.view="compose";ui.composeSub="select";ui.learnOpen=true;saveUI();render();window.scrollTo(0,0);return;}
 }
 document.addEventListener("click",function(e){
   var el=e.target.closest&&e.target.closest("[data-act]");if(!el)return;var a=el.getAttribute("data-act");
