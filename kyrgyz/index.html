@@ -22135,7 +22135,7 @@ function mountPage(){unmountPage();if(!g3Ok())return;var hero=document.querySele
     /* 育てる画面はいつも同じ場所（外の草原＝村）。ゆりかご・子猫なども外に出す（2026-11-28 Yuta） */
     var inside=false;var VL=null;try{VL=pGrVil();}catch(_){}v.setEnv("steppe",{ranch:1,vil:VL});
     v.dist=clamp(v.h*1.55+1.15,1.8,inside?3.4:7);v.pitch=.28;v.yaw=-1.1;v.st.hd=.5;v.st.tm=1.5;
-    v.onlost=function(){if(PV!==v)return;unmountPage();hero.classList.remove("g3","fs");hero.style.background="";Array.prototype.slice.call(hero.querySelectorAll(".pgr-g3l,.pgr-g3h,.pgr-g3fs")).forEach(function(x){x.remove();});};
+    v.onlost=function(){if(PV!==v)return;unmountPage();hero.classList.remove("g3","fs");hero.style.background="";Array.prototype.slice.call(hero.querySelectorAll(".pgr-g3l,.pgr-g3h,.pgr-g3fs,.pgr-g3bk")).forEach(function(x){x.remove();});};
     /* 牧場：育てたことのある仲間を全員ならべる（育てていない仲間は、育ったところの姿で） */
     var S0=pGrSt(),T0=pGrPts().p,oth=PGR_ORDER.filter(function(id){return id!==s.k&&S0.own[id];});
     oth.forEach(function(id,ix){var K2=pGrKind(id),o2=S0.own[id],i2=pGrStage(pGrKP(id,T0)).i,b2=o2.br||null;if(K2.brAt&&i2>=K2.brAt&&!b2)i2=K2.brAt-1;
@@ -22153,7 +22153,7 @@ function mountPage(){unmountPage();if(!g3Ok())return;var hero=document.querySele
     var hint=document.createElement("div");hint.className="pgr-g3h";hint.textContent="指でまわす・2本指で拡大・仲間をタップ";hero.appendChild(hint);setTimeout(function(){hint.classList.add("off");},4500);
     /* 全画面で見る */
     var fb=document.createElement("button");fb.type="button";fb.className="pgr-g3fs";fb.setAttribute("aria-label","全画面で見る");fb.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
-    hero.appendChild(fb);fb.addEventListener("click",function(e){e.stopPropagation();e.preventDefault();fsToggle(hero);});
+    hero.appendChild(fb);fsBtn(fb,function(){fsToggle(hero);});
   }catch(e){try{console.warn("g3 page",e&&e.message);}catch(_){}if(v)v.dispose();hero.classList.remove("g3");hero.style.background="";if(cv.parentNode)cv.parentNode.removeChild(cv);}}
 /* 全画面：ページいっぱいに広げる（使える端末では本当の全画面にもする）。スマホを横にすると、その形いっぱいに大きく映る */
 function fsToggle(hero,off){var on=!off&&!hero.classList.contains("fs");
@@ -22161,7 +22161,13 @@ function fsToggle(hero,off){var on=!off&&!hero.classList.contains("fs");
   var fb=hero.querySelector(".pgr-g3fs");if(fb){fb.setAttribute("aria-label",on?"全画面をやめる":"全画面で見る");fb.innerHTML=on?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';}
   try{if(on&&hero.requestFullscreen&&!document.fullscreenElement){var pr=hero.requestFullscreen({navigationUI:"hide"});if(pr&&pr.then)pr.then(function(){try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(function(){});}catch(_){}}).catch(function(){});}
     else if(!on&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}catch(_){}
-  if(on){var h=hero.querySelector(".pgr-g3h");if(h){h.textContent="スマホを横にすると大きく見えます・右上の×でもどる";h.classList.remove("off");setTimeout(function(){h.classList.add("off");},4000);}}}
+  /* もどるボタン：右上はアプリのバーに隠れることがあるので、下にも大きく出す */
+  var bk=hero.querySelector(".pgr-g3bk");if(on&&!bk){bk=document.createElement("button");bk.type="button";bk.className="pgr-g3bk";bk.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>もどる';hero.appendChild(bk);fsBtn(bk,function(){fsToggle(hero,1);});}
+  else if(!on&&bk)bk.remove();
+  if(on){var h=hero.querySelector(".pgr-g3h");if(h){h.textContent="スマホを横にすると大きく見えます・下の「もどる」で元の画面へ";h.classList.remove("off");setTimeout(function(){h.classList.add("off");},4000);}}}
+/* 指を離した時点ですぐ反応させる（click が来ない端末でも押せるように）。二重には動かない */
+function fsBtn(el,fn){var t=0;function go(e){e.stopPropagation();e.preventDefault();var n=Date.now();if(n-t<450)return;t=n;fn();}
+  el.addEventListener("pointerdown",function(e){e.stopPropagation();});el.addEventListener("pointerup",go);el.addEventListener("click",go);el.addEventListener("touchend",go,{passive:false});}
 document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement){var h=document.querySelector("#pgrpage .pgr-hero.fs");if(h)fsToggle(h,1);}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){var h=document.querySelector("#pgrpage .pgr-hero.fs");if(h){e.stopPropagation();fsToggle(h,1);}}},true);
 function unmountPage(){if(PV){PV.dispose();PV=null;}document.body.classList.remove("pgr-fs");try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}catch(_){}}
@@ -22236,7 +22242,10 @@ var css=document.createElement("style");css.textContent=
   ".pgr-g3l span{margin-left:5px;font-size:11px;opacity:.85}"+
   ".pgr-g3fs{position:absolute;right:8px;top:8px;width:38px;height:38px;border-radius:12px;border:0;background:rgba(20,16,30,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}"+
   ".pgr-hero.g3.fs{position:fixed;inset:0;z-index:400;aspect-ratio:auto;max-height:none;width:100%;height:100%;margin:0;border-radius:0}"+
-  ".pgr-hero.g3.fs .pgr-g3fs{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:44px;height:44px}"+
+  ".pgr-hero.g3.fs .pgr-g3fs{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:48px;height:48px;z-index:5}"+
+  ".pgr-g3fs,.pgr-g3bk{touch-action:manipulation;-webkit-tap-highlight-color:transparent}"+
+  ".pgr-g3bk{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;gap:6px;height:48px;padding:0 20px 0 14px;border:2px solid rgba(255,255,255,.85);border-radius:99px;background:rgba(20,16,30,.72);color:#fff;font-size:16px;font-weight:700;white-space:nowrap;line-height:1;cursor:pointer}"+
+  ".pgr-hero.g3.fs .pgr-g3h{bottom:calc(76px + env(safe-area-inset-bottom))}"+
   ".pgr-hero.g3.fs .pgr-g3l{top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));font-size:13px}"+
   "body.pgr-fs{overflow:hidden}"+
   ".pgr-g3l b{font-size:13px}.pgr-g3l i{font-style:normal;margin-left:6px;padding:0 6px;border-radius:99px;background:rgba(255,214,110,.9);color:#2B2233;font-size:11px}.pgr-g3l small{display:block;opacity:.8;font-size:11px}"+
