@@ -68,7 +68,7 @@ async function p50Init(){
       if(id==="settings"&&typeof p85MergeSettings==="function"){try{p85MergeSettings(JSON.parse(body.v));}catch(_){}}
       var local=JSON.stringify(p50Payloads()[id]);
       if(body.v===local){P50.sent[id]=body.v;P50.meta[id]=body.t;return;}
-      if((body.t||0)>(P50.meta[id]||0)||/^lg\d/.test(id)){try{p50Adopt(id,JSON.parse(body.v));P50.sent[id]=body.v;P50.meta[id]=body.t;adopted=true;}catch(_){}}
+      if((body.t||0)>(P50.meta[id]||0)||/^lg\d/.test(id)||id==="lis"){try{p50Adopt(id,JSON.parse(body.v));P50.sent[id]=body.v;P50.meta[id]=body.t;adopted=true;}catch(_){}}
     });
     clearTimeout(to);
     lset(P50.metaKey,P50.meta);

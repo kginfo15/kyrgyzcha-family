@@ -1242,8 +1242,8 @@ function p85TimeCard(){
   h+='<div class="p85c-tsub">直近14日</div><div class="p85c-tchart">'+p85TimeChart(D,goal)+'</div>';
   /* この7日の内訳 */
   var by={},from=Math.floor(D[7].d.getTime()/1000);p85Recent(8).forEach(function(e){if(e[0]>=from)by[e[1]]=(by[e[1]]||0)+e[4];});
-  var rd7=0;D.slice(7).forEach(function(x){rd7+=x.r||0;});
-  var rows=P85_TMODE.map(function(r){var s=0;r[2].forEach(function(k){s+=by[k]||0;});return {name:r[1],s:s};}).concat([{name:"講義・文法書を読む",s:rd7}]).filter(function(r){return r.s>=30;}).sort(function(a,b){return b.s-a.s;});
+  var rd7=0;D.slice(7).forEach(function(x){rd7+=x.r||0;});var ls7=0,LS=p85Set().ls||{};D.slice(7).forEach(function(x){ls7+=LS[x.k]||0;});ls7=Math.min(ls7,rd7);/* 長文を聞いた時間（phase97）は rt にも入っているので、読む時間から分けて出す */
+  var rows=P85_TMODE.map(function(r){var s=0;r[2].forEach(function(k){s+=by[k]||0;});return {name:r[1],s:s};}).concat([{name:"講義・文法書を読む",s:rd7-ls7},{name:"長文を聞く（リスニング）",s:ls7}]).filter(function(r){return r.s>=30;}).sort(function(a,b){return b.s-a.s;});
   if(rows.length){var mx=rows[0].s;h+='<div class="p85c-tsub">この7日の内訳</div>'+rows.map(function(r){return '<div class="p85c-trow2"><span>'+r.name+'</span><i><b style="width:'+Math.max(3,Math.round(r.s/mx*100))+'%"></b></i><em>'+p85HM(r.s)+'</em></div>';}).join("");}
   h+='<p class="p85c-tnote">問題は、画面に出てから答えるまでの時間を数えます（ほかのアプリを開いていた時間は引き、1問は長くても2分まで）。弱点の講義と文法書は、読んでいる時間も数えます。ただし1分なにも操作しないと止まり、画面に触れるとまた数え始めます。目標はホームの「今日やること」で選んだ時間（100日コース中はコースの時間）です。</p>';
   return h+'</div>';
