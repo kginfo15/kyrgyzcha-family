@@ -24,7 +24,7 @@ function p91Data(){
     var L=p56LevelState(),cols=["#F2B705","#E5332A","#8E5BE8"];
     P_LVLS.slice(0,3).forEach(function(lv,i){d.steps.push({lv:lv,f:Math.min(1,(L[lv].passed?100:L[lv].pct)/100),col:cols[i],cur:lv===L.cur});});
     var c=L[L.cur];d.cap=p91Chip(L.cur,cols[Math.max(0,P_LVLS.indexOf(L.cur))])+'<b class="p91-pct">'+c.pct+'%</b><span>覚えた単語 '+c.k.toLocaleString()+' / '+c.n.toLocaleString()+'</span>';
-    d.lvAct="p91stats";
+    d.lvAct=typeof p90KyOpen==="function"?"p90kyopen":"p91stats";
   }
   /* これまでの累計の勉強時間（問題・講義を読む時間をふくむ。Yuta 2026-11-29） */
   try{if(typeof p85Totals==="function")d.tot=p91Tot(p85Totals().s);}catch(_){}
@@ -97,9 +97,9 @@ function p91Hero(){
   var d=p91Data(),F0=null,gain='';
   try{F0=p91Start(d.steps);var c=d.steps.filter(function(x){return x.cur;})[0]||d.steps[0],ci=d.steps.indexOf(c),g=Math.round((c.f-F0[ci])*100);if(g>0)gain='<em class="p91-up">今日 +'+g+'%</em>';}catch(_){}
   return '<div class="p91-hero">'+
-    '<button type="button" class="p91-rb" data-act="'+d.ring.act+'" aria-label="'+d.ring.lab+' '+d.ring.v+' / '+d.ring.max+d.ring.unit+'"><small>'+d.ring.lab+'</small>'+p91Ring(d.ring)+
-      '<span class="p91-strk'+(d.streak>0?" on":"")+'">'+d.streak+'<i>日連続</i></span></button>'+
-    '<button type="button" class="p91-sb" data-act="'+d.lvAct+'" aria-label="いまの現在地。くわしく見る'+(d.tot?'。これまでの勉強 '+d.tot:'')+'"><small>いまの現在地 ›</small>'+(d.tot?'<span class="p91-tot"><i>累計</i>'+d.tot+'</span>':'')+p91Stairs(d.steps,F0)+'<span class="p91-cap">'+d.cap+'</span>'+gain+'</button>'+
+    '<button type="button" class="p91-rb" data-act="'+d.ring.act+'" aria-label="'+d.ring.lab+' '+d.ring.v+' / '+d.ring.max+d.ring.unit+(d.tot?'、これまでの累計 '+d.tot:'')+'"><small>'+d.ring.lab+'</small>'+p91Ring(d.ring)+
+      '<span class="p91-strk'+(d.streak>0?" on":"")+'">'+d.streak+'<i>日連続</i></span>'+(d.tot?'<span class="p91-tot"><i>累計</i><b>'+d.tot+'</b></span>':'')+'</button>'+
+    '<button type="button" class="p91-sb" data-act="'+d.lvAct+'" aria-label="いまの現在地。くわしく見る"><small>いまの現在地 ›</small>'+p91Stairs(d.steps,F0)+'<span class="p91-cap">'+d.cap+'</span>'+gain+'</button>'+
   '</div>';
 }
 if(typeof renderHome==="function"){
@@ -127,12 +127,13 @@ document.addEventListener("click",function(e){
   var st=document.createElement("style");
   st.textContent=
   '.p91-hero{--p91trk:var(--card2);--p91fr:var(--card2);--p91sd:var(--line);--p91tp:var(--lineStrong);--p91a2:var(--sub)}'+
-  '.p91-hero{display:grid;grid-template-columns:100px 1fr;gap:8px;margin-bottom:10px}'+
+  '.p91-hero{display:grid;grid-template-columns:108px 1fr;gap:8px;margin-bottom:10px}'+
   '.p91-hero>button{position:relative;display:flex;flex-direction:column;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 7px;color:var(--ink);font:inherit;cursor:pointer;min-width:0;overflow:hidden}'+
   '.p91-hero>button::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,var(--accentSoft),transparent 70%);pointer-events:none}'+
-  '.p91-tot{position:absolute;top:8px;right:10px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}.p91-tot i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);margin-right:3px}'+
+  /* 累計の勉強時間：今日の勉強のすぐ下（Yuta 2026-11-29「今日の勉強時間の近くに累積」） */
+  '.p91-tot{position:relative;display:flex;align-items:baseline;justify-content:center;gap:3px;width:100%;margin-top:5px;padding-top:5px;border-top:1px solid var(--line);white-space:nowrap;line-height:1.1}.p91-tot i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted)}.p91-tot b{font-size:13px;font-weight:800;color:var(--ink)}@media (max-width:350px){.p91-tot{gap:2px}.p91-tot i{font-size:10px}.p91-tot b{font-size:12px;letter-spacing:-.03em}}'+
   '.p91-hero small{position:relative;align-self:flex-start;font-size:11.5px;font-weight:700;color:var(--muted);margin-left:2px;white-space:nowrap}'+
-  '.p91-ring{position:relative;width:74px;height:auto;display:block;margin-top:1px}'+
+  '.p91-ring{position:relative;width:68px;height:auto;display:block;margin-top:1px}'+
   '.p91-rv{font-size:24px;font-weight:800;fill:var(--ink)}.p91-ru{font-size:10.5px;font-weight:700;fill:var(--muted)}.p91-rd{font-size:10px;font-weight:800;fill:var(--accent)}'+
   '.p91-strk{position:relative;font-size:14px;font-weight:800;color:var(--muted);line-height:1.1}.p91-strk i{font-style:normal;font-size:11px;font-weight:700;margin-left:1px}.p91-strk.on{color:#F08A24}'+
   '.p91-st{position:relative;width:100%;max-width:200px;height:86px;display:block;margin:0 auto}'+

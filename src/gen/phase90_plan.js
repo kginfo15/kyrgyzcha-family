@@ -232,6 +232,7 @@ function p90Html(){
   var P=p90Level(),h='',ST={reached:["到達","ok"],almost:["ほぼ到達","warn"],working:["学習中",""]};
   h+='<div class="p90-now"><div><span>いまの現在地</span><b style="color:'+P.cur.col+'">'+P.cur.lv+' <small>'+P.pct+'%</small></b></div><div><span>'+P.cur.lv+'まで</span><b>'+(P.remain>0?'約'+P.remain+'<small>時間</small>':'到達')+'</b></div><div><span>このペースで</span><b>'+(P.remain<=0?'—':(P.dayN?'約'+P.dayN+'<small>日</small>':'—'))+'</b></div></div>';
   h+=p90Bar(P,true)+'<div class="p90-scale"><span>0</span><span style="left:'+(150/7)+'%">A1 150h</span><span style="left:'+(350/7)+'%">A2 350h</span><span style="right:0">B1 700h</span></div>';
+  try{h+=p90Sched(P);}catch(_){}
   h+='<div class="p90-est"><p>'+(P.remain>0?P.cur.lv+'まで <b>約'+P.remain+'時間</b>（幅をみて'+P.lo+'〜'+P.hi+'時間）':P.cur.lv+'に到達しています')+(P.dy!=null&&P.dy!==0?'<span class="p90-dy '+(P.dy<0?"dn":"up")+'">昨日より '+(P.dy<0?'':'+')+P.dy+'時間</span>':'')+'</p>'+
     '<p class="p85c-fnote" style="margin:4px 0 0">推定の確かさ：<b>'+P.conf+'</b>。'+(P.conf==="低い"?'まだ材料が少ないので、幅を広くとっています。'+P.cur.lv+'の問題を解き、到達テストを受けると確かになります。':P.conf==="中"?'到達テストかミニ模試を受けると、もっと確かになります。':'最近のテストと、たくさんの問題の結果から出しています。')+
     ' いまの位置は学習時間に直すと約'+P.pos+'時間ぶんで、記録した勉強時間は'+P.logged+'時間です。'+(P.pace?'この14日の平均は1日'+P.pace+'分。':'')+'目安で、合格を約束するものではありません。</p></div>';
@@ -349,3 +350,94 @@ if(typeof p87PlanHtml==="function"){var _p90Plan87=p87PlanHtml;p87PlanHtml=funct
     '.p90-ta{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;line-height:1.6;padding:10px 12px;resize:vertical}';
   try{var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);}catch(_){}
 })();
+
+/* ---------- 予定表のグラフ：横軸＝日付。このペースだと、いつ A1・A2・B1 に届くか（Yuta 2026-11-29） ----------
+   ・縦軸はレベルの位置（学習時間に直した位置。A1 150・A2 350・B1 700時間）。横軸は日付。
+   ・実線＝これまで（毎日の推定の記録）、点線＝この14日の平均ペースで続けたとき、細い点線＝1日の目標時間で続けたとき。
+   ・届く日は「残りの位置 × あなたのペースの補正 ÷ 1日の勉強時間」。P.remain・P.dayN と同じ式。 */
+var P90_DAY=86400000;
+function p90Ymd(t,withY){var d=new Date(t);return (withY?d.getFullYear()+"/":"")+(d.getMonth()+1)+"/"+d.getDate();}
+function p90Jd(t){var d=new Date(t),y=new Date().getFullYear();return (d.getFullYear()!==y?d.getFullYear()+"年":"")+(d.getMonth()+1)+"月"+d.getDate()+"日";}
+function p90SchedData(P){
+  var now=new Date();now.setHours(0,0,0,0);var t0=now.getTime(),goal=30;if(P.goal!=null)goal=P.goal;else try{goal=p85Goal();}catch(_){}
+  var pace=P.pace||0,rate=pace>0?pace:goal,fac=P.fac||1;
+  function at(h,r){if(h<=P.pos)return null;return t0+Math.ceil((h-P.pos)*fac*60/Math.max(1,r))*P90_DAY;}
+  var mk=P.L.map(function(o){var done=o.st==="reached"||P.pos>=o.h1;return {lv:o.lv,col:o.col,h:o.h1,done:done,d:done?null:at(o.h1,rate),dg:done?null:at(o.h1,goal)};});
+  var past=[];Object.keys(P.hist||{}).sort().forEach(function(k){var v=P.hist[k];var t=new Date(k+"T00:00:00").getTime();if(v&&typeof v[0]==="number"&&t<t0)past.push([t,v[0]]);});
+  past.push([t0,P.pos]);
+  return {t0:t0,pace:pace,rate:rate,goal:goal,fac:fac,mk:mk,past:past,u:P.u||"分"};
+}
+function p90Sched(P){
+  var S=p90SchedData(P),t0=S.t0,W=300,Hh=176,pl=26,pr=10,pt=12,pb=22,hMax=P.L[P.L.length-1].h1;
+  var last=S.mk.filter(function(m){return m.d;}),dEnd=last.length?last[last.length-1].d:t0+60*P90_DAY;
+  var cap=t0+3*365*P90_DAY,end=Math.max(t0+45*P90_DAY,Math.min(dEnd,cap));
+  var start=Math.max(S.past[0][0],t0-180*P90_DAY);start=Math.min(start,t0-Math.round((end-t0)*0.12/P90_DAY)*P90_DAY);
+  function X(t){return Math.round((pl+(t-start)/(end-start)*(W-pl-pr))*10)/10;}
+  function Y(h){return Math.round((pt+(1-Math.min(hMax,Math.max(0,h))/hMax)*(Hh-pt-pb))*10)/10;}
+  function hAt(t,r){return P.pos+(t-t0)/P90_DAY*r/60/S.fac;}
+  var g='';
+  /* レベルの線と名前 */
+  var prev=0;P.L.forEach(function(o){g+='<rect x="'+pl+'" y="'+Y(o.h1)+'" width="'+(W-pl-pr)+'" height="'+(Y(prev)-Y(o.h1))+'" fill="'+o.col+'" fill-opacity=".07"/>'+
+    '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(o.h1)+'" y2="'+Y(o.h1)+'" stroke="'+o.col+'" stroke-opacity=".55" stroke-dasharray="3 3"/>'+
+    '<text x="'+(pl-4)+'" y="'+(Y(o.h1)+4)+'" text-anchor="end" class="p90-sl" fill="'+o.col+'">'+o.lv+'</text>';prev=o.h1;});
+  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--line)"/>';
+  /* 月の目盛り */
+  var sd=new Date(start),nM=Math.max(1,Math.round((end-start)/(30.4*P90_DAY))),step=[1,2,3,6,12].filter(function(s){return nM/s<=5;})[0]||12;
+  var mi=sd.getMonth()+1;mi=Math.ceil(mi/step)*step;var m0=new Date(sd.getFullYear(),mi,1);
+  for(var d=new Date(m0);d.getTime()<=end;d=new Date(d.getFullYear(),d.getMonth()+step,1)){
+    var x=X(d.getTime());if(x<pl+8||x>W-pr-6)continue;
+    g+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(0)+'" y2="'+(Y(0)+3)+'" stroke="var(--muted)"/><text x="'+x+'" y="'+(Hh-6)+'" text-anchor="middle" class="p90-sx">'+(d.getMonth()===0?d.getFullYear():(d.getMonth()+1)+"月")+'</text>';}
+  /* これまで */
+  var pts=S.past.filter(function(p){return p[0]>=start;});
+  if(pts.length>1)g+='<polyline points="'+pts.map(function(p){return X(p[0])+","+Y(p[1]);}).join(" ")+'" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  /* 目標の時間で続けたとき（ペースと2割以上ちがうときだけ） */
+  if(S.pace>0&&Math.abs(S.goal-S.pace)/S.pace>0.2){var tg=Math.min(end,t0+Math.max(1,(hMax-P.pos)*S.fac*60/S.goal)*P90_DAY);g+='<line x1="'+X(t0)+'" y1="'+Y(P.pos)+'" x2="'+X(tg)+'" y2="'+Y(hAt(tg,S.goal))+'" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round"/>';}
+  /* このペースで続けたとき */
+  var tf=Math.min(end,last.length?last[last.length-1].d:end);
+  if(P.pos<hMax)g+='<line x1="'+X(t0)+'" y1="'+Y(P.pos)+'" x2="'+X(tf)+'" y2="'+Y(hAt(tf,S.rate))+'" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>';
+  /* 今日 */
+  g+='<line x1="'+X(t0)+'" x2="'+X(t0)+'" y1="'+pt+'" y2="'+Y(0)+'" stroke="var(--muted)" stroke-opacity=".5"/><text x="'+X(t0)+'" y="'+(pt-3)+'" text-anchor="middle" class="p90-sx">今日</text>'+
+     '<circle cx="'+X(t0)+'" cy="'+Y(P.pos)+'" r="4.5" fill="var(--accent)" stroke="var(--card)" stroke-width="2"/>';
+  /* 届く日 */
+  S.mk.forEach(function(m){if(!m.d||m.d>end)return;var x=X(m.d),y=Y(m.h),lab=p90Ymd(m.d,new Date(m.d).getFullYear()!==new Date().getFullYear()),right=x>W-60;
+    g+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+m.col+'" stroke="var(--card)" stroke-width="2"/><text x="'+(right?x-8:x+8)+'" y="'+(y+14)+'" text-anchor="'+(right?"end":"start")+'" class="p90-sd">'+lab+'</text>';});
+  var h='<div class="p90-sch"><div class="p90-scht"><b>予定表：このペースだと、いつ届く？</b></div>'+
+    '<svg viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="横軸が日付の予定表。'+S.mk.map(function(m){return m.lv+(m.done?"は到達":(m.d?"は"+p90Jd(m.d)+"ごろ":""));}).join("、")+'">'+g+'</svg>'+
+    '<div class="p90-skey">'+(pts.length>1?'<span><i class="k1"></i>これまで</span>':'')+'<span><i class="k2"></i>'+(S.pace>0?'このペース（1日'+S.pace+S.u+'）':'1日'+S.goal+S.u+'で続けると')+'</span>'+(S.pace>0&&Math.abs(S.goal-S.pace)/S.pace>0.2?'<span><i class="k3"></i>目標の1日'+S.goal+S.u+'なら</span>':'')+'</div>';
+  h+='<div class="p90-srows">'+S.mk.map(function(m){
+    var r=m.done?'<b>到達</b>':(m.d?'<b>'+p90Jd(m.d)+'ごろ</b>'+(m.d>cap?'<small>（3年より先）</small>':''):'—');
+    var r2=(!m.done&&m.dg&&S.pace>0&&Math.abs(S.goal-S.pace)/S.pace>0.2)?'<small>目標の1日'+S.goal+S.u+'なら '+p90Jd(m.dg)+'ごろ</small>':'';
+    return '<div class="p90-srow"><i style="background:'+m.col+';color:'+(typeof p91TxtCol==="function"?p91TxtCol(m.col):"#fff")+'">'+m.lv+'</i><span>'+r+r2+'</span></div>';}).join("")+'</div>';
+  h+='<p class="p85c-fnote" style="margin:6px 0 0">'+(P.note?P.note(S):(S.pace>0?'この14日の平均（1日'+S.pace+'分）で毎日続けたときの目安です。':'まだ勉強の記録が少ないので、1日の目標（'+S.goal+'分）で計算しています。')+'勉強する時間や正答率が変わると、毎日計算し直します。')+'</p></div>';
+  return h;
+}
+(function(){var c=document.createElement("style");c.textContent=
+  '.p90-sch{margin:12px 0 4px;padding:10px 10px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.p90-scht b{font-size:14px}'+
+  '.p90-sch svg{display:block;width:100%;height:auto;margin-top:6px;overflow:visible}.p90-sl{font-size:11px;font-weight:800}.p90-sx{font-size:9.5px;fill:var(--muted)}.p90-sd{font-size:10.5px;font-weight:800;fill:var(--ink)}'+
+  '.p90-skey{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:11px;color:var(--muted)}.p90-skey span{display:inline-flex;align-items:center;gap:5px}.p90-skey i{display:inline-block;width:18px;height:0;border-top:2px solid var(--ink)}.p90-skey i.k2{border-top:2.5px dashed var(--accent)}.p90-skey i.k3{border-top:2px dotted var(--muted)}'+
+  '.p90-srows{margin-top:8px;display:grid;gap:5px}.p90-srow{display:flex;align-items:flex-start;gap:8px;font-size:13px}.p90-srow i{flex:none;font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px}.p90-srow span{display:flex;flex-direction:column;min-width:0}.p90-srow small{font-size:11.5px;color:var(--muted)}';
+  document.head.appendChild(c);})();
+
+/* ---------- キルギス語版：同じ予定表を「覚えた単語の数」で（コーチの推定がないため） ----------
+   縦軸＝覚えた単語の数（各レベルの9割で「目標達成」、ホームの判定と同じ）。ペース＝この14日に新しく覚えた単語の数÷14。
+   これまでの線は、毎日の覚えた数を settings.p90k に残して描く。 */
+function p90KyKnownHist(k){var H=settings.p90k||(settings.p90k={}),t=todayKey();if(H[t]!==k){H[t]=k;var ks=Object.keys(H).sort();while(ks.length>400)delete H[ks.shift()];try{saveAll();}catch(_){}}return H;}
+function p90KyData(){
+  var L=p56LevelState(),cols={A1:"#F2B705",A2:"#E5332A",B1:"#8E5BE8"},acc=0,k=0,out=[];
+  P_LVLS.forEach(function(lv){var x=L[lv];k+=x.k;var h0=acc;acc+=Math.round(x.n*0.9);out.push({lv:lv,col:cols[lv]||"#888",h0:h0,h1:acc,st:(x.passed||x.pct>=90)?"reached":"working",n:x.n,kk:x.k});});
+  var from=Date.now()-14*P90_DAY,nw=0;Object.keys(progress).forEach(function(id){var p=progress[id];if(!WMAP[id]||!p||!p47IsKnown(id))return;var t=p.firstSeen||p.lastReviewed||0;if(t&&t<1e12)t*=1000;if(t>=from)nw++;});
+  var H=p90KyKnownHist(k),hist={};Object.keys(H).forEach(function(d){hist[d]=[H[d]];});
+  /* 毎日の記録が7日以上あれば、その増え方をペースにする（14日まで） */
+  var rate=Math.round(nw/14*10)/10,lim=todayKey(new Date(Date.now()-14*P90_DAY)),old=Object.keys(H).sort().filter(function(d){return d>=lim&&d<todayKey();})[0];
+  if(old){var dd=Math.round((new Date(todayKey()+"T00:00:00")-new Date(old+"T00:00:00"))/P90_DAY);if(dd>=7)rate=Math.max(0,Math.round((k-H[old])/dd*10)/10);}
+  return {L:out,pos:k,pace:rate>=0.5?rate:0,goal:rate>=0.5?rate:10,fac:1/60,hist:hist,u:"語",
+    note:function(S){return (S.pace>0?'この14日に新しく覚えた単語（1日平均'+S.pace+'語）のペースで続けたときの目安です。':'まだ記録が少ないので、1日10語覚えるとして計算しています。')+'各レベルの単語の9割を覚えたら到達です。毎日計算し直します。';}};
+}
+function p90KyOpen(){
+  var P=p90KyData(),h='<div class="p90-now"><div><span>覚えた単語</span><b>'+P.pos.toLocaleString()+'<small>語</small></b></div>'+P.L.map(function(o){return '<div><span>'+o.lv+'</span><b style="color:'+o.col+'">'+o.kk+'<small> / '+o.n+'</small></b></div>';}).join("")+'</div>';
+  try{h+=p90Sched(P);}catch(_){}
+  h+='<button type="button" class="p47-btn p85c-wide" data-act="p90kystats" style="margin-top:12px">くわしい記録を見る</button>';
+  p85Sheet("いまの現在地",h);
+}
+document.addEventListener("click",function(e){var st=e.target.closest&&e.target.closest('[data-act="p90kystats"]');if(st){e.stopImmediatePropagation();e.preventDefault();try{p85CloseExam();ui.bnav="stats";render();window.scrollTo(0,0);}catch(_){}return;}
+  var el=e.target.closest&&e.target.closest('[data-act="p90kyopen"]');if(!el)return;e.stopImmediatePropagation();e.preventDefault();try{p90KyOpen();}catch(_){try{ui.bnav="stats";render();}catch(__){}}},true);

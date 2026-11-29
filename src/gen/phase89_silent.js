@@ -56,7 +56,7 @@ if(typeof p52Render==="function"){var _nsP52=p52Render;p52Render=function(s){var
 if(typeof p71Render==="function"){var _nsP71=p71Render;p71Render=function(){var r=_nsP71.apply(this,arguments);
   try{var S=P71,x=S&&!S.confirm&&S.steps[S.pos];if(x&&!x.m){var w=WMAP[x.id];
     if(x.t==="card"&&w)autoSay("p71c:"+S.pos+":"+x.id,w.accent||w.word);
-    else if(x.t==="pick"&&w&&S.picked!==null)autoSay("p71p:"+S.pos+":"+x.id,w.accent||w.word);}}catch(_){}
+    /* 「言葉を選ぶ」は、押したときに選んだ言葉を読む（phase52 p52SayPick）ので、ここでは読まない */}}catch(_){}
   return r;};}
 (function(){var c=document.createElement("style");c.textContent=
  '.say-all{display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:6px 14px;min-height:40px;border:1px solid var(--accent,#0a84ff);border-radius:999px;background:none;color:var(--accent,#0a84ff);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}'+

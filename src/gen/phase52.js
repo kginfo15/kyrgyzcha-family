@@ -123,7 +123,7 @@ document.addEventListener("click",function(e){
   if(a==="p52hubmore"){ui.p52HubMore=!ui.p52HubMore;saveUI();render();return;}
   if(a==="p52mode"){settings.p52Mode=v==="card"?"card":"quiz";saveAll();render();return;}
   var s=ui.session,q=s&&s.p52;if(!q)return;
-  if(a==="p52pick"){if(q.pick!==null)return;q.pick=+v;saveUI();render();try{var w=WMAP[q.id];speak(w.accent||w.word);}catch(_){}return;}
+  if(a==="p52pick"){if(q.pick!==null)return;q.pick=+v;saveUI();render();try{var w=WMAP[q.id];if(q.type==="reverse"&&q.pick>=0)p52SayPick(q.opts[q.pick],q.id);else speak(w.accent||w.word);}catch(_){}return;}
   if(a==="p52next"){
     if(q.type==="intro"){p52Grade("maybe");return;}
     p52Grade(q.pick>=0&&q.opts[q.pick]===q.id?"ok":"no");return;
@@ -161,3 +161,11 @@ document.addEventListener("click",function(e){
   '.p52-morehub{display:block;width:100%;margin-top:12px;padding:14px;border-radius:16px;border:1px dashed var(--lineStrong);background:none;color:var(--muted);font-weight:800;font-size:13.5px;cursor:pointer}';
   try{var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);}catch(_){}
 })();
+
+/* 言葉を選ぶ問題：押した言葉をすぐ読む。まちがえたときは、少しあけて正しい言葉も読む（Yuta 2026-11-29「選択したやつの音声を自動で」） */
+var P52_SAYT=null;
+function p52SayPick(sel,cor){
+  var a=WMAP[sel],b=WMAP[cor];if(!a)return;clearTimeout(P52_SAYT);
+  var ta=a.accent||a.word;speak(ta);
+  if(b&&sel!==cor){var tb=b.accent||b.word,ms=1300+String(ta).length*90;P52_SAYT=setTimeout(function(){try{speak(tb);}catch(_){}},ms);}
+}
