@@ -2,7 +2,7 @@
 // The page itself is fetched network-first (so updates show up right away);
 // icons, fonts and the map library are cache-first (map tiles are not kept). Live data (weather, news)
 // is not cached here: the page keeps its own copy of the last data.
-const VERSION = "kg-info-v2";
+const VERSION = "kg-info-v3";
 const SHELL = ["weather.html", "weather-manifest.webmanifest", "weather-icon-180.png", "weather-icon-512.png"];
 
 self.addEventListener("install", e => {
