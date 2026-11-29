@@ -98,7 +98,7 @@ function p97Hits(p,ids){var txt=" "+p.L.map(function(x){return x[0];}).join(" ")
 /* 読み上げに渡す前に、記号やかっこの中（注や訳）を外す：「重要な表現だけ読む」（Yuta 2026-11-29：バックスラッシュと読んでしまう） */
 function p97Clean(t){
   return String(t||"").replace(/\\+[nrt]?/g," ").replace(/[（(\[［【〔][^）)\]］】〕]*[）)\]］】〕]/g," ").replace(/\s+[\/／]\s+[^,.!?;:]*/g,"").replace(/([^\s\/／]+)[\/／][^\s\/／,.!?]+/g,"$1")
-    .replace(/[ぁ-ヿ一-龯々＝]+/g," ").replace(/["“”„*_#~<>|={}^`]/g,"").replace(/\s+([,.!?])/g,"$1").replace(/\s{2,}/g," ").trim();
+    .replace(/[ぁ-ヿ一-龯々＝]+/g," ").replace(/["“”„‟«»‹›『』「」'‘’*_#~<>|={}^`]/g,"").replace(/\s+([,.!?])/g,"$1").replace(/\s{2,}/g," ").trim();
 }
 function p97Mean(w){return String(w.meaning||"").split(/[、,;／]/)[0];}
 
@@ -134,7 +134,7 @@ async function p97AiPassage(info){
     "3. 日常の場面の、ひと続きのお話にする（家・町・店・学校・仕事・家族など）。登場人物はありふれた名前。会話を入れてもよい。\n"+
     "4. 書籍・教科書・ほかのアプリの文をそのまま使わない。\n"+(P47_LANG==="ru"?"5. アクセント記号は付けない。\n":"5. キルギス語のキリル文字（ң ө ү を含む）で書く。\n")+
     "6. 各文に自然な日本語訳を付ける。\n7. sum：前回の学習のまとめを日本語で2〜3項目。上の数字や言葉にもとづいて具体的に。ほめすぎない。1項目50字まで。\n"+
-    "8. title：お話の題を日本語で15字まで。\n9. t には"+P55_LANG_JA+"の文だけを書く。かっこ（ ）、スラッシュ /、引用符、バックスラッシュ、ローマ字、日本語の注を t に入れない（そのまま読み上げるため）。\n10. "+P55_SAFE+"\n\n"+
+    "8. title：お話の題を日本語で15字まで。\n9. t には"+P55_LANG_JA+"の文だけを書く。かっこ（ ）、スラッシュ /、引用符（« » “ ” など。会話は行頭のダッシュ — で書く）、バックスラッシュ、ローマ字、日本語の注を t に入れない（そのまま読み上げるため）。\n10. "+P55_SAFE+"\n\n"+
     "次のJSONだけを返してください：{\"title\":\"\",\"sum\":[\"\"],\"lines\":[{\"t\":\""+P55_LANG_JA+"の文\",\"ja\":\"日本語訳\"}]}";
   var r=s.json?await s.json(prompt):JSON.parse(String((await s(prompt)).text).replace(/^[^{]*/,"").replace(/[^}]*$/,""));
   var lines=(r&&Array.isArray(r.lines)?r.lines:[]).map(function(x){return [p97Clean(String((x&&x.t)||"").replace(/́/g,"")).slice(0,300),String((x&&x.ja)||"").replace(/\\+/g,"").trim().slice(0,300),""];})
@@ -174,7 +174,11 @@ function p97ToggleFav(p){
 /* ---- 再生 ---- */
 function p97Rate(){var r=+settings.p97r;return r>=0.5&&r<=1.3?r:(p97Stage()===1?0.75:0.9);}
 /* 1文を2回ずつ読む：段階1は最初から ON（自分で切りかえたらそれに従う） */
-function p97Twice(){return settings.p97tw!=null?!!settings.p97tw:p97Stage()===1;}
+/* 2026-11-29 Yuta：くり返す回数を選びたい
+   1文をくり返す回数 settings.p97n（1〜3。未設定なら段階1は2回、ほかは1回。前の版の p97tw も読む）
+   通して聞く回数 settings.p97lp（1・2・3・5、0＝止めるまでずっと。前の版の p97rep が OFF なら1回） */
+function p97Reps(){var n=+settings.p97n;if(n>=1&&n<=3)return n;if(settings.p97tw!=null)return settings.p97tw?2:1;return p97Stage()===1?2:1;}
+function p97Loops(){var n=settings.p97lp;if(n!=null&&[0,1,2,3,5].indexOf(+n)>=0)return +n;return settings.p97rep===0?1:0;}
 var P97_GOAL=10;/* 1日の目標（分）。Yuta：10分くらいが負担がない */
 /* 今の文章を何回通して聞いたか（今日の文章は保存して、閉じても続きから数える） */
 function p97Passes(){var s=p97Load();return (!P97.view&&s.cur&&s.cur.d===todayKey())?(s.cur.pc||0):P97.pass;}
@@ -195,14 +199,14 @@ async function p97Run(){
   if(!window.speechSynthesis&&P47_LANG!=="ky"){toast("この端末では読み上げを使えません");return;}
   var my=++P97.tok;P97.on=1;p97Mark();
   while(my===P97.tok){
-    if(P97.i>=p.L.length){var before=p97Passes();p97AddPass();P97.i=0;if(before<5&&[1,2,3,5].indexOf(before+1)>=0){p97Render();}else p97Mark();if(!settings.p97rep){P97.on=0;p97Flush();p97Mark();return;}await p97Wait(1500);if(my!==P97.tok)return;}
+    if(P97.i>=p.L.length){var before=p97Passes();p97AddPass();P97.i=0;if(before<5&&[1,2,3,5].indexOf(before+1)>=0){p97Render();}else p97Mark();P97.lp=(P97.lp||0)+1;var LP=p97Loops();if(LP&&P97.lp>=LP){P97.on=0;P97.lp=0;p97Flush();p97Mark();toast(LP+"回 通して聞きました");return;}await p97Wait(1500);if(my!==P97.tok)return;}
     p97Mark();
     /* 「文字で見る（音なし）」モードでも、ここは自分で再生を押した練習なので鳴らす（phase89 の判定を通す） */
     try{if(typeof NS_TAP!=="undefined")NS_TAP=Date.now();}catch(_){}
     var say=p97Clean(p.L[P97.i][0]);
     try{if(say)await speakUtterance(say,p97Lang(),p97Rate());}catch(_){}
     if(my!==P97.tok)return;
-    if(p97Twice()&&say){await p97Wait(700);if(my!==P97.tok)return;try{if(typeof NS_TAP!=="undefined")NS_TAP=Date.now();}catch(_){}try{await speakUtterance(say,p97Lang(),p97Rate());}catch(_){}}
+    for(var rr=1;rr<p97Reps()&&say;rr++){await p97Wait(700);if(my!==P97.tok)return;try{if(typeof NS_TAP!=="undefined")NS_TAP=Date.now();}catch(_){}try{await speakUtterance(say,p97Lang(),p97Rate());}catch(_){}}
     if(my!==P97.tok)return;
     await p97Wait(settings.p97gap===0?250:(settings.p97gap===2?1800:800));
     if(my!==P97.tok)return;
@@ -270,8 +274,10 @@ function p97PlayerHtml(p,isToday){
      '<button type="button" class="p97-play" data-act="p97play" aria-label="再生">'+P97_IC.play+'</button>'+
      '<button type="button" class="p97-sk" data-act="p97next" aria-label="次の文">'+P97_IC.next+'</button></div>';
   h+='<div class="p97-lab">速さ</div><div class="p97-seg five" role="group" aria-label="速さ">'+P97_RATES.map(function(o){return '<button type="button" data-act="p97rate" data-val="'+o[0]+'" class="'+(Math.abs(r-o[0])<0.02?"on":"")+'">'+o[1]+'<small>'+o[0]+'</small></button>';}).join("")+'</div>';
-  h+='<div class="p97-opts"><button type="button" class="p97-chk'+(settings.p97rep?" on":"")+'" data-act="p97rep" aria-pressed="'+!!settings.p97rep+'">'+(settings.p97rep?"✓ ":"")+'最後まで聞いたら、くり返す</button>'+
-     '<button type="button" class="p97-chk'+(p97Twice()?" on":"")+'" data-act="p97tw" aria-pressed="'+p97Twice()+'">'+(p97Twice()?"✓ ":"")+'1文を2回ずつ</button>'+
+  var rn=p97Reps(),lp=p97Loops();
+  h+='<div class="p97-lab" style="margin-top:12px">1文をくり返す回数</div><div class="p97-seg" role="group" aria-label="1文をくり返す回数">'+[1,2,3].map(function(n){return '<button type="button" data-act="p97n" data-val="'+n+'" class="'+(rn===n?"on":"")+'">'+n+'回</button>';}).join("")+'</div>';
+  h+='<div class="p97-lab" style="margin-top:12px">通して聞く回数</div><div class="p97-seg five" role="group" aria-label="通して聞く回数">'+[[1,"1回"],[2,"2回"],[3,"3回"],[5,"5回"],[0,"ずっと"]].map(function(o){return '<button type="button" data-act="p97lp" data-val="'+o[0]+'" class="'+(lp===o[0]?"on":"")+'">'+o[1]+'</button>';}).join("")+'</div>';
+  h+='<div class="p97-opts">'+
      '<button type="button" class="p97-chk" data-act="p97gap">文と文の間：'+(settings.p97gap===0?"短く":(settings.p97gap===2?"長く":"ふつう"))+'</button></div>';
   h+='<div class="p97-goal" aria-hidden="true"><i style="width:0%"></i></div><div class="p97-time"></div></div>';
   /* 本文 */
@@ -334,7 +340,7 @@ function p97Render(){
 }
 function p97Open(){
   P97.open=1;P97.tab="now";P97.view=null;P97.err="";P97.info=p97Prev();P97.i=0;P97.pass=0;
-  if(settings.p97rep===undefined)settings.p97rep=1;
+  P97.lp=0;
   document.body.classList.add("p81-open");p97Render();
   var s=p97Load();
   /* 今日の文章がまだなら作る：ロシア語は AI（開いたときの1回だけ）、キルギス語は録音のある例文 */
@@ -349,13 +355,13 @@ document.addEventListener("click",function(e){
   e.stopImmediatePropagation();e.preventDefault();
   if(a==="p97close")p97Close();
   else if(a==="p97tab"){P97.tab=v;P97.del="";p97Render();}
-  else if(a==="p97play"){if(P97.on)p97Stop();else p97Run();p97Mark();}
+  else if(a==="p97play"){if(P97.on)p97Stop();else{P97.lp=0;p97Run();}p97Mark();}
+  else if(a==="p97n"){settings.p97n=+v;try{saveAll();}catch(_){}p97Render();}
+  else if(a==="p97lp"){settings.p97lp=+v;P97.lp=0;try{saveAll();}catch(_){}p97Render();}
   else if(a==="p97prev"){p97Stop();P97.i=Math.max(0,P97.i-1);p97Run();}
   else if(a==="p97next"){var p=p97Cur();p97Stop();P97.i=Math.min((p?p.L.length:1)-1,P97.i+1);p97Run();}
   else if(a==="p97from")p97PlayFrom(+v);
   else if(a==="p97rate"){settings.p97r=+v;try{saveAll();}catch(_){}var was=P97.on;p97Render();if(was){p97Stop();p97Run();}}
-  else if(a==="p97rep"){settings.p97rep=settings.p97rep?0:1;try{saveAll();}catch(_){}p97Render();}
-  else if(a==="p97tw"){settings.p97tw=p97Twice()?0:1;try{saveAll();}catch(_){}p97Render();}
   else if(a==="p97faster"){var r=p97Rate(),nx=P97_RATES.filter(function(o){return o[0]>r+0.01;})[0];if(!nx){toast("いちばん速い設定です");return;}settings.p97r=nx[0];try{saveAll();}catch(_){}var w2=P97.on;p97Render();toast("速さ："+nx[1]);if(w2){p97Stop();p97Run();}}
   else if(a==="p97gap"&&v==="2"){settings.p97gap=2;P97.txt="hide";try{saveAll();}catch(_){}p97Render();}
   else if(a==="p97gap"){settings.p97gap=settings.p97gap===0?1:(settings.p97gap===2?0:2);try{saveAll();}catch(_){}p97Render();}
@@ -443,3 +449,10 @@ if(typeof p87PlanHtml==="function"){
 })();
 /* アプリ全体の読み上げ（ロシア語・キルギス語の端末の声）でも、バックスラッシュ・かっこの中の注・「A/B」の B を読まない */
 if(typeof p48Utter==="function"){var _p97Utter=p48Utter;p48Utter=function(text,rate){var c=p97Clean(text);return _p97Utter.call(this,c||text,rate);};}
+/* 2026-11-29 Yuta（iPhone）：ロシア語のかぎかっこ « » などを記号として読み上げてしまう。
+   アプリのすべての読み上げ（日本語も）で、声に出す直前に引用符・バックスラッシュ・かっこの中の注を外す。画面の文字はそのまま。 */
+function p97SpeechClean(t){
+  return String(t||"").replace(/\\+[nrt]?/g," ").replace(/[（(\[［【〔][^）)\]］】〕]*[）)\]］】〕]/g," ").replace(/["“”„‟«»‹›『』「」]/g," ").replace(/(^|\s)['‘’]|['‘’](\s|$)/g,"$1$2").replace(/\s+([,.!?、。！？])/g,"$1").replace(/\s{2,}/g," ").trim();
+}
+(function(){try{var ss=window.speechSynthesis;if(!ss||!ss.speak)return;var _sp=ss.speak.bind(ss);
+  ss.speak=function(u){try{if(u&&typeof u.text==="string"){var c=p97SpeechClean(u.text);if(c)u.text=c;}}catch(_){}return _sp(u);};}catch(_){}})();
