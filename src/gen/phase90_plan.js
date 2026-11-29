@@ -156,7 +156,7 @@ function p90Level(){
   var recent=cur.td&&(Date.now()-new Date(cur.td+"T00:00:00").getTime())<45*86400000;
   var conf=(cur.tp!=null&&recent&&cur.nq>=60)?"高め":((cur.nq>=40||cur.tp!=null)?"中":"低い"),spread={"高め":0.12,"中":0.25,"低い":0.4}[conf];
   /* 勉強した時間と、毎日の推定の記録 */
-  var tot=0;try{tot=Math.round(p85Totals().s/3600*10)/10;}catch(_){}
+  var tot=0;try{var TT=p85Totals();tot=Math.round((TT.s-(TT.tk||0))/3600*10)/10;}catch(_){}/* 外のAIとの会話の時間（phase98）は、単語や章が進まない時間なので、ペースの補正には入れない */
   var H=p90Hist(pos,tot),fac=1,facN="";
   var ks=Object.keys(H).sort();if(ks.length>=2){var a=H[ks[0]],dl=tot-a[1],dp=pos-a[0];if(dl>=5&&dp>0.5){fac=p90Clamp(dl/dp,0.6,2);facN=Math.round(dl*10)/10+"時間の勉強で、位置が"+Math.round(dp*10)/10+"時間ぶん進みました";}}
   var remain0=Math.max(0,cur.h1-pos),remain=Math.round(remain0*fac),lo=Math.round(remain*(1-spread)),hi=Math.round(remain*(1+spread));
