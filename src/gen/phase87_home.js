@@ -35,11 +35,11 @@ function p87Main(){
       h+='<div class="p87-next"><small>'+crs+(lec?'あなた専用の講義':'次は')+'</small><b>'+esc(it.title)+'</b><span>'+esc(it.amt)+'</span></div>';
       h+='<button type="button" class="p87-cta" data-act="p85go" data-val="'+esc(it.act)+'">'+play+'始める</button>';
       var rest=N.P.slice(N.i+1).filter(function(x){return !x.done;}).map(function(x){return esc(x.title.replace(/（.*?）/g,""));});
-      h+='<button type="button" class="p87-more" data-act="p87plan">'+(rest.length?'このあと：'+rest.join(' → '):'今日やることを見る')+' ›</button>';
+      h+=p87MoreBtn("p87plan","このあと・ほかの練習",rest.length?rest.join(' → '):'会話練習・リスニング・今日のチャレンジ など',rest.length);
     }else{
       h+='<div class="p87-next"><small>今日の分</small><b>今日やることは全部できました</b><span>もう少しやるなら、今日のチャレンジがおすすめです。</span></div>';
       h+='<button type="button" class="p87-cta" data-act="p47chal">'+play+'今日のチャレンジ</button>';
-      h+='<button type="button" class="p87-more" data-act="p87plan">今日やることを見る ›</button>';
+      h+=p87MoreBtn("p87plan","このあと・ほかの練習",'会話練習・リスニング・今日やることの一覧',0);
     }
     return h+'</div>';
   }
@@ -50,11 +50,16 @@ function p87Main(){
   h2+='<div class="p87-bar"><i style="width:'+Math.round(Math.min(1,d/t)*100)+'%"></i></div>';
   h2+='<div class="p87-next"><small>次は</small><b>'+(done?'今日の目標を達成しました':'あと '+(t-d)+' 問')+'</b><span>'+(done?'もう1セットやることもできます':'1日に解く数は、下から変えられます')+'</span></div>';
   h2+='<button type="button" class="p87-cta" data-act="p47chal">'+play+(inProg?'続きから再開':(done?'もう1セットやる':(d>0?'続ける':'始める')))+'</button>';
-  h2+='<button type="button" class="p87-more" data-act="p51daily">問題の数を変える（いまは '+t+' 問） ›</button></div>';
+  h2+=p87MoreBtn("p51daily","問題の数を変える",'いまは '+t+' 問（10〜50問）',0)+'</div>';
   return h2;
 }
 /* リスニング（phase97）の入口用の耳あてアイコン */
 try{if(typeof P81_IC==="object"&&!P81_IC.ear)P81_IC.ear='<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/>';}catch(_){}
+/* 「このあと」の入口：押せるとはっきり分かる横長のボタン（アイコン・2行・残りの数・›） */
+function p87MoreBtn(act,t,sub,n){
+  return '<button type="button" class="p87-more p87-mrow" data-act="'+act+'"><span class="p87-mic">'+p81Ic(act==="p51daily"?"grid":"cards",18)+'</span>'+
+    '<span class="p87-mtx"><b>'+t+'</b><small>'+sub+'</small></span>'+(n?'<span class="p87-mn">あと'+n+'</span>':'')+'<span class="p87-mgo">'+p81Ic("go",16)+'</span></button>';
+}
 function p87Tile(act,ic,t,cls){return '<button type="button" class="p87-tile'+(cls?" "+cls:"")+'" data-act="'+act+'">'+p81Ic(ic,cls?22:20)+'<b>'+t+'</b></button>';}
 function p87Lists(){
   var favN=0;try{favN=p72FavCount();}catch(_){}
@@ -145,13 +150,17 @@ if(typeof p81GuideHtml==="function"){
   '.p87-bar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 14px;overflow:hidden}.p87-bar i{display:block;height:100%;background:var(--accent);border-radius:3px}'+
   '.p87-next small{display:block;font-size:12.5px;font-weight:700;color:var(--accent)}.p87-next b{display:block;font-size:19px;font-weight:800;line-height:1.35;margin:2px 0 3px}.p87-next span{display:block;font-size:13px;color:var(--muted);line-height:1.5}'+
   '.p87-cta{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:52px;margin-top:14px;border:0;border-radius:14px;background:var(--accent);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer}'+
+  '.p87-mrow{display:flex!important;align-items:center;gap:10px;margin-top:8px;padding:7px 10px 7px 12px!important;min-height:48px;border:1px solid var(--lineStrong)!important;background:var(--card2)!important;border-radius:14px;text-align:left!important;color:var(--ink)!important}'+
+  '.p87-main .p87-mrow{margin-bottom:2px}.p87-home .p87-cta{min-height:48px;margin-top:12px}.p87-mrow:active{transform:scale(.99)}.p87-mic{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:10px;background:var(--accentSoft);color:var(--accent)}'+
+  '.p87-mtx{flex:1;min-width:0;display:flex;flex-direction:column}.p87-mtx b{font-size:14.5px;font-weight:800;line-height:1.3}.p87-mtx small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}'+
+  '.p87-mn{flex:none;font-size:11.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:99px;padding:2px 8px}.p87-mgo{flex:none;display:flex;color:var(--muted)}'+
   '.p87-more{display:block;width:100%;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:10px 4px 4px;min-height:40px;cursor:pointer;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
   /* 学び方・調べる */
-  '.p87-h{margin:16px 4px 7px!important}'+
+  '.p87-h{margin:13px 4px 6px!important}'+
   '.p87-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.p87-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.p87-g4.g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.p87-g4.g5 b{font-size:11px;letter-spacing:-.02em}.p87-g4.g5 .p87-tile{position:relative}.p87-n{position:absolute;top:5px;right:6px;font-size:10.5px;font-weight:800;color:var(--accent);line-height:1}'+
   '.p87-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 2px;font:inherit;cursor:pointer}'+
   '.p87-tile svg{color:var(--muted);flex:none}.p87-tile b{font-size:12.5px;font-weight:600;white-space:nowrap}'+
-  '.p87-tile.big{min-height:70px}.p87-tile.big svg{color:var(--accent)}.p87-tile.big b{font-size:13.5px;font-weight:700}'+
+  '.p87-tile.big{min-height:64px}.p87-tile.big svg{color:var(--accent)}.p87-tile.big b{font-size:13.5px;font-weight:700}'+
   '#p87sheet .p85c-th>div:first-child>b{display:none}'+
   '@media (max-width:350px){.p87-g4 b{font-size:11.5px}.p87-g4.g5 b{font-size:10.5px;letter-spacing:-.04em}.p87-top .p47-greet{font-size:21px!important}}'+
   '#p87sheet{display:none}#p87sheet.show{display:block;position:fixed;inset:0;z-index:210}#p87sheet .p85c-today{margin:0}';
