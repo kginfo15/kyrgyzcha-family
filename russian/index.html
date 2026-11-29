@@ -24689,10 +24689,11 @@ function p97Merge(a,b){
   o.fav.sort(function(x,y){return (y.fat||y.at||0)-(x.fat||x.at||0);});o.fav=o.fav.slice(0,P97_FAVMAX);
   var ca=a.cur,cb=b.cur;o.cur=(!ca)?cb:(!cb)?ca:(ca.d!==cb.d?(ca.d>cb.d?ca:cb):(((ca.p&&ca.p.at)||0)>=((cb.p&&cb.p.at)||0)?ca:cb));
   if(o.cur&&ca&&cb&&ca.d===cb.d)o.cur.n=Math.max(ca.n||0,cb.n||0);
+  o.dn=[a.dn||"",b.dn||""].sort().pop()||undefined;/* 完了した日は新しいほう */
   o.t=Math.max(a.t||0,b.t||0);return o;
 }
 /* ---- クラウド保存（phase50）とバックアップにのせる ---- */
-if(typeof p50Payloads==="function"){var _p97Pay=p50Payloads;p50Payloads=function(){var o=_p97Pay.apply(this,arguments);var s=p97Load();o.lis={cur:s.cur||null,fav:s.fav,del:s.del,t:s.t||0};return o;};}
+if(typeof p50Payloads==="function"){var _p97Pay=p50Payloads;p50Payloads=function(){var o=_p97Pay.apply(this,arguments);var s=p97Load();o.lis={cur:s.cur||null,fav:s.fav,del:s.del,dn:s.dn||"",t:s.t||0};return o;};}
 if(typeof p50Adopt==="function"){var _p97Adopt=p50Adopt;p50Adopt=function(id,obj){if(id==="lis"){P97.st=p97Merge(p97Load(),obj);try{localStorage.setItem(P97_KEY,JSON.stringify(P97.st));}catch(_){}if(P97.open)p97Render();return;}return _p97Adopt.apply(this,arguments);};}
 if(typeof exportData==="function"){var _p97Exp=exportData;exportData=async function(){settings.p97bk=p97Load();try{return await _p97Exp.apply(this,arguments);}finally{delete settings.p97bk;}};}
 /* バックアップから戻したとき：settings.p97bk が入ってくるので、足し合わせてから消す */
@@ -24842,16 +24843,23 @@ function p97Rate(){var r=+settings.p97r;return r>=0.5&&r<=1.3?r:(p97Stage()===1?
    1文をくり返す回数 settings.p97n（1〜3。未設定なら段階1は2回、ほかは1回。前の版の p97tw も読む）
    通して聞く回数 settings.p97lp（1・2・3・5、0＝止めるまでずっと。前の版の p97rep が OFF なら1回） */
 function p97Reps(){var n=+settings.p97n;if(n>=1&&n<=3)return n;if(settings.p97tw!=null)return settings.p97tw?2:1;return p97Stage()===1?2:1;}
-function p97Loops(){var n=settings.p97lp;if(n!=null&&[0,1,2,3,5].indexOf(+n)>=0)return +n;return settings.p97rep===0?1:0;}
+function p97Loops(){var n=settings.p97lp;if(n!=null&&[0,1,2,3,5].indexOf(+n)>=0)return +n;return settings.p97rep===0?1:P97_DONE;}/* 初めは「通して2回」で止まる（完了の条件と同じ） */
 var P97_GOAL=10;/* 1日の目標（分）。Yuta：10分くらいが負担がない */
 /* 今の文章を何回通して聞いたか（今日の文章は保存して、閉じても続きから数える） */
 function p97Passes(){var s=p97Load();return (!P97.view&&s.cur&&s.cur.d===todayKey())?(s.cur.pc||0):P97.pass;}
-function p97AddPass(){P97.pass++;var s=p97Load();if(!P97.view&&s.cur&&s.cur.d===todayKey()){s.cur.pc=(s.cur.pc||0)+1;p97Save();}}
+function p97AddPass(){P97.pass++;var s=p97Load();if(!P97.view&&s.cur&&s.cur.d===todayKey()){s.cur.pc=(s.cur.pc||0)+1;if(s.cur.pc>=P97_DONE)s.dn=todayKey();p97Save();}}
 /* 聞き方の手順（同じ文章を、目的を変えながら何度も聞く） */
+/* 2026-11-29 Yuta：「今日やること」から開いたとき、どうすれば次へ行けるか分からない。
+   完了＝今日の文章を最初から最後まで通して2回（P97_DONE）。1回目は文字なし（耳だけで話をつかむ）、
+   2回目は本文と訳を見ながら（聞き取れなかった音と意味を結びつける）。2回目に入るとき本文と訳を自動で出す。
+   3回目からはおまけ（文字なしで聞きなおす・シャドーイング・速さを上げる）。 */
+var P97_DONE=2;
+/* 完了した日は s.dn に残す（同じ日に文章を作り直しても、完了は取り消さない） */
+function p97IsDone(){var s=p97Load(),t=todayKey();return s.dn===t||!!(s.cur&&s.cur.d===t&&(s.cur.pc||0)>=P97_DONE);}
 function p97Step(n){
-  if(n<1)return ["1回目","文字を見ずに聞いて、だいたいの話をつかみましょう。分からない所があっても止めずに最後まで。"];
-  if(n<2)return ["2回目","もう一度、文字なしで。上の枠の言葉（苦手な言葉）が聞こえたら、心の中でチェックしましょう。"];
-  if(n<3)return ["3回目","本文と訳を出して、聞き取れなかった所を確かめましょう。","p97txt","ja","本文と訳を出す"];
+  if(n<1)return ["1回目（文字なし）","文字を見ずに聞いて、だいたいの話をつかみましょう。分からない所があっても止めずに最後まで。"];
+  if(n<2)return ["2回目（本文と訳を見ながら）","本文と訳を見ながら聞いて、聞き取れなかった所の音と意味を確かめましょう。","p97txt","ja","本文と訳を出す"];
+  if(n<3)return ["3回目（おまけ）","本文を消して、もう一度文字なしで。さっきより聞き取れる所がふえているはずです。","p97txt","hide","本文を消す"];
   if(n<5)return ["4〜5回目","本文を消して、1文ずつ後について小さく声に出しましょう（シャドーイング：聞いた音をすぐまねする練習）。","p97gap","2","文と文の間を長くする"];
   return ["6回目から","文字なしで、速さを1段上げて聞きましょう。ふつうの速さで分かれば、この文章は卒業です。","p97faster","","速さを1段上げる"];
 }
@@ -24863,7 +24871,14 @@ async function p97Run(){
   if(!window.speechSynthesis&&P47_LANG!=="ky"){toast("この端末では読み上げを使えません");return;}
   var my=++P97.tok;P97.on=1;p97Mark();
   while(my===P97.tok){
-    if(P97.i>=p.L.length){var before=p97Passes();p97AddPass();P97.i=0;if(before<5&&[1,2,3,5].indexOf(before+1)>=0){p97Render();}else p97Mark();P97.lp=(P97.lp||0)+1;var LP=p97Loops();if(LP&&P97.lp>=LP){P97.on=0;P97.lp=0;p97Flush();p97Mark();toast(LP+"回 通して聞きました");return;}await p97Wait(1500);if(my!==P97.tok)return;}
+    if(P97.i>=p.L.length){var before=p97Passes();P97.i=0;
+      /* 途中から再生した回や、前・次で飛ばした回は「通して」に数えない */
+      if(P97.full){p97AddPass();var now=before+1;
+        if(now===1&&!P97.view&&P97.txt==="hide")P97.txt="ja";
+        if(now===P97_DONE&&!P97.view){try{toast("今日のリスニングは完了です。「次へ進む」で次の練習へ");}catch(_){}}
+        if(now<=5)p97Render();else p97Mark();}
+      else p97Mark();
+      P97.full=true;P97.lp=(P97.lp||0)+1;var LP=p97Loops();if(LP&&P97.lp>=LP){P97.on=0;P97.lp=0;p97Flush();p97Mark();toast(LP+"回 通して聞きました");return;}await p97Wait(1500);if(my!==P97.tok)return;}
     p97Mark();
     /* 「文字で見る（音なし）」モードでも、ここは自分で再生を押した練習なので鳴らす（phase89 の判定を通す） */
     try{if(typeof NS_TAP!=="undefined")NS_TAP=Date.now();}catch(_){}
@@ -24877,7 +24892,7 @@ async function p97Run(){
     P97.i++;
   }
 }
-function p97PlayFrom(i){p97Stop();P97.i=Math.max(0,i|0);p97Run();}
+function p97PlayFrom(i){p97Stop();P97.i=Math.max(0,i|0);P97.full=P97.i===0;p97Run();}
 /* 画面全体を作り直さず、いまの文の印と数字だけを変える */
 function p97Mark(){
   var m=document.getElementById("p97");if(!m||!P97.open)return;var p=p97Cur();if(!p)return;
@@ -24885,6 +24900,7 @@ function p97Mark(){
   var np=p97Passes(),c=m.querySelector(".p97-cnt");if(c)c.textContent="文 "+Math.min(P97.i+1,p.L.length)+" / "+p.L.length+(np?" ・ "+np+"回 聞きました":"");
   var g=m.querySelector(".p97-goal i");if(g)g.style.width=Math.min(100,Math.round(p97TodaySec()/(P97_GOAL*60)*100))+"%";
   var b=m.querySelector(".p97-bar i");if(b)b.style.width=Math.round(Math.min(P97.i+1,p.L.length)/p.L.length*100)+"%";
+  var sb=m.querySelector(".p97-start");if(sb)sb.textContent=P97.on?"❚❚ 一時停止":(P97.i>0?"▶ 最初から通して聞く":"▶ 最初から通して聞く");
   var pl=m.querySelector(".p97-play");if(pl){pl.innerHTML=P97.on?P97_IC.pause:P97_IC.play;pl.setAttribute("aria-label",P97.on?"一時停止":"再生");}
   var t=m.querySelector(".p97-time");if(t)t.textContent=p97TimeLine();
 }
@@ -24927,11 +24943,20 @@ function p97InfoHtml(info,p){
   if(p&&p.sum&&p.sum.length)h+='<ul class="p97-sum">'+p.sum.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul><div class="p97-ai">まとめと文章はAIが作りました。まちがいがあるかもしれません。</div>';
   return h+'</div>';
 }
+/* いちばん上に出す「完了まで」の枠：いま何をすれば完了か、完了したら次へのボタン */
+function p97DoneHtml(){
+var dn=p97IsDone(),np2=dn?P97_DONE:Math.min(P97_DONE,p97Passes());
+    var h='<div class="p97-done'+(dn?" ok":"")+'"><div class="p97-dl"><b>'+(dn?'✓ 今日のリスニングは完了':'完了まで：最初から最後まで通して聞く')+'</b><span class="p97-dots">'+
+      [0,1].map(function(i){return '<i class="'+(i<np2?"on":"")+'"></i>';}).join("")+'<em>'+np2+' / '+P97_DONE+' 回</em></span></div>'+
+      (dn?'<button type="button" class="p97-pri" data-act="p97go">'+esc(p97NextLabel())+'</button><div class="p97-note2">もっと聞きたいときは、このまま続けてかまいません。</div>':'<button type="button" class="p97-pri p97-start" data-act="p97start">'+(P97.on?'❚❚ 一時停止':'▶ 最初から通して聞く')+'</button><div class="p97-note2">通して2回くり返して止まります。途中から再生した回は数えません。</div>')+'</div>';
+  return h;
+}
 function p97PlayerHtml(p,isToday){
   var fav=p97IsFav(p),r=p97Rate(),h='';
   h+='<div class="p97-card p97-pl"><div class="p97-th"><div><div class="p97-k">'+(p.src==="ai"?"AIが作ったお話":"例文をつなげた文章")+(isToday?'':' ・ '+esc(p97Md(p.d))+'の学習から')+'</div><b class="p97-ttl">'+esc(p.ttl)+'</b></div>'+
      '<button type="button" class="p97-fav'+(fav?" on":"")+'" data-act="p97fav" aria-pressed="'+fav+'" aria-label="お気に入り">'+p97Star(fav)+'<span>'+(fav?"お気に入り":"お気に入りに入れる")+'</span></button></div>';
   var st=p97Step(p97Passes());
+
   h+='<div class="p97-step"><b>'+st[0]+'</b><span>'+st[1]+'</span>'+(st[2]?'<button type="button" class="p97-stb" data-act="'+st[2]+'" data-val="'+st[3]+'">'+st[4]+'</button>':'')+'</div>';
   h+='<div class="p97-bar" aria-hidden="true"><i style="width:0%"></i></div><div class="p97-cnt"></div>';
   h+='<div class="p97-ctl"><button type="button" class="p97-sk" data-act="p97prev" aria-label="前の文">'+P97_IC.prev+'</button>'+
@@ -24961,6 +24986,7 @@ function p97NowHtml(){
   if(P97.busy)return p97InfoHtml(info,null)+'<div class="p97-card p97-wait"><b>'+esc(p97PrevLabel(info))+'の言葉で、文章を作っています…</b><span>10〜30秒ほどかかります。</span>'+
     '<button type="button" class="p97-sub" data-act="p97ex">待たずに、例文をつなげて聞く</button></div>';
   if(!p)return p97InfoHtml(info,null)+'<div class="p97-card"><p class="p97-p">前回の言葉で文章を作ります。</p><button type="button" class="p97-pri" data-act="p97ai">AIでお話を作る</button><button type="button" class="p97-sub" data-act="p97ex">例文をつなげる（AIなし・すぐ）</button></div>';
+  if(!P97.view)h+=p97DoneHtml();
   h+=p97InfoHtml(info,p);
   if(P97.err)h+='<div class="p97-err">'+esc(P97.err)+'</div>';
   h+=p97PlayerHtml(p,!P97.view);
@@ -24987,6 +25013,10 @@ function p97HlWeak(root){
   root.querySelectorAll(".p72-gru").forEach(function(el){var t=el.textContent;
     el.innerHTML=esc(t).replace(/[А-Яа-яЁёҢңӨөҮү\u0301-]+/g,function(wd){var k=wd.replace(/\u0301/g,"").toLowerCase().replace(/ё/g,"е");return st.some(function(x){return k.indexOf(x)===0;})?'<b class="p97-hl">'+wd+'</b>':wd;});});
 }
+/* 完了したら「今日やること」の次の項目へ。なければホームへ */
+function p97NextItem(){try{if(typeof p85Plan!=="function")return null;return p85Plan().filter(function(x){return !x.done&&x.k!=="ylis";})[0]||null;}catch(_){return null;}}
+function p97NextLabel(){var n=p97NextItem();return n?"次へ進む：「"+n.title+"」":"ホームにもどる";}
+function p97GoNext(){var n=p97NextItem();p97Close();if(n){try{p85Go(n.act);}catch(_){}}else{try{ui.bnav="home";render();window.scrollTo(0,0);}catch(_){}}}
 function p97El(){var m=document.getElementById("p97");if(!m){m=document.createElement("div");m.id="p97";document.body.appendChild(m);}return m;}
 function p97Render(){
   var m=p97El();if(!P97.open){m.className="";m.innerHTML="";return;}
@@ -25019,11 +25049,13 @@ document.addEventListener("click",function(e){
   e.stopImmediatePropagation();e.preventDefault();
   if(a==="p97close")p97Close();
   else if(a==="p97tab"){P97.tab=v;P97.del="";p97Render();}
-  else if(a==="p97play"){if(P97.on)p97Stop();else{P97.lp=0;p97Run();}p97Mark();}
+  else if(a==="p97play"){if(P97.on)p97Stop();else{P97.lp=0;if(P97.i===0)P97.full=true;p97Run();}p97Mark();}
   else if(a==="p97n"){settings.p97n=+v;try{saveAll();}catch(_){}p97Render();}
   else if(a==="p97lp"){settings.p97lp=+v;P97.lp=0;try{saveAll();}catch(_){}p97Render();}
-  else if(a==="p97prev"){p97Stop();P97.i=Math.max(0,P97.i-1);p97Run();}
-  else if(a==="p97next"){var p=p97Cur();p97Stop();P97.i=Math.min((p?p.L.length:1)-1,P97.i+1);p97Run();}
+  else if(a==="p97prev"){p97Stop();P97.i=Math.max(0,P97.i-1);P97.full=P97.full&&P97.i===0;p97Run();}
+  else if(a==="p97next"){var p=p97Cur();p97Stop();P97.i=Math.min((p?p.L.length:1)-1,P97.i+1);P97.full=false;p97Run();}
+  else if(a==="p97go"){p97GoNext();}
+  else if(a==="p97start"){if(P97.on){p97Stop();p97Mark();}else{p97Stop();P97.i=0;P97.lp=0;P97.full=true;p97Run();}}
   else if(a==="p97from")p97PlayFrom(+v);
   else if(a==="p97rate"){settings.p97r=+v;try{saveAll();}catch(_){}var was=P97.on;p97Render();if(was){p97Stop();p97Run();}}
   else if(a==="p97faster"){var r=p97Rate(),nx=P97_RATES.filter(function(o){return o[0]>r+0.01;})[0];if(!nx){toast("いちばん速い設定です");return;}settings.p97r=nx[0];try{saveAll();}catch(_){}var w2=P97.on;p97Render();toast("速さ："+nx[1]);if(w2){p97Stop();p97Run();}}
@@ -25047,8 +25079,8 @@ if(typeof p85Plan==="function"){
     var it=_p97Plan.apply(this,arguments);
     try{
       if(!Array.isArray(it))return it;var info=p97Prev();if(info.kind!=="log")return it;
-      var done=p97TodaySec()>=P97_GOAL*60;
-      var row={k:"ylis",act:"p97",title:"昨日の復習リスニング",amt:"約"+P97_GOAL+"分 ・ 聞くだけ",sec:P97_GOAL*60,
+      var done=p97IsDone();
+      var row={k:"ylis",act:"p97",title:"昨日の復習リスニング",amt:"通して2回 ・ 約5分",sec:300,
         why:p97PrevLabel(info)+"に学んだ言葉と、苦手な言葉で作った文章を、手順にそって何度も聞きます。読んで分かる言葉を、聞いても分かるようにします。",done:done};
       var at=-1;it.forEach(function(x,i){if(x.k==="rev"||x.k==="test")at=i;});/* 復習（と最初の実力テスト）のすぐ後 */
       it=it.slice();it.splice(at+1,0,row);
@@ -25091,6 +25123,8 @@ if(typeof p87PlanHtml==="function"){
     '.p97-seg button{min-height:44px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:2px}.p97-seg button small{font-size:10.5px;font-weight:600;opacity:.8}.p97-seg button.on{background:var(--card2);color:var(--ink)}'+
     '.p97-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.p97-chk{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.p97-chk.on{border-color:var(--accent);color:var(--accent)}'+
     '.p97-time{font-size:12.5px;color:var(--muted);margin-top:4px}.p97-goal{height:4px;border-radius:2px;background:var(--card2);margin-top:12px;overflow:hidden}.p97-goal i{display:block;height:100%;background:var(--good)}'+
+    '.p97-done{margin:0 0 10px;padding:12px;border-radius:12px;border:1.5px solid var(--accent);background:var(--card)}.p97-done.ok{border-color:var(--good)}.p97-done.ok .p97-dl b{color:var(--good)}'+
+    '.p97-dl{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.p97-dl b{font-size:14px}.p97-dots{display:flex;align-items:center;gap:5px}.p97-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--accent);box-sizing:border-box}.p97-dots i.on{background:var(--accent)}.p97-done.ok .p97-dots i{border-color:var(--good);background:var(--good)}.p97-dots em{font-style:normal;font-size:12.5px;color:var(--muted);margin-left:3px}'+
     '.p97-step{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:13px;line-height:1.65;display:flex;flex-direction:column;gap:2px}.p97-step b{font-size:12px;color:var(--accent)}'+
     '.p97-stb{align-self:flex-start;margin-top:6px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--accent);background:var(--card);color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}'+
     '.p97-hl{font-weight:800;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}'+
