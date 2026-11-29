@@ -22689,11 +22689,13 @@ function p87Main(){
   h2+='<button type="button" class="p87-more" data-act="p51daily">問題の数を変える（いまは '+t+' 問） ›</button></div>';
   return h2;
 }
+/* リスニング（phase97）の入口用の耳あてアイコン */
+try{if(typeof P81_IC==="object"&&!P81_IC.ear)P81_IC.ear='<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/>';}catch(_){}
 function p87Tile(act,ic,t,cls){return '<button type="button" class="p87-tile'+(cls?" "+cls:"")+'" data-act="'+act+'">'+p81Ic(ic,cls?22:20)+'<b>'+t+'</b></button>';}
 function p87Lists(){
   var favN=0;try{favN=p72FavCount();}catch(_){}
   return '<div class="p81-h p87-h">学び方</div><div class="p87-g3">'+p87Tile("p72guide","book","文法から","big")+p87Tile("p70road","flag",P74_NAME,"big")+p87Tile("p48reinf","loop","まとめて周回","big")+'</div>'+
-    '<div class="p81-h p87-h">調べる・ほかの練習</div><div class="p87-g4">'+p87Tile("p56search","search","辞書")+p87Tile("p72fav","star","お気に入り"+(favN?" "+favN:""))+p87Tile("p47words","cards","単語")+p87Tile("p47more","grid","その他")+'</div>';
+    '<div class="p81-h p87-h">調べる・ほかの練習</div><div class="p87-g4'+(typeof p97Open==="function"?" g5":"")+'">'+p87Tile("p56search","search","辞書")+p87Tile("p72fav","star","お気に入り"+(favN?(typeof p97Open==="function"?'<sup class="p87-n">'+favN+'</sup>':" "+favN):""))+p87Tile("p47words","cards","単語")+(typeof p97Open==="function"?p87Tile("p97open","ear","リスニング"):"")+p87Tile("p47more","grid","その他")+'</div>';
 }
 if(typeof renderHome==="function"){
   var _p87Home=renderHome;
@@ -22782,12 +22784,12 @@ if(typeof p81GuideHtml==="function"){
   '.p87-more{display:block;width:100%;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;padding:10px 4px 4px;min-height:40px;cursor:pointer;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
   /* 学び方・調べる */
   '.p87-h{margin:16px 4px 7px!important}'+
-  '.p87-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.p87-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}'+
+  '.p87-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.p87-g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.p87-g4.g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.p87-g4.g5 b{font-size:11px;letter-spacing:-.02em}.p87-g4.g5 .p87-tile{position:relative}.p87-n{position:absolute;top:5px;right:6px;font-size:10.5px;font-weight:800;color:var(--accent);line-height:1}'+
   '.p87-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 2px;font:inherit;cursor:pointer}'+
   '.p87-tile svg{color:var(--muted);flex:none}.p87-tile b{font-size:12.5px;font-weight:600;white-space:nowrap}'+
   '.p87-tile.big{min-height:70px}.p87-tile.big svg{color:var(--accent)}.p87-tile.big b{font-size:13.5px;font-weight:700}'+
   '#p87sheet .p85c-th>div:first-child>b{display:none}'+
-  '@media (max-width:350px){.p87-g4 b{font-size:11.5px}.p87-top .p47-greet{font-size:21px!important}}'+
+  '@media (max-width:350px){.p87-g4 b{font-size:11.5px}.p87-g4.g5 b{font-size:10.5px;letter-spacing:-.04em}.p87-top .p47-greet{font-size:21px!important}}'+
   '#p87sheet{display:none}#p87sheet.show{display:block;position:fixed;inset:0;z-index:210}#p87sheet .p85c-today{margin:0}';
   document.head.appendChild(st);
 })();
@@ -24012,8 +24014,11 @@ function p91Data(){
     var c=L[L.cur];d.cap=p91Chip(L.cur,cols[Math.max(0,P_LVLS.indexOf(L.cur))])+'<b class="p91-pct">'+c.pct+'%</b><span>覚えた単語 '+c.k.toLocaleString()+' / '+c.n.toLocaleString()+'</span>';
     d.lvAct="p91stats";
   }
+  /* これまでの累計の勉強時間（問題・講義を読む時間をふくむ。Yuta 2026-11-29） */
+  try{if(typeof p85Totals==="function")d.tot=p91Tot(p85Totals().s);}catch(_){}
   return d;
 }
+function p91Tot(sec){var m=Math.round((sec||0)/60);if(m<60)return m+"分";var h=Math.floor(m/60);return h<10?h+"時間"+(m%60?(m%60)+"分":""):h+"時間";}
 /* 立体のリング（今日の分）：下に影、太い輪に光と陰 */
 function p91Ring(r){
   var R=34,C=2*Math.PI*R,f=r.max?Math.min(1,r.v/r.max):0,done=f>=1;
@@ -24082,7 +24087,7 @@ function p91Hero(){
   return '<div class="p91-hero">'+
     '<button type="button" class="p91-rb" data-act="'+d.ring.act+'" aria-label="'+d.ring.lab+' '+d.ring.v+' / '+d.ring.max+d.ring.unit+'"><small>'+d.ring.lab+'</small>'+p91Ring(d.ring)+
       '<span class="p91-strk'+(d.streak>0?" on":"")+'">'+d.streak+'<i>日連続</i></span></button>'+
-    '<button type="button" class="p91-sb" data-act="'+d.lvAct+'" aria-label="いまの現在地。くわしく見る"><small>いまの現在地 ›</small>'+p91Stairs(d.steps,F0)+'<span class="p91-cap">'+d.cap+'</span>'+gain+'</button>'+
+    '<button type="button" class="p91-sb" data-act="'+d.lvAct+'" aria-label="いまの現在地。くわしく見る'+(d.tot?'。これまでの勉強 '+d.tot:'')+'"><small>いまの現在地 ›</small>'+(d.tot?'<span class="p91-tot"><i>累計</i>'+d.tot+'</span>':'')+p91Stairs(d.steps,F0)+'<span class="p91-cap">'+d.cap+'</span>'+gain+'</button>'+
   '</div>';
 }
 if(typeof renderHome==="function"){
@@ -24113,6 +24118,7 @@ document.addEventListener("click",function(e){
   '.p91-hero{display:grid;grid-template-columns:100px 1fr;gap:8px;margin-bottom:10px}'+
   '.p91-hero>button{position:relative;display:flex;flex-direction:column;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 7px;color:var(--ink);font:inherit;cursor:pointer;min-width:0;overflow:hidden}'+
   '.p91-hero>button::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,var(--accentSoft),transparent 70%);pointer-events:none}'+
+  '.p91-tot{position:absolute;top:8px;right:10px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}.p91-tot i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);margin-right:3px}'+
   '.p91-hero small{position:relative;align-self:flex-start;font-size:11.5px;font-weight:700;color:var(--muted);margin-left:2px;white-space:nowrap}'+
   '.p91-ring{position:relative;width:74px;height:auto;display:block;margin-top:1px}'+
   '.p91-rv{font-size:24px;font-weight:800;fill:var(--ink)}.p91-ru{font-size:10.5px;font-weight:700;fill:var(--muted)}.p91-rd{font-size:10px;font-weight:800;fill:var(--accent)}'+

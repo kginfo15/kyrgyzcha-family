@@ -26,8 +26,11 @@ function p91Data(){
     var c=L[L.cur];d.cap=p91Chip(L.cur,cols[Math.max(0,P_LVLS.indexOf(L.cur))])+'<b class="p91-pct">'+c.pct+'%</b><span>覚えた単語 '+c.k.toLocaleString()+' / '+c.n.toLocaleString()+'</span>';
     d.lvAct="p91stats";
   }
+  /* これまでの累計の勉強時間（問題・講義を読む時間をふくむ。Yuta 2026-11-29） */
+  try{if(typeof p85Totals==="function")d.tot=p91Tot(p85Totals().s);}catch(_){}
   return d;
 }
+function p91Tot(sec){var m=Math.round((sec||0)/60);if(m<60)return m+"分";var h=Math.floor(m/60);return h<10?h+"時間"+(m%60?(m%60)+"分":""):h+"時間";}
 /* 立体のリング（今日の分）：下に影、太い輪に光と陰 */
 function p91Ring(r){
   var R=34,C=2*Math.PI*R,f=r.max?Math.min(1,r.v/r.max):0,done=f>=1;
@@ -96,7 +99,7 @@ function p91Hero(){
   return '<div class="p91-hero">'+
     '<button type="button" class="p91-rb" data-act="'+d.ring.act+'" aria-label="'+d.ring.lab+' '+d.ring.v+' / '+d.ring.max+d.ring.unit+'"><small>'+d.ring.lab+'</small>'+p91Ring(d.ring)+
       '<span class="p91-strk'+(d.streak>0?" on":"")+'">'+d.streak+'<i>日連続</i></span></button>'+
-    '<button type="button" class="p91-sb" data-act="'+d.lvAct+'" aria-label="いまの現在地。くわしく見る"><small>いまの現在地 ›</small>'+p91Stairs(d.steps,F0)+'<span class="p91-cap">'+d.cap+'</span>'+gain+'</button>'+
+    '<button type="button" class="p91-sb" data-act="'+d.lvAct+'" aria-label="いまの現在地。くわしく見る'+(d.tot?'。これまでの勉強 '+d.tot:'')+'"><small>いまの現在地 ›</small>'+(d.tot?'<span class="p91-tot"><i>累計</i>'+d.tot+'</span>':'')+p91Stairs(d.steps,F0)+'<span class="p91-cap">'+d.cap+'</span>'+gain+'</button>'+
   '</div>';
 }
 if(typeof renderHome==="function"){
@@ -127,6 +130,7 @@ document.addEventListener("click",function(e){
   '.p91-hero{display:grid;grid-template-columns:100px 1fr;gap:8px;margin-bottom:10px}'+
   '.p91-hero>button{position:relative;display:flex;flex-direction:column;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 7px;color:var(--ink);font:inherit;cursor:pointer;min-width:0;overflow:hidden}'+
   '.p91-hero>button::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,var(--accentSoft),transparent 70%);pointer-events:none}'+
+  '.p91-tot{position:absolute;top:8px;right:10px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap}.p91-tot i{font-style:normal;font-size:10.5px;font-weight:700;color:var(--muted);margin-right:3px}'+
   '.p91-hero small{position:relative;align-self:flex-start;font-size:11.5px;font-weight:700;color:var(--muted);margin-left:2px;white-space:nowrap}'+
   '.p91-ring{position:relative;width:74px;height:auto;display:block;margin-top:1px}'+
   '.p91-rv{font-size:24px;font-weight:800;fill:var(--ink)}.p91-ru{font-size:10.5px;font-weight:700;fill:var(--muted)}.p91-rd{font-size:10px;font-weight:800;fill:var(--accent)}'+
