@@ -20826,7 +20826,9 @@ function pGrSt(){
     /* 2026-11-28：毛色などの個性 v（0〜3）・名前 nm（12文字まで）・最後まで育てて育て直した回数 done */
     if(o.v!=null&&!(o.v>=0&&o.v<=3&&Math.floor(o.v)===+o.v))delete o.v;
     if(o.nm!=null){if(typeof o.nm!=="string")delete o.nm;else{o.nm=o.nm.replace(/[<>&"\u0000-\u001f]/g,"").trim().slice(0,12);if(!o.nm)delete o.nm;}}
-    if(o.done!=null&&!(isFinite(+o.done)&&+o.done>=0))delete o.done;});
+    if(o.done!=null&&!(isFinite(+o.done)&&+o.done>=0))delete o.done;
+    if(o.pk!=null&&!(isFinite(+o.pk)&&+o.pk>=0))delete o.pk;else if(o.pk!=null)o.pk=+o.pk;});
+  if(s.pmx!=null&&!(isFinite(+s.pmx)&&+s.pmx>=0))delete s.pmx;
   if(s.vs!=null&&!(isFinite(+s.vs)&&+s.vs>=0))delete s.vs;
   if(!s.own[s.k])s.own[s.k]={acc:0,since:null,seen:null};
   if(!s.xm||typeof s.xm!=="object"||Array.isArray(s.xm))s.xm={};
@@ -20875,14 +20877,24 @@ function pGrPts(){
   Object.keys(days).forEach(function(k){var c=0;try{c=p48DayCount(k);}catch(_){}if(c>0){q+=c;seen[k]=1;}});
   Object.keys(s.xm).forEach(function(mo){var X=s.xm[mo];Object.keys(X).forEach(function(dd){var c=+X[dd]||0;if(c>0){x+=c;seen[mo+"-"+dd]=1;}});});
   d=Object.keys(seen).length;q+=x;
-  var r=Object.keys(s.rc).length,w=0;try{w=p47KnownCount();}catch(_){}
+  /* 覚えた単語：一度「覚えた」にした単語（あとで「覚えてない」にして復習に戻しても数えたまま）。
+     2026-11-29 不具合：復習で「覚えてない」を押すと覚えたリストから外れ、合計ポイントが減って進化が前の姿に戻っていた */
+  var r=Object.keys(s.rc).length,w=0;try{w=pGrWords();}catch(_){try{w=p47KnownCount();}catch(_){}}
   return {q:q,x:x,r:r,w:w,d:d,p:q+w*3+d*10+r*5};
 }
-/* 仲間ごとのポイント：ためた分＋（いま育てていれば）育て始めてから増えた分 */
+function pGrWords(){var n=0,seen={};
+  for(var k in p47Known)if(p47Known[k]&&WMAP[k]){n++;seen[k]=1;}
+  for(var id in progress){var q=progress[id];if(!seen[id]&&WMAP[id]&&q&&q.correctCount>0)n++;}
+  return n;}
+/* 仲間ごとのポイント：ためた分＋（いま育てていれば）育て始めてから増えた分。
+   一度届いたポイント（o.pk）より下には決して戻らない（記録が減っても、進化した姿はそのまま。そこから先の勉強はすぐ数える） */
 function pGrKP(k,T){
-  var s=pGrSt(),o=s.own[k];if(!o)return 0;if(T==null)T=pGrPts().p;
-  if(s.k===k){if(o.since==null)o.since=T;return o.acc+Math.max(0,T-o.since);}
-  return o.acc;
+  var s=pGrSt(),o=s.own[k];if(!o)return 0;if(T==null)T=pGrPts().p;var v;
+  if(s.k===k){if(o.since==null)o.since=T;v=o.acc+Math.max(0,T-o.since);
+    if(o.pk!=null&&v<o.pk){o.since=o.acc+T-o.pk;v=o.pk;}}
+  else{if(o.pk!=null&&o.acc<o.pk)o.acc=o.pk;v=o.acc;}
+  if(o.pk==null||v>o.pk)o.pk=v;
+  return v;
 }
 /* 今日ふえたポイント：今日はじめて見たときの合計（settings.pGr.base）との差 */
 function pGrToday(P){
@@ -21054,7 +21066,7 @@ function pGrCheck(){
   try{
     if(!pGrOn())return;
     if(typeof p83Cloud==="function"&&!p83Cloud())return;/* クラウドを読み終えるまで待つ */
-    var s=pGrSt(),P=pGrPts(),o=s.own[s.k],G=pGrStage(pGrKP(s.k,P.p)),ch=false;
+    var s=pGrSt(),P=pGrPts(),o=s.own[s.k],pk0=o.pk,G=pGrStage(pGrKP(s.k,P.p)),ch=o.pk!==pk0;
     if(PGR_T0===null)PGR_T0=P.p;
     if(o.seen==null){o.seen=G.i;ch=true;}
     else if(G.i>o.seen){
@@ -21143,7 +21155,7 @@ var PGR_VIL=[
     {id:"fest",p:9000,n:"村のお祭り",x:"旗飾りをつけて、みんなでお祝い。豊かな村になりました！"}]}];
 function pGrVilAll(){var a=[];PGR_VIL.forEach(function(G){G.L.forEach(function(x){a.push(x);});});return a;}
 /* いま手に入っている物：{got:[物], has:{id:1}, used:{id:1}, next:次の物かnull, prevP} */
-function pGrVil(T){if(T==null)T=pGrPts().p;var all=pGrVilAll(),got=[],has={},used={},next=null,prevP=0;
+function pGrVil(T){if(T==null){T=pGrPts().p;var s0=pGrSt();if(s0.pmx!=null&&s0.pmx>T)T=s0.pmx;else s0.pmx=T;}var all=pGrVilAll(),got=[],has={},used={},next=null,prevP=0;
   all.forEach(function(x){if(T>=x.p){got.push(x);has[x.id]=1;(x.u||[]).forEach(function(u){used[u]=1;});prevP=x.p;}else if(!next)next=x;});
   return {got:got,has:has,used:used,next:next,prevP:prevP,T:T,all:all};}
 function pGrVilHtml(){var s=pGrSt(),V=pGrVil(),n=V.got.length,seen=+s.vs||0,h='';
@@ -21162,7 +21174,7 @@ function pGrVilHtml(){var s=pGrSt(),V=pGrVil(),n=V.got.length,seen=+s.vs||0,h=''
 /* 最後まで育てた仲間を、第1段階から育て直す（名前は残す。毛色などの個性は新しく決まる） */
 function pGrRestart(){
   var s=pGrSt(),o=s.own[s.k],T=pGrPts().p;if(!o||!pGrStage(pGrKP(s.k,T)).last)return false;
-  s.own[s.k]={acc:0,since:T,seen:0,v:Math.floor(Math.random()*4),done:(+o.done||0)+1};if(o.nm)s.own[s.k].nm=o.nm;
+  s.own[s.k]={acc:0,since:T,seen:0,pk:0,v:Math.floor(Math.random()*4),done:(+o.done||0)+1};if(o.nm)s.own[s.k].nm=o.nm;
   delete s.pend;try{saveAll();}catch(_){}return true;
 }
 function pGrName(k){var o=pGrSt().own[k||pGrSt().k];return o&&o.nm||"";}
@@ -22248,7 +22260,14 @@ function mountPage(){unmountPage();if(!g3Ok())return;var hero=document.querySele
 function ranchEnv(d){var m=d.getMonth(),h=d.getHours(),win=m===11||m<=1,night=h>=20||h<5,tw=(h>=5&&h<7)||(h>=18&&h<20);
   if(win)return night?"snight":"snow";if(night)return "night";if(tw)return "dawn";return m<=4?"meadow":m<=7?"steppe":"autumn";}
 /* 全画面：ページいっぱいに広げる（使える端末では本当の全画面にもする）。スマホを横にすると、その形いっぱいに大きく映る */
+var FS_T=0;
 function fsToggle(hero,off){var on=!off&&!hero.classList.contains("fs");
+  /* 2026-11-29：iPhone で「×」を押しても戻らない。1回のタップで何度も切りかわらないよう、切りかえ直後0.6秒は受けつけない */
+  if(on===hero.classList.contains("fs"))return;var nw=Date.now();if(nw-FS_T<600)return;FS_T=nw;
+  /* 全画面のあいだは、絵を body の直下へ移す（スクロールする箱やシートの重なりの中だと、iPhone で端のボタンが隠れたり押せなかったりする）。
+     もとの場所には同じ高さの代わりの箱を置き、もどすときに入れかえる */
+  if(on){var ph=document.createElement("div");ph.className="pgr-g3ph";ph.style.height=hero.offsetHeight+"px";hero.parentNode.insertBefore(ph,hero);document.body.appendChild(hero);hero._ph=ph;}
+  else{var p0=hero._ph;hero._ph=null;if(p0&&p0.parentNode)p0.parentNode.replaceChild(hero,p0);else if(hero.parentNode===document.body){hero.classList.remove("fs");document.body.classList.remove("pgr-fs");if(PV&&PV.cv&&hero.contains(PV.cv)){PV.dispose();PV=null;}hero.remove();return;}}
   hero.classList.toggle("fs",on);document.body.classList.toggle("pgr-fs",on);
   var fb=hero.querySelector(".pgr-g3fs");if(fb){fb.setAttribute("aria-label",on?"全画面をやめる":"全画面で見る");fb.innerHTML=on?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';}
   try{if(on&&hero.requestFullscreen&&!document.fullscreenElement){var pr=hero.requestFullscreen({navigationUI:"hide"});if(pr&&pr.then)pr.then(function(){try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(function(){});}catch(_){}}).catch(function(){});}
@@ -22260,9 +22279,9 @@ function fsToggle(hero,off){var on=!off&&!hero.classList.contains("fs");
 /* 指を離した時点ですぐ反応させる（click が来ない端末でも押せるように）。二重には動かない */
 function fsBtn(el,fn){var t=0;function go(e){e.stopPropagation();e.preventDefault();var n=Date.now();if(n-t<450)return;t=n;fn();}
   el.addEventListener("pointerdown",function(e){e.stopPropagation();});el.addEventListener("pointerup",go);el.addEventListener("click",go);el.addEventListener("touchend",go,{passive:false});}
-document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement){var h=document.querySelector("#pgrpage .pgr-hero.fs");if(h)fsToggle(h,1);}});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){var h=document.querySelector("#pgrpage .pgr-hero.fs");if(h){e.stopPropagation();fsToggle(h,1);}}},true);
-function unmountPage(){if(PV){PV.dispose();PV=null;}document.body.classList.remove("pgr-fs");try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}catch(_){}}
+document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement){var h=document.querySelector(".pgr-hero.fs");if(h)fsToggle(h,1);}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){var h=document.querySelector(".pgr-hero.fs");if(h){e.stopPropagation();FS_T=0;fsToggle(h,1);}}},true);
+function unmountPage(){var hf=document.querySelector("body > .pgr-hero.fs");if(hf){FS_T=0;try{fsToggle(hf,1);}catch(_){}}if(PV){PV.dispose();PV=null;}document.body.classList.remove("pgr-fs");try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}catch(_){}}
 function input(v,cv){var pts={},start=null,pd=0,moved=0;
   function cnt(){return Object.keys(pts).length;}
   cv.addEventListener("pointerdown",function(e){pts[e.pointerId]=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId);}catch(_){}
@@ -22333,7 +22352,7 @@ var css=document.createElement("style");css.textContent=
   ".pgr-g3l{position:absolute;left:8px;top:8px;background:rgba(20,16,30,.55);color:#fff;font-size:12px;line-height:1.5;padding:4px 10px;border-radius:10px;pointer-events:none;max-width:calc(100% - 64px)}"+
   ".pgr-g3l span{margin-left:5px;font-size:11px;opacity:.85}"+
   ".pgr-g3fs{position:absolute;right:8px;top:8px;width:38px;height:38px;border-radius:12px;border:0;background:rgba(20,16,30,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:2}"+
-  ".pgr-hero.g3.fs{position:fixed;inset:0;z-index:400;aspect-ratio:auto;max-height:none;width:100%;height:100%;margin:0;border-radius:0}"+
+  ".pgr-hero.g3.fs{position:fixed;inset:0;z-index:2147483000;aspect-ratio:auto;max-height:none;width:100%;height:100%;margin:0;border-radius:0}"+
   ".pgr-hero.g3.fs .pgr-g3fs{top:calc(14px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:48px;height:48px;z-index:5}"+
   ".pgr-g3fs,.pgr-g3bk{touch-action:manipulation;-webkit-tap-highlight-color:transparent}"+
   ".pgr-g3bk{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;gap:6px;height:48px;padding:0 20px 0 14px;border:2px solid rgba(255,255,255,.85);border-radius:99px;background:rgba(20,16,30,.72);color:#fff;font-size:16px;font-weight:700;white-space:nowrap;line-height:1;cursor:pointer}"+

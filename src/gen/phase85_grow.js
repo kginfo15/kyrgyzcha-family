@@ -31,7 +31,9 @@ function pGrSt(){
     /* 2026-11-28：毛色などの個性 v（0〜3）・名前 nm（12文字まで）・最後まで育てて育て直した回数 done */
     if(o.v!=null&&!(o.v>=0&&o.v<=3&&Math.floor(o.v)===+o.v))delete o.v;
     if(o.nm!=null){if(typeof o.nm!=="string")delete o.nm;else{o.nm=o.nm.replace(/[<>&"\u0000-\u001f]/g,"").trim().slice(0,12);if(!o.nm)delete o.nm;}}
-    if(o.done!=null&&!(isFinite(+o.done)&&+o.done>=0))delete o.done;});
+    if(o.done!=null&&!(isFinite(+o.done)&&+o.done>=0))delete o.done;
+    if(o.pk!=null&&!(isFinite(+o.pk)&&+o.pk>=0))delete o.pk;else if(o.pk!=null)o.pk=+o.pk;});
+  if(s.pmx!=null&&!(isFinite(+s.pmx)&&+s.pmx>=0))delete s.pmx;
   if(s.vs!=null&&!(isFinite(+s.vs)&&+s.vs>=0))delete s.vs;
   if(!s.own[s.k])s.own[s.k]={acc:0,since:null,seen:null};
   if(!s.xm||typeof s.xm!=="object"||Array.isArray(s.xm))s.xm={};
@@ -80,14 +82,24 @@ function pGrPts(){
   Object.keys(days).forEach(function(k){var c=0;try{c=p48DayCount(k);}catch(_){}if(c>0){q+=c;seen[k]=1;}});
   Object.keys(s.xm).forEach(function(mo){var X=s.xm[mo];Object.keys(X).forEach(function(dd){var c=+X[dd]||0;if(c>0){x+=c;seen[mo+"-"+dd]=1;}});});
   d=Object.keys(seen).length;q+=x;
-  var r=Object.keys(s.rc).length,w=0;try{w=p47KnownCount();}catch(_){}
+  /* 覚えた単語：一度「覚えた」にした単語（あとで「覚えてない」にして復習に戻しても数えたまま）。
+     2026-11-29 不具合：復習で「覚えてない」を押すと覚えたリストから外れ、合計ポイントが減って進化が前の姿に戻っていた */
+  var r=Object.keys(s.rc).length,w=0;try{w=pGrWords();}catch(_){try{w=p47KnownCount();}catch(_){}}
   return {q:q,x:x,r:r,w:w,d:d,p:q+w*3+d*10+r*5};
 }
-/* 仲間ごとのポイント：ためた分＋（いま育てていれば）育て始めてから増えた分 */
+function pGrWords(){var n=0,seen={};
+  for(var k in p47Known)if(p47Known[k]&&WMAP[k]){n++;seen[k]=1;}
+  for(var id in progress){var q=progress[id];if(!seen[id]&&WMAP[id]&&q&&q.correctCount>0)n++;}
+  return n;}
+/* 仲間ごとのポイント：ためた分＋（いま育てていれば）育て始めてから増えた分。
+   一度届いたポイント（o.pk）より下には決して戻らない（記録が減っても、進化した姿はそのまま。そこから先の勉強はすぐ数える） */
 function pGrKP(k,T){
-  var s=pGrSt(),o=s.own[k];if(!o)return 0;if(T==null)T=pGrPts().p;
-  if(s.k===k){if(o.since==null)o.since=T;return o.acc+Math.max(0,T-o.since);}
-  return o.acc;
+  var s=pGrSt(),o=s.own[k];if(!o)return 0;if(T==null)T=pGrPts().p;var v;
+  if(s.k===k){if(o.since==null)o.since=T;v=o.acc+Math.max(0,T-o.since);
+    if(o.pk!=null&&v<o.pk){o.since=o.acc+T-o.pk;v=o.pk;}}
+  else{if(o.pk!=null&&o.acc<o.pk)o.acc=o.pk;v=o.acc;}
+  if(o.pk==null||v>o.pk)o.pk=v;
+  return v;
 }
 /* 今日ふえたポイント：今日はじめて見たときの合計（settings.pGr.base）との差 */
 function pGrToday(P){
@@ -259,7 +271,7 @@ function pGrCheck(){
   try{
     if(!pGrOn())return;
     if(typeof p83Cloud==="function"&&!p83Cloud())return;/* クラウドを読み終えるまで待つ */
-    var s=pGrSt(),P=pGrPts(),o=s.own[s.k],G=pGrStage(pGrKP(s.k,P.p)),ch=false;
+    var s=pGrSt(),P=pGrPts(),o=s.own[s.k],pk0=o.pk,G=pGrStage(pGrKP(s.k,P.p)),ch=o.pk!==pk0;
     if(PGR_T0===null)PGR_T0=P.p;
     if(o.seen==null){o.seen=G.i;ch=true;}
     else if(G.i>o.seen){
@@ -348,7 +360,7 @@ var PGR_VIL=[
     {id:"fest",p:9000,n:"村のお祭り",x:"旗飾りをつけて、みんなでお祝い。豊かな村になりました！"}]}];
 function pGrVilAll(){var a=[];PGR_VIL.forEach(function(G){G.L.forEach(function(x){a.push(x);});});return a;}
 /* いま手に入っている物：{got:[物], has:{id:1}, used:{id:1}, next:次の物かnull, prevP} */
-function pGrVil(T){if(T==null)T=pGrPts().p;var all=pGrVilAll(),got=[],has={},used={},next=null,prevP=0;
+function pGrVil(T){if(T==null){T=pGrPts().p;var s0=pGrSt();if(s0.pmx!=null&&s0.pmx>T)T=s0.pmx;else s0.pmx=T;}var all=pGrVilAll(),got=[],has={},used={},next=null,prevP=0;
   all.forEach(function(x){if(T>=x.p){got.push(x);has[x.id]=1;(x.u||[]).forEach(function(u){used[u]=1;});prevP=x.p;}else if(!next)next=x;});
   return {got:got,has:has,used:used,next:next,prevP:prevP,T:T,all:all};}
 function pGrVilHtml(){var s=pGrSt(),V=pGrVil(),n=V.got.length,seen=+s.vs||0,h='';
@@ -367,7 +379,7 @@ function pGrVilHtml(){var s=pGrSt(),V=pGrVil(),n=V.got.length,seen=+s.vs||0,h=''
 /* 最後まで育てた仲間を、第1段階から育て直す（名前は残す。毛色などの個性は新しく決まる） */
 function pGrRestart(){
   var s=pGrSt(),o=s.own[s.k],T=pGrPts().p;if(!o||!pGrStage(pGrKP(s.k,T)).last)return false;
-  s.own[s.k]={acc:0,since:T,seen:0,v:Math.floor(Math.random()*4),done:(+o.done||0)+1};if(o.nm)s.own[s.k].nm=o.nm;
+  s.own[s.k]={acc:0,since:T,seen:0,pk:0,v:Math.floor(Math.random()*4),done:(+o.done||0)+1};if(o.nm)s.own[s.k].nm=o.nm;
   delete s.pend;try{saveAll();}catch(_){}return true;
 }
 function pGrName(k){var o=pGrSt().own[k||pGrSt().k];return o&&o.nm||"";}
