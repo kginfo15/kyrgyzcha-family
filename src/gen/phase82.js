@@ -98,7 +98,8 @@ function p82Pick(i){
   try{if(typeof coachLog==="function")coachLog({m:"gp",id:x.id,ok:ok,g:[String(x.id).split(":")[1]||""],w:[],x:{s:x.q[0]+(x.q[1]?"（"+x.q[1]+"）":""),a:x.q[2],p:S.picked,r:x.q[4]||""}});}catch(_){}
   if(!x.again){if(ok)S.ok++;else S.ng++;}
   if(!ok){S.mist[x.id]=1;if(!x.again){var cp={t:"gq",id:x.id,q:x.q,opts:shuffle(x.opts.slice()),again:1};S.steps.push(cp);}}
-  try{speak(p82Full(x.q));}catch(_){}
+  /* 正解なら文全体を読む。まちがいなら押した言葉 → 少しあけて正しい文（2026-11-29 Yuta「押した言葉を自動で」） */
+  try{if(ok)speak(p82Full(x.q));else p96Say2(p71Plain(S.picked),p82Full(x.q));}catch(_){}
   p71Render();
 }
 window.addEventListener("click",function(e){var el=e.target&&e.target.closest?e.target.closest('[data-act="p82pick"]'):null;if(!el)return;

@@ -183,3 +183,35 @@ var css=
 '.p50-btns button{white-space:normal;line-height:1.35}';
 try{var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);}catch(_){}
 })();
+
+/* ===== Phase96 その2（2026-11-29 Yuta）=====
+   1) 問題を解く画面を1画面に収める：下の「選んでください」の帯を細く、上の案内・ボタン・選択肢を少し詰める
+   2) 押した言葉を読む：p96Say2(a,b) … a を読み、b があれば少しあけて b も読む（まちがえたときの正しい形・文）
+   3) 解説の「③ 主格の作り方」で、男性・女性・中性がすべて「辞書の形」だけの表は役に立たないので出さない */
+(function(){
+var T=null;
+window.p96Say2=function(a,b){try{clearTimeout(T);if(a)speak(a);if(b){var ms=1200+String(a||"").length*90;T=setTimeout(function(){try{speak(b);}catch(_){}},ms);}}catch(_){}};
+/* 2段階の案内（「2回選ぶ問題です」）を1行に */
+function tidy(m){if(!m)return;
+  var how=m.querySelector(".p83-how");if(how){var b=how.querySelector(":scope>b");if(b&&/^2回選ぶ問題です$/.test(b.textContent))b.textContent="2回選ぶ：";how.classList.add("p96-how");}
+  /* 役に立たない「主格の作り方」の表（すべて辞書の形） */
+  [].forEach.call(m.querySelectorAll(".p72-sec"),function(sec){var cells=sec.querySelectorAll(".p72-end>div span");if(cells.length&&[].every.call(cells,function(c){return /^辞書の形$/.test(c.textContent.trim());}))sec.remove();});
+}
+if(typeof p71Render==="function"){var _r=p71Render;p71Render=function(){var o=_r.apply(this,arguments);try{tidy(document.getElementById("p71"));}catch(_){}return o;};}
+var css=
+/* 答える前の「選んでください」：高さ 75px → 約 34px（＋iPhone の下の余白） */
+'.p71-foot:has(.p71-wait){padding:6px 16px calc(env(safe-area-inset-bottom) + 6px)}'+
+'.p71-wait{min-height:22px!important;font-size:12px!important}'+
+'.p86-foot:has(.p86-wait){padding:6px 16px calc(env(safe-area-inset-bottom) + 6px)}'+
+'.p86-wait{min-height:22px!important;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}'+
+/* 上の「ふりがな・読み・お気に入り」のボタンを小さく */
+'#p71 .p72-tagrow{margin-bottom:8px;row-gap:6px}#p71 .p72-tagrow .p83-kbtn,#p71 .p72-tagrow .rk-btn,#p71 .p72-tagrow .p72-fav{min-height:30px;padding:0 10px;font-size:12px}'+
+'#p86 .p86-tagrow .rk-btn{min-height:30px;padding:0 10px;font-size:12px}'+
+/* 2回選ぶの案内を1行に */
+'.p96-how{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:4px 6px!important;padding:6px 10px!important;margin-bottom:8px!important}.p96-how>b{font-size:12.5px!important}.p96-how .p83-steps{font-size:12px}.p96-how .p83-steps>span{padding:3px 8px}'+
+/* 選択肢を少し詰める（押しやすさは保つ：高さ 46px 以上） */
+'.p71-opts{gap:6px!important}.p71-opt{min-height:46px!important;padding:8px 14px!important}'+
+'.p86-opts{gap:6px!important;margin-top:10px!important}.p86-opt{min-height:46px!important;padding:8px 14px!important}'+
+'.p71-paper{margin-bottom:10px!important}';
+try{var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);}catch(_){}
+})();

@@ -217,5 +217,31 @@ import re as _re
 s,_n=_re.subn(r'<div style="width:8px;height:26px;border-radius:2px;overflow:hidden;flex:0 0 auto;display:flex;flex-direction:column">.*?</div>\s*(?=<div><h1>)',
  lambda m:'<svg class="p49-flagsvg" width="32" height="22" viewBox="0 0 30 20" aria-label="ロシア国旗"><clipPath id="p49fc"><rect width="30" height="20" rx="3"/></clipPath><g clip-path="url(#p49fc)"><rect width="30" height="6.7" fill="#FFFFFF"/><rect y="6.6" width="30" height="6.8" fill="#0039A6"/><rect y="13.3" width="30" height="6.7" fill="#D52B1E"/></g><rect x=".5" y=".5" width="29" height="19" rx="2.6" fill="none" stroke="rgba(255,255,255,.3)"/></svg>\n      ',s,count=1,flags=_re.S)
 assert _n==1,"flag"
+# 2026-11-29 Yuta：「〜に一致します」「修飾する」「短語尾形」などの言い方が初心者には分かりにくい。
+# 説明文（日本語）だけを、やさしい言い方に置きかえる。
+#  ・ビルド時：このファイルに書かれている文（作文の解説・gEasy など）
+#  ・実行時：元アプリの圧縮された解説（_vdExpand で展開したあと）も同じ規則で置きかえる（jpEasy）
+_JP_EASY=[
+ ["（正書法規則による表記、または軟変化）",""],
+ ["の性・数・格に一致して語尾が変わります","に合わせて語尾が変わります（その名詞が男性・女性・中性のどれか、1つか2つ以上か、文の中で「〜が」「〜を」などのどの役かを見ます）"],
+ ["修飾する名詞","説明している名詞"],["修飾する","説明する"],
+ ["短語尾形容詞","短い形の形容詞"],["短語尾形","短い形"],["短語尾","短い形"],
+ ["性・数・格に一致","性（男性・女性・中性）・数（1つか2つ以上か）・格（文の中の役）に一致"],
+ ["性・数に一致","性（男性・女性・中性）と数（1つか2つ以上か）に一致"],
+ ["形容詞の一致","形容詞の語尾（名詞に合わせる）"],
+]
+_JP_RE=[[r"(?<!条件)に一致させる","に合わせる"],[r"(?<!条件)に一致します","に合わせた形になります"],[r"(?<!条件)に一致して","に合わせて"],
+ [r"(?<!条件)に一致した","に合わせた"],[r"(?<!条件)に一致する","に合わせる"],[r"(?<!条件)に一致し","に合わせ"],[r"(?<!条件)と一致","に合わせた形"],[r"(?<!条件)に一致","に合わせた形"]]
+import re as _re2
+_jsfn="function jpEasy(s){if(typeof s!==\"string\")return s;"+"".join(
+  "s=s.split("+json.dumps(a,ensure_ascii=False)+").join("+json.dumps(b,ensure_ascii=False)+");" for a,b in _JP_EASY)+"".join(
+  "s=s.replace(/(条件)?"+a.replace("(?<!条件)","")+"/g,function(m,c){return c?m:"+json.dumps(b,ensure_ascii=False)+";});" for a,b in _JP_RE)+"return s;}\n"
+rep("function _vdExpand(s){",_jsfn+"function _vdExpand(s){")
+rep("    if(!hit)break;\n  }\n  return s;\n}","    if(!hit)break;\n  }\n  return jpEasy(s);\n}")
+_keep=_jsfn
+s=s.replace(_jsfn,"@@JPEASY@@")
+for _a,_b in _JP_EASY: s=s.replace(_a,_b)
+for _a,_b in _JP_RE: s=_re2.sub(_a,_b,s)
+s=s.replace("@@JPEASY@@",_keep)
 open(dst,'w',encoding='utf-8').write(s)
 print("compose",len(comp),"vocab",len(voc))

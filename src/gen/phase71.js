@@ -280,8 +280,12 @@ function p71Pick(i){
   var S=P71,x=S&&S.steps[S.pos];if(!x)return;
   if(x.t==="pick"){if(S.picked!==null)return;S.picked=x.opts[i];p71Grade(x,S.picked===x.id);if(!x.m){try{p52SayPick(S.picked,x.id);}catch(_){}}else if(S.picked===x.id)try{speak(WMAP[x.id].accent||WMAP[x.id].word);}catch(_){}}
   else if(x.t==="cloze"||x.t==="form"){var fm=x.c.forms;
-    if(x.t==="cloze"&&S.picked===null){S.picked=x.opts[i];var ok=S.picked===x.id;if(!ok||!fm)p71Grade(x,ok);if(ok&&!fm)try{speak(p71Plain(x.c.f.toks.join("")));}catch(_){} S.stage=1;}
-    else if(fm&&S.picked2===null&&(x.t==="form"||S.picked===x.id)){S.picked2=fm.opts[i];var ok2=p71N(S.picked2)===fm.key;p71Grade(x,ok2);S.stage=2;try{speak(p71Plain(x.c.f.toks.join("")));}catch(_){}}
+    if(x.t==="cloze"&&S.picked===null){S.picked=x.opts[i];var ok=S.picked===x.id;if(!ok||!fm)p71Grade(x,ok);if(ok&&!fm)try{speak(p71Plain(x.c.f.toks.join("")));}catch(_){}
+      /* 押した言葉を読む（まちがえたときは正しい言葉も）2026-11-29 Yuta */
+      else try{p52SayPick(S.picked,x.id);}catch(_){} S.stage=1;}
+    else if(fm&&S.picked2===null&&(x.t==="form"||S.picked===x.id)){S.picked2=fm.opts[i];var ok2=p71N(S.picked2)===fm.key;p71Grade(x,ok2);S.stage=2;
+      /* 正解なら文全体、まちがいなら押した形 → 正しい文 */
+      try{if(ok2)speak(p71Plain(x.c.f.toks.join("")));else p96Say2(p71Plain(S.picked2),p71Plain(x.c.f.toks.join("")));}catch(_){}}
     else return;}
   p71Render();
 }

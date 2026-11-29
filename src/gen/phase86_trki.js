@@ -390,6 +390,8 @@ function wInfo0(form){var o=null;try{o=p72Look(form);}catch(_){}var n=low(form),
   var cs=[];if(pr)cs=pr[1].split(/[・／]/);else if(o&&o.form&&!o.guess)Object.keys(P72_CASEK).forEach(function(c){if(o.form.indexOf(c)>=0)cs.push(P72_CASEK[c]);});
   var w=o&&o.id&&window.WMAP?WMAP[o.id]:null;
   return {o:o,w:w,cs:cs,lab:pr?(pr[0]+" の"+pr[1].split(/[・／]/).map(function(c){return W_CN[c]||c;}).join("・")):(o&&o.form&&!o.guess&&w&&/^(noun|verb|adjective|pronoun|number)$/.test(w.pos)?o.form.split("・").filter(function(x,k,a){return a.indexOf(x)===k;}).join("・"):""),base:o?plain(o.base||""):"",pos:w?w.pos:(pr?"pronoun":""),pl:/複数/.test(o&&o.form||"")&&!/(^|・)(主格|生格|与格|対格|造格|前置格)(・|$)/.test(o&&o.form||"")};}
+/* 確認用（ブラウザのコンソールから形の判定を見る） */
+setTimeout(function(){try{window.p86wInfo=wInfo;window.p86wM1=wM1;}catch(_){}},0);
 function wInfo(form){
   var r=wInfo0(form);if(r.cs.length||W_PRON[low(form)])return r;
   /* 「понимаю」のように、決まった言い方として単語帳にある1語：同じつづりになる動詞を探して、動詞の形として扱う */
@@ -593,7 +595,12 @@ function wAdj(it,A){
   var g=null;try{var gi=p72GenderInfo(N.w,N.o.g);g=gi&&gi.g;}catch(_){}
   var cn=N.cs.map(function(c){return W_CN[c];}).join("・"),gn=N.pl?"複数":(g?P72_GNAME[g].replace("名詞",""):"");
   var pr=W_PREP[wTok(s.slice(0,i)).slice(-1)[0]||""];
-  return ["形容詞（や мой・этот・какой・который）は、説明する名詞に「性・数・格」をそろえます。うしろの名詞 "+n+" は"+[gn,cn].filter(Boolean).join("・")+(gn||cn?"なので、":"に合わせて、")+"形容詞も同じ性・数・格の語尾にします。"+(pr?"前置詞 "+pr[1]+" のうしろなので、名詞も形容詞も"+W_CN[pr[0]]+"です。":"")];
+  /* 2026-11-29 Yuta：「性・数・格をそろえる」では分かりにくい → 何を見て、どの語尾を選ぶかまで書く */
+  var role=N.cs.length===1?"「"+W_JP[N.cs[0]]+"」の役（"+W_CN[N.cs[0]]+"）":(cn?cn:"");
+  var NE={"男性":"-ый／-ий／-ой","女性":"-ая／-яя","中性":"-ое／-ее","複数":"-ые／-ие"},ne=N.cs.length===1&&N.cs[0]==="nom"&&NE[gn]?"（"+gn+"・主格の語尾は "+NE[gn]+"）":"";
+  return ["形容詞（や мой・этот・какой・который）は、うしろの名詞 "+n+" にくっついているので、"+n+" に合わせて語尾を変えます。"+
+    (gn||role?n+" は"+[gn==="複数"?"2つ以上（複数）":gn?gn+"の名詞で1つ":"",role?"この文では"+role:""].filter(Boolean).join("、")+"です。だから形容詞も"+[gn,N.cs.length===1?W_CN[N.cs[0]]:""].filter(Boolean).join("・")+"の語尾"+ne+"を選びます。":"")+
+    (pr?"前置詞 "+pr[1]+" のうしろなので、名詞も形容詞も"+W_CN[pr[0]]+"になります。":"")];
 }
 /* ---------- 決まった言い方（単語の辞書の意味だけでは文の意味にならないもの） ---------- */
 var W_IDIOM=[
@@ -691,7 +698,8 @@ function wTask(it,r,A){
   if(opts.every(function(o){return wConj(o);}))return "文と文、言葉と言葉をつなぐ言葉（つなぎ言葉・たずねる言葉）を選ぶ問題です。どれも短い語ですが意味がちがうので、空欄の前とうしろが「反対・理由・条件・場所・時」のどの関係かを見て選びます。";
   if(one&&A.pos==="noun"||r.c)return "選択肢はどれも同じ単語の別の形です。意味では選べないので、空欄の前にある前置詞・動詞・数などを見て「文の中で何の役をしているか（格）」を決め、その格の語尾を選びます。";
   if(one&&A.pos==="verb")return "選択肢はどれも同じ動詞の別の形です。だれがするか（主語）、いつのことか（過去・今・これから）、頼む文かどうかを見て、合う語尾を選びます。";
-  if(one&&(A.pos==="adjective"||A.pos==="pronoun"))return "選択肢はどれも同じ語の別の形です。説明している名詞や主語の「性・数・格」に語尾をそろえます。";
+  if(one&&opts.some(function(o){return /短い形/.test(wInfo(wHead(o)).lab||"");}))return "選択肢はどれも同じ語の「短い形」で、語尾だけがちがいます。短い形は、主語が男性・女性・中性のどれか、1つか2つ以上かで語尾が決まるので、まず文の主語（だれが・何が）を見つけます。";
+  if(one&&(A.pos==="adjective"||A.pos==="pronoun"))return "選択肢はどれも同じ語で、語尾だけがちがいます。形容詞（「良い」「大きい」など、名詞をくわしく言う言葉）や мой・этот などは、くっつく名詞に合わせて語尾を変えます。見るのは、その名詞の ①男性・女性・中性のどれか ②1つか2つ以上か ③文の中で「〜が」「〜を」「〜に」などのどの役か、の3つです。";
   return "";
 }
 /* 規則どおりの動詞（-ать／-ять と -ить）の現在形の表。答えが表の形と一致するときだけ出す（不規則な動詞で間違った表を見せない） */
@@ -728,7 +736,7 @@ function wSpecial(it,r0){
       return '<b>'+esc(o)+'</b>（'+esc(lab)+(ok?"":gm?"。性・数は合っていますが、格が"+W_CN[nc]+"ではないので合いません":cm?"。格は合っていますが、"+GN[ng]+"ではないので合いません":"。性・数も格も合いません")+'）';}).join("<br>")]);}
   /* свой：持ち主が主語と同じとき */
   if(/^сво/.test(a)&&ws.some(function(o){return /^(ее|его|их|ей|ему|им)$/.test(o)||/^(мо|тво|наш|ваш)/.test(o);})){
-    out.push(["свой と её・его の違い","свой は「（主語）自身の」。持ち主が文の主語と同じとき、特に主語が он・она・они のときは свой を使います。её・его・их を使うと「主語とは別の、ある女性・男性・人たちの」という意味になってしまいます（Она любит свою работу＝彼女は自分の仕事が好き／Она любит её работу＝彼女は（別の）女性の仕事が好き）。свой も、うしろの名詞と同じ性・数・格の語尾にそろえます。"]);}
+    out.push(["свой と её・его の違い","свой は「（主語）自身の」。持ち主が文の主語と同じとき、特に主語が он・она・они のときは свой を使います。её・его・их を使うと「主語とは別の、ある女性・男性・人たちの」という意味になってしまいます（Она любит свою работу＝彼女は自分の仕事が好き／Она любит её работу＝彼女は（別の）女性の仕事が好き）。свой も形容詞と同じで、うしろの名詞に合わせて語尾を変えます（男性 свой、女性 своя（「〜を」なら свою）、2つ以上 свои など）。"]);}
   /* 行く動詞：選択肢ごとの意味 */
   var MV=function(x){return /^(иду|идешь|идет|идем|идете|идут|идти|шел|шла|шли)$/.test(x)?"идти＝歩いて・今1回その方向へ":/^(хожу|ходишь|ходит|ходим|ходите|ходят|ходить|ходил|ходила|ходили)$/.test(x)?"ходить＝歩いて・くり返し通う／行って帰る":/^(еду|едешь|едет|едем|едете|едут|ехать|ехал|ехала|ехали)$/.test(x)?"ехать＝乗り物で・今1回その方向へ":/^(езжу|ездишь|ездит|ездим|ездите|ездят|ездить|ездил|ездила|ездили)$/.test(x)?"ездить＝乗り物で・くり返し通う／行って帰る":"";};
   if(MV(a)&&ws.some(MV)){var hint=/(каждый|каждую|каждое|часто|обычно|всегда|иногда|редко)/.test(s)?"この文には くり返しを表す語（каждый・часто など）があります。":/(сейчас|сегодня|завтра)/.test(s)?"この文は今・これからの1回の移動です。":"";
@@ -741,7 +749,7 @@ function wSpecial(it,r0){
     out.push(["ほかの選択肢",it.w.map(function(o){var l=oL(o);return '<b>'+esc(o)+'</b>'+(l?'（'+esc(l)+'）':'');}).join("<br>")]);}
   if(/^(самый|самая|самое|самые)$/.test(a)){var nn=wTok(s.slice(s.indexOf("＿"))).map(wInfo).filter(function(I){return I.w&&I.w.pos==="noun";})[0],g2=null;
     if(nn){try{var gq=p72GenderInfo(nn.w,nn.o.g);g2=gq&&gq.g;}catch(_){}}
-    out.push(["「いちばん〜」の言い方","「いちばん〜な（名詞）」は самый＋形容詞＋名詞。самый も形容詞と同じように、うしろの名詞の性・数・格にそろえます（男性 самый、女性 самая、中性 самое、複数 самые）。"+(nn&&g2?plain(nn.o.base)+" は"+P72_GNAME[g2]+"なので "+it.a+" です。":"")]);
+    out.push(["「いちばん〜」の言い方","「いちばん〜な（名詞）」は самый＋形容詞＋名詞。самый も形容詞と同じで、うしろの名詞が男性・女性・中性のどれか、1つか2つ以上かによって語尾が変わります（男性 самый、女性 самая、中性 самое、2つ以上 самые）。うしろの形容詞も同じ語尾にします。"+(nn&&g2?plain(nn.o.base)+" は"+P72_GNAME[g2]+"なので "+it.a+" です。":"")]);
     out.push(["ほかの選択肢",it.w.map(function(o){var x=low(o);return '<b>'+esc(o)+'</b>（'+(/^сам/.test(x)?"самый の"+({"самая":"女性","самое":"中性","самые":"複数","самый":"男性"}[x]||"別")+"の形。名詞の性と合いません":CMP.test(x)?"比較級（もっと〜・より〜）で、「いちばん」ではありません":"")+'）';}).join("<br>")]);}
   /* себя（自分）：主語自身を指す。格で形が変わる */
   if(/^(себя|себе|собой)$/.test(a)){var SB={"себя":"生格・対格（自分の・自分を）","себе":"与格・前置格（自分に・自分について）","собой":"造格（自分と・自分で）"};
@@ -761,7 +769,7 @@ function wSpecial(it,r0){
   if(/(ен|ён|ена|ено|ены|ан|ана|ано|аны|ят|ята|ято|яты|ит|ита|ито|иты)$/.test(a)&&it.w.every(function(o){var x=low(o);return x.slice(0,4)===a.slice(0,4);})&&!wInfo(it.a).pos.match(/verb|noun/)){
     var sn=wTok(s).map(wInfo).filter(function(I){return I.w&&I.w.pos==="noun";})[0],g3=null;if(sn){try{var g4=p72GenderInfo(sn.w,sn.o.g);g3=g4&&g4.g;}catch(_){}}
     var EN=function(x){return /(ны|ты)$/.test(x)?"複数":/(на|та)$/.test(x)?"女性":/(но|то)$/.test(x)?"中性":"男性";};
-    out.push(["短い形（〜されている）","запрещён（禁止されている）のような「〜されている」の短い形は、主語の性・数にそろえます（男性は語尾なし、女性 -а、中性 -о、複数 -ы）。"+(sn&&g3?"主語の "+plain(sn.o.base)+" は"+P72_GNAME[g3]+"なので "+it.a+" です。":"")]);
+    out.push(["短い形（〜されている）","запрещён（禁止されている）のような「〜されている」の短い形は、主語が男性・女性・中性のどれか、1つか2つ以上かで語尾が変わります（男性は語尾なし、女性 -а、中性 -о、2つ以上 -ы）。"+(sn&&g3?"主語の "+plain(sn.o.base)+" は"+P72_GNAME[g3]+"なので "+it.a+" です。":"")]);
     out.push(["ほかの選択肢",it.w.map(function(o){return '<b>'+esc(o)+'</b>（'+EN(low(o))+'の形。主語の性と合いません）';}).join("<br>")]);}
   /* домой・дома：行き先か場所か */
   if(/^(домой|дома)$/.test(a)&&it.w.some(function(o){return /^(домой|дома|дому|дом|доме)$/.test(low(o));})){
@@ -781,7 +789,7 @@ function wSpecial(it,r0){
   /* 「〜された・〜済み」の短い形（заказ оплачен） */
   var la=null;try{la=p72Look(it.a);}catch(_){}
   if(la&&(/短い形/.test(la.form||"")||/(ен|ён|ан|ян|ыт)$/.test(a)&&wInfo(it.a).pos!=="noun"&&!la.form)&&it.w.some(function(o){return wInfo(o).pos==="verb";})){var sn2=wTok(s).map(wInfo).filter(function(I){return I.w&&I.w.pos==="noun";})[0],g5=null;if(sn2){try{var g6=p72GenderInfo(sn2.w,sn2.o.g);g5=g6&&g6.g;}catch(_){}}
-    out.push(["「〜された・〜済み」の形",it.a+" は動詞 "+plain(la.base||"")+" から作る「〜された（〜済みだ）」という短い形です"+(la.form?"（"+la.form+"）":"")+"。「AはBされている」の文では、主語 A の性・数に語尾をそろえます（男性は語尾なし、女性 -а、中性 -о、複数 -ы）。"+(sn2&&g5?"主語の "+plain(sn2.o.base)+" は"+P72_GNAME[g5]+"なので "+it.a+" です。":"")+"ほかの選択肢は「〜する」形の動詞で、「〜された」の意味になりません。"]);}
+    out.push(["「〜された・〜済み」の形",it.a+" は動詞 "+plain(la.base||"")+" から作る「〜された（〜済みだ）」という短い形です"+(la.form?"（"+la.form+"）":"")+"。「AはBされている」の文では、主語 A が男性・女性・中性のどれか、1つか2つ以上かで語尾が変わります（男性は語尾なし、女性 -а、中性 -о、2つ以上 -ы）。"+(sn2&&g5?"主語の "+plain(sn2.o.base)+" は"+P72_GNAME[g5]+"なので "+it.a+" です。":"")+"ほかの選択肢は「〜する」形の動詞で、「〜された」の意味になりません。"]);}
   return out;
 }
 function whyHtml(it){
@@ -813,25 +821,50 @@ function whyHtml(it){
   /* 短い形（〜だ・〜されている）は主語にそろえる */
   if(it.w.concat([it.a]).some(function(o){return /短い形/.test(wInfo(o).lab);})){var sp=wTok(it.s).filter(function(t){return W_SUBJ[t];})[0];
     if(sp){var spn={"я":"話す人（男性なら語尾なし、女性なら -а）","ты":"話し相手（男性なら語尾なし、女性なら -а）","он":"男性","она":"女性","оно":"中性","мы":"複数","вы":"複数（вы は1人に使っても複数の形）","они":"複数"}[sp];
-      rows.push(["形を決める手がかり","短い形（должен・рад・готов・занят など「〜だ」を表す形）は、主語の性・数にそろえます（男性は語尾なし、女性 -а、中性 -о、複数 -ы／-и）。主語 "+sp+" は"+spn+"なので "+it.a+" です。"]);}
+      rows.push(["形を決める手がかり","短い形（нужен・должен・рад・занят・закрыт など、「〜だ」「〜されている」を表す形）は、主語が男性・女性・中性のどれか、1つか2つ以上かで語尾が変わります（男性は語尾なし、女性 -а、中性 -о、2つ以上 -ы／-и）。この文の主語 "+sp+" は"+spn+"なので "+it.a+" を選びます。"]);}
     var sb=sp?null:wTok(it.s).map(wInfo).filter(function(I){return I.w&&I.w.pos==="noun";})[0];
     if(sb){var sg=null;try{var gi2=p72GenderInfo(sb.w,sb.o.g);sg=gi2&&gi2.g;}catch(_){}
-      rows.push(["形を決める手がかり","短い形（「〜だ」「〜されている」）は、主語の性・数にそろえます（男性は語尾なし、女性 -а、中性 -о、複数 -ы／-и）。主語 "+plain(sb.o.base)+" は"+(sb.pl?"複数":sg?P72_GNAME[sg]:"")+"なので、この形です。"]);}}
+      rows.push(["形を決める手がかり","短い形（нужен・должен・рад・занят・закрыт など、「〜だ」「〜されている」を表す形）は、主語が男性・女性・中性のどれか、1つか2つ以上かで語尾が変わります（男性は語尾なし、女性 -а、中性 -о、2つ以上 -ы／-и）。"+(/^нуж/.test(low(it.a))?"Мне нужна карта（私には地図が必要だ）のような文では、「必要な物」が主語です。":"")+"この文の主語は "+plain(sb.o.base)+" で、"+(sb.pl?"2つ以上（複数）":sg?P72_GNAME[sg]:"")+"です。だから "+it.a+" を選びます。"]);}}
   /* つなぎ言葉：全部の選択肢の意味と使い方 */
   if(wConj(it.a)&&it.w.every(function(o){return wConj(o);})){var ca=wConj(it.a);
     rows.push(["つなぎ言葉の使い分け",[it.a].concat(it.w).map(function(o){var c=wConj(o);return o+"＝「"+c[0]+"」："+c[1]+(o===it.a?"（正解）":"");}).join("<br>")]);}
   spc.forEach(function(q){if(q[0]!=="ほかの選択肢")rows.push(q);});
   /* ほかの選択肢 */
   if(/\s/.test(it.a.trim())&&!wConj(it.a)&&r.c){var aw=it.a.trim().split(/\s+/);
-    rows.push(["前の語もそろえる","名詞の前の "+aw.slice(0,-1).join(" ")+"（形容詞や мой・наш・этот など）も、名詞 "+aw[aw.length-1]+" と同じ"+W_CN[r.c]+(A.pl?"・複数":"")+"の語尾にそろえます。選択肢は、名詞だけでなく前の語の語尾もいっしょに変わっているので、2語とも"+W_CN[r.c]+"になっているものを選びます。"]);}
+    rows.push(["前の語も同じ形に","名詞の前の "+aw.slice(0,-1).join(" ")+"（形容詞や мой・наш・этот など）は、名詞 "+aw[aw.length-1]+" にくっついているので、名詞と同じ"+W_CN[r.c]+(A.pl?"・複数":"")+"の語尾にします。選択肢は、名詞だけでなく前の語の語尾もいっしょに変わっているので、2語とも"+W_CN[r.c]+"になっているものを選びます。"]);}
+  /* ほかの選択肢がちがう理由を、どの選択肢にも書く（2026-11-29 Yuta：理由のない選択肢があった）。名詞の性・数を先に調べておく */
+  var NG=null;try{var s9=low(it.s),i9=s9.indexOf("＿"),cand=wTok(s9.slice(i9+1)).slice(0,2).concat(wTok(s9.slice(0,i9)));
+    for(var c9=0;c9<cand.length&&!NG;c9++){var N9=wInfo(cand[c9]);if(N9&&N9.w&&N9.w.pos==="noun"){var g9=null;try{var gi9=p72GenderInfo(N9.w,N9.o.g);g9=gi9&&gi9.g;}catch(_){}
+      var gg=N9.pl?"複数":(g9?P72_GNAME[g9].replace("名詞",""):"");if(gg)NG={n:cand[c9],g:gg};}}
+    /* 名詞がなければ、主語の代名詞（она なら女性） */
+    if(!NG){var PG={"он":"男性","она":"女性","оно":"中性","мы":"複数","вы":"複数","они":"複数"};wTok(s9).some(function(t){if(PG[t]){NG={n:t,g:PG[t]};return true;}});}}catch(_){}
+  /* 辞書に意味がのっていない「行く」の仲間（頭のつく動詞） */
+  var VM={"выйти":"出る","уйти":"去る・出て行ってしまう","прийти":"（歩いて）着く・来る","подойти":"近づく","войти":"入る","зайти":"立ち寄る","перейти":"渡る","пройти":"通り過ぎる","отойти":"離れる","дойти":"たどり着く",
+    "уехать":"（乗り物で）去る","приехать":"（乗り物で）着く・来る","выехать":"（乗り物で）出る","въехать":"（乗り物で）入る","заехать":"（乗り物で）立ち寄る","переехать":"引っ越す・（乗り物で）渡る","доехать":"（乗り物で）たどり着く","подъехать":"（乗り物で）近づく","отъехать":"（乗り物で）離れる","проехать":"（乗り物で）通り過ぎる",
+    "принести":"持って来る","унести":"持ち去る","вынести":"運び出す","привести":"連れて来る","увести":"連れ去る"};
+  function wM2(b){var m=wM1(b);return m||VM[low(plain(b||""))]||"";}
   var ow=it.w.map(function(o){var I=wInfo(wHead(o)),l=I.lab||(low(o)===low(I.base)&&/^(noun|verb|adjective)$/.test(I.pos)?"辞書の形":"");
     var why=r.c&&I.cs.length&&I.cs.indexOf(r.c)<0?"。ここでは"+W_CN[r.c]+"が必要なので合いません":"";
     if(!why&&r.c&&I.cs.indexOf(r.c)>=0&&I.pos==="noun"&&!!A.pl!==!!I.pl&&!/単数・複数/.test(l))why="。形は"+W_CN[r.c]+"でも"+(A.pl?"単数（1つ）":"複数")+"の形です。"+(/^(пять|шесть|семь|восемь|девять|десять|двадцать|тридцать|сто|сколько|много|несколько)$/.test(low(wTok(it.s.slice(0,it.s.indexOf("＿"))).slice(-1)[0]||""))?"5以上の数・много などのあとは複数の生格なので":"文の意味（日本語訳）では"+(A.pl?"複数":"1つ")+"なので")+"合いません";
     if(!why&&r.c==="acc"&&A.cs.indexOf("gen")>=0&&A.pos==="noun"&&I.pos==="noun"&&I.cs.indexOf("nom")>=0&&I.cs.indexOf("acc")>=0)why="。物なら対格はこの形ですが、"+plain(A.base)+" は人・生き物なので、対格は生格と同じ "+it.a+" を使います";
     var gl=wGloss(l,I.pos);
     if(!why&&A.pos==="verb"&&I.pos==="verb"&&l){var ga=wGloss(A.lab||(low(it.a)===low(A.base)?"辞書の形":""),"verb");if(ga&&ga!==gl)why="。この文に必要なのは"+ga+"なので合いません";}
+    /* 形容詞・短い形：名詞の性・数とちがう */
+    if(!why&&NG&&(I.pos==="adjective"||I.pos==="pronoun"||/短い形/.test(l)||A.pos==="adjective")){var og=/(男性|女性|中性|複数)/.exec(l)||(/辞書の形/.test(l)&&I.pos==="adjective"?["","男性"]:null);
+      if(og&&og[1]!==NG.g)why="。"+NG.n+" は"+(NG.g==="複数"?"2つ以上（複数）":NG.g+"の名詞")+"なので、"+(og[1]==="複数"?"2つ以上（複数）":og[1])+"の形は合いません";}
+    /* 短い形の問題で、形の名前が分からない選択肢：語尾で男性・女性・中性・2つ以上を見分ける */
+    if(!why&&!l&&NG&&/短い形/.test(A.lab||"")){var e9=low(plain(o)),og9=/[ыи]$/.test(e9)?"複数":/о$/.test(e9)?"中性":/[ая]$/.test(e9)?"女性":"男性";
+      if(og9!==NG.g){l="短い形・"+og9;why="。"+NG.n+" は"+(NG.g==="複数"?"2つ以上（複数）":NG.g+"の名詞")+"なので、"+(og9==="複数"?"2つ以上（複数）":og9)+"の形は合いません";}}
+    /* 過去形：主語の性・数とちがう */
+    var SG=null;try{var PG2={"он":"男性","она":"女性","оно":"中性","мы":"複数","вы":"複数","они":"複数"};wTok(low(it.s).split("＿")[0]).some(function(t){if(PG2[t]){SG={n:t,g:PG2[t]};return true;}});}catch(_){}
+    if(!why&&SG&&A.pos==="verb"&&/過去/.test(l)){var og8=/(男性|女性|中性|複数)/.exec(l);if(og8&&og8[1]!==SG.g)why="。主語 "+SG.n+" は"+(SG.g==="複数"?"2つ以上（複数）":SG.g)+"なので、"+(og8[1]==="複数"?"複数":og8[1])+"の過去形は合いません";}
+    /* 比べる形 */
+    if(!why&&/比較/.test(l)&&!/比較/.test(A.lab||""))why="。「もっと〜・〜より」と比べるときの形です。この文は比べていないので合いません";
+    /* ちがう動詞（пришёл と ушёл など）：意味がちがう */
+    if(!why&&A.pos==="verb"&&I.pos==="verb"&&I.base&&A.base&&low(plain(I.base))!==low(plain(A.base))){var mm=wM2(I.base),ma=wM2(A.base);if(mm&&mm!==ma)why="。意味は「"+mm+"」で、この文の意味（日本語訳）に合いません";}
+    l=l.replace(/・その他の形/,"");
     var ph="";try{ph=wPh(o,I);}catch(_){}
-    return '<b>'+esc(o)+'</b>'+(ph?'＝'+esc(ph):'')+(l?'（'+esc(l)+(gl&&!ph?'＝'+esc(gl):'')+esc(why)+'）':'');});
+    return '<b>'+esc(o)+'</b>'+(ph?'＝'+esc(ph):'')+(l?'（'+esc(l)+(gl&&!ph?'＝'+esc(gl):'')+esc(why)+'）':why?'（'+esc(why.replace(/^。/,""))+'）':'');});
   var spo=spc.filter(function(q){return q[0]==="ほかの選択肢";})[0];
   if(spo)rows.push(spo);else if(ow.some(function(x){return /（/.test(x);})&&!spc.some(function(q){return /4つの動詞/.test(q[0]);}))rows.push(["ほかの選択肢",ow.join("<br>")]);
   if(!rows.length)return "";
@@ -854,7 +887,8 @@ function wPh(o,I){
   if(I.pos==="noun"&&I.cs.length){var pm2=I.pl&&!/(々|たち|達)$/.test(m)&&!(W_IRR[low(I.base)]&&W_IRR[low(I.base)].pl)?"（複数）":"";return I.cs.map(function(c){return "「"+m+pm2+W_PT[c]+"」";}).join("");}
   if(I.pos==="verb"){var l=I.lab||"",k=/^(я|ты|он・она|мы|вы|они) の形/.exec(l),asp=wAsp(I.base);
     if(/命令/.test(l))return "「"+m+"」の頼む形（〜して）"+asp;
-    if(k)return W_SJ[k[1]]+"「"+m+"」"+(/未来/.test(l)||/完了体/.test(asp)?"（これから）":"")+asp;
+    if(k&&/^буд/.test(low(o))&&/^быть$/.test(low(plain(I.base||""))))return "「"+W_SJ[k[1]]+"〜する（これから）」を作る語（быть の未来の形）";
+    if(k)return W_SJ[k[1]]+"「"+m+"」"+(/未来/.test(l)||asp==="・完了体"?"（これから）":"")+asp;
     if(/過去/.test(l)){var x=low(o);return "「"+m+"」の過去（〜した・"+(/(ли|лись)$/.test(x)?"複数の人・вы が":/(ла|лась)$/.test(x)?"女性が":/(ло|лось)$/.test(x)?"中性のものが":"男性が")+"）"+asp;}
     if(low(o)===low(I.base))return "「"+m+"」（辞書の形）"+asp;}
   return "";
@@ -1025,7 +1059,9 @@ function onPick(i){
   V.picked=o;var ok=o===x.it.a;
   if(!x.again){if(ok)V.ok++;else V.ng++;mark(x.it,ok,qSec(),o);}
   if(!ok&&!x.again){V.again[x.it.id]=1;V.steps.push({it:x.it,opts:shuffle(x.opts.slice()),again:1});}
-  if(x.it.t==="gap")try{speak(full(x.it));}catch(_){}
+  /* 穴うめ：正解なら文全体、まちがいなら押した語 → 正しい文。ロシア語の選択肢の問題は押した語を読む（2026-11-29 Yuta） */
+  if(x.it.t==="gap")try{if(ok)speak(full(x.it));else p96Say2(o,full(x.it));}catch(_){}
+  else if(/[А-Яа-яЁёҢңӨөҮү]/.test(o)&&x.it.t!=="hear")try{speak(o);}catch(_){}
   draw();
 }
 function onNext(){

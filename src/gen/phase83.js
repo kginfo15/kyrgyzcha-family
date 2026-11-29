@@ -161,7 +161,7 @@ function p83Hint(x){/* 答える前に出せるヒント（答えそのものは
   try{p71Ctx(c.f).forEach(function(t){out.push(esc(t));});}catch(_){}
   if(!out.length&&w&&w.pos==="verb"){var sj=null;try{sj=p71Subj(c.f);}catch(_){}
     out.push(sj?'この文の主語は <b>'+esc(P71_SUBJ[sj])+'</b> です。動詞の語尾は主語に合わせて変わります。':'動詞の語尾は、だれがするか（主語）や、いつのことか（現在・過去）で変わります。日本語の訳を手がかりにしましょう。');}
-  if(!out.length&&w&&w.pos==="adjective")out.push('形容詞は、うしろの名詞の「性（男性・女性・中性）」と「数」と「格」に合わせて語尾が変わります。');
+  if(!out.length&&w&&w.pos==="adjective")out.push('形容詞は、くっつく名詞に合わせて語尾が変わります。その名詞が男性・女性・中性のどれか、1つか2つ以上か、文の中で「〜が」「〜を」などのどの役かを見ます。');
   if(!out.length){out.generic=1;out.push(w&&w.pos==="noun"?'日本語の訳で、この言葉に「は・を・に・の・で」のどれがついているかを見てみましょう。':'日本語の訳を手がかりに、文に合う形を選びましょう。');}
   return out;
 }
@@ -207,7 +207,10 @@ function p83Sum(x,S){
   var miss1=x.t==="cloze"&&S.picked!==x.id;
   if(miss1&&S.picked&&WMAP[S.picked])h+='<p>選んだ <b>'+esc(WMAP[S.picked].accent||WMAP[S.picked].word)+'</b> は「'+esc(WMAP[S.picked].meaning)+'」。この文に合う言葉は <b>'+esc(w.accent||w.word)+'</b>（'+esc(w.meaning)+'）でした。</p>';
   h+='<p>答えは <b>'+esc(surf)+'</b>。'+(p71N(surf)!==p71N(w.word)?'辞書の形 <b>'+esc(p71Plain(w.accent||w.word))+'</b> の語尾が変わった形です。':'辞書の形のままです。')+'</p>';
-  if(lab){var cn=p83CaseNote(lab);h+='<p>この形は <b>'+esc(lab)+'</b>'+(cn?'（'+esc(cn)+'）':'')+'です。</p>';}
+  if(lab){var lm=lab.split("（")[0],lx=lab.indexOf("（")>0?lab.slice(lab.indexOf("（")+1).replace(/）$/,""):"",cn=p83CaseNote(lm);
+    /* 形容詞で「男性」だけのときは「男性の名詞につく形」と言う */
+    if(w&&w.pos==="adjective"&&/^(男性|女性|中性|複数)(・主格)?$/.test(lm))lm=lm.replace(/・主格$/,"")+"の名詞につく形";
+    h+='<p>この形は <b>'+esc(lm)+'</b>'+(cn?'（'+esc(cn)+'）':'')+'です。'+(lx?esc(lx)+'です。':'')+'</p>';}
   var hs=fm?p83Hint(x):[];if(hs.length&&fm&&!hs.generic)h+='<p>'+hs[0]+'</p>';
   if(fm&&S.picked2&&p71N(S.picked2)!==fm.key){var l2=p83Lab(w,fm,S.picked2,p71N(S.picked2),1);h+='<p>選んだ <b>'+esc(S.picked2)+'</b> は'+(l2?' <b>'+esc(l2)+'</b>'+(p83CaseNote(l2)?'（'+esc(p83CaseNote(l2))+'）':'')+' の形':'この文には合わない形')+'でした。</p>';}
   return h+'<small>くわしい説明は下にあります。</small></div>';
