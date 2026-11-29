@@ -128,7 +128,7 @@ document.addEventListener("click",function(e){
   if(a==="p58pick"&&T&&!T.done){T.picks[T.pos]=+v;T.pos++;if(T.pos>=T.items.length){p58Finish();return;}saveUI();render();window.scrollTo(0,0);
     var nx=T.items[T.pos];if(nx.kind==="read"&&nx.mode==="listen"){try{var c=CMAP[nx.cid];speak(c.accent||c.ru);}catch(_){}}return;}
   if(a==="p58quit"){var m=document.getElementById("p48modal");if(!m){m=document.createElement("div");m.id="p48modal";document.body.appendChild(m);}
-    m.innerHTML='<div class="p48-mask" data-act="p48quitno"></div><div class="p48-dialog"><div class="p48-dlgart">'+p48Art("trophy",40)+'</div><h3>テストをやめますか？</h3><p>途中の回答は保存されず、結果も記録されません。</p><button type="button" class="p48-dlgbtn danger" data-act="p58quitok">はい、やめる</button><button type="button" class="p48-dlgbtn" data-act="p48quitno">テストを続ける</button></div>';m.className="show";return;}
+    m.innerHTML='<div class="p48-mask" data-act="p48quitno"></div><div class="p48-dialog"><div class="p48-dlgart">'+p48Art("trophy",40)+'</div><h3>テストをやめますか？</h3><p>ここまでの回答はこの端末に残ります。次にこのテストを開くと、続きから解けます（結果は最後まで解いたときに記録します）。</p><button type="button" class="p48-dlgbtn danger" data-act="p58quitok">はい、やめる</button><button type="button" class="p48-dlgbtn" data-act="p48quitno">テストを続ける</button></div>';m.className="show";return;}
   if(a==="p58quitok"){p48HideQuit();ui.p58=null;ui.learnOpen=false;ui.bnav="home";saveUI();render();return;}
   if(a==="p58again"&&T){p58Start(T.lv);return;}
 },true);

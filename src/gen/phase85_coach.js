@@ -61,7 +61,7 @@ function coachLog(o){
     var g=(o.g&&o.g.length)?o.g.filter(Boolean).map(String):0,w=(o.w&&o.w.length)?o.w.filter(Boolean).map(String):0;
     var e=[t,String(o.m),String(o.id||""),o.ok?1:0,s,g&&g.length?g:0,w&&w.length?w:0];
     /* まちがえたときだけ、問題の中身 [問題文, 正解, 選んだ答え, 理由] を8番目に残す（講義の「あなたがまちがえた問題」に使う） */
-    if(!o.ok&&o.x&&typeof o.x==="object"){var cut=function(v,n){return String(v==null?"":v).replace(/<[^>]*>/g,"").slice(0,n);};e.push([cut(o.x.s,140),cut(o.x.a,40),cut(o.x.p,40),cut(o.x.r,80)]);}
+    if(!o.ok&&o.x&&typeof o.x==="object"){var cut=function(v,n){return String(v==null?"":v).replace(/<[^>]*>/g,"").slice(0,n);};e.push([cut(o.x.s,140),cut(o.x.a,40),cut(o.x.p,40),cut(o.x.r,300)]);}
     var m=p85Month(t);(P85.log[m]||(P85.log[m]=[])).push(e);
     try{p85SessAdd(s,1);}catch(_){}
     /* 次の問題（2段階の穴埋めの②など）は、いま答えた時刻から数える */
@@ -964,8 +964,11 @@ function p85MistakeWhy(o){
   var blank=/＿+/.test(sen),full=blank?sen.replace(/＿+/,x[1]):"";
   var memo=String(x[3]||"").trim(),fm=/正解の形：([^／]*)(?:／選んだ形：(.*))?/.exec(memo);
   if(ja)h+='<div class="p85c-lqr"><span>文の意味</span><p>'+esc(ja)+'</p></div>';
-  if(fm)h+='<div class="p85c-lqr"><span>形のちがい</span><p>正解の <b>'+esc(x[1])+'</b> は「'+esc(fm[1])+'」'+(fm[2]?'、あなたが選んだ <b>'+esc(x[2])+'</b> は「'+esc(fm[2])+'」':'')+'です。同じ語でも、文の中での役目によって終わりの形が変わります。</p></div>';
-  else if(memo&&!/^(意味の取りちがえ|到達テスト・|つづり)/.test(memo))h+='<div class="p85c-lqr"><span>この問題のポイント</span><p>'+esc(memo)+'</p></div>';
+  if(fm){var la=String(fm[1]||"").trim(),lb=String(fm[2]||"").trim();
+    /* 形の名前が記録に残っていないときは、語尾から割り出す（だめなら名前は出さない。「」を空のまま出さない） */
+    if(!la&&typeof window.trkiFormLab==="function")la=window.trkiFormLab(x[1]);if(!lb&&x[2]&&typeof window.trkiFormLab==="function")lb=window.trkiFormLab(x[2]);
+    h+='<div class="p85c-lqr"><span>形のちがい</span><p>'+(la?'正解の <b>'+esc(x[1])+'</b> は「'+esc(la)+'」の形'+(x[2]?(lb?'、あなたが選んだ <b>'+esc(x[2])+'</b> は「'+esc(lb)+'」の形':'、あなたが選んだ <b>'+esc(x[2])+'</b> はそれとはちがう形'):'')+'です。':'正解の <b>'+esc(x[1])+'</b> と'+(x[2]?'、あなたが選んだ <b>'+esc(x[2])+'</b> は、':'ほかの選択肢は、')+'同じ語の別の形です。')+(typeof P55_LANG_JA!=="undefined"?P55_LANG_JA:"ロシア語")+'では、同じ語でも文の中での役目（だれが・何を・どこで など）によって、語の終わり（語尾）が変わります。どちらの形になるかは、下の「なぜこの形？」で説明します。</p></div>';}
+  else if(memo&&!/^(意味の取りちがえ|到達テスト・|つづり)/.test(memo))h+='<div class="p85c-lqr"><span>この問題のポイント</span><p>'+esc(memo)+(memo.length>=80&&!/[。．.!?！？）」]$/.test(memo)?'…<br><small>（以前の記録なので、説明の途中までしか残っていません。下の「なぜこの形？」を見てください。）</small>':'')+'</p></div>';
   var why="";if(blank&&typeof window.trkiWhy==="function"&&/[А-Яа-яЁё]/.test(x[1])){try{why=window.trkiWhy({s:sen.replace(/＿+/,"＿"),a:x[1],w:x[2]?[x[2]]:[],j:ja,noMeaning:true,open:true});}catch(_){}}
   if(why&&/p86-w|p86-gl/.test(why))h+=why;
   else if(/^意味の取りちがえ|到達テスト・語彙/.test(memo)||!blank){
@@ -1077,7 +1080,7 @@ function p85OpenLec(k,keep){
   P85.lecOpen=k;if(!keep)p85LecRead(k);
   var m=p85Sheet("あなた専用の講義",p85LecHtml(k));
   /* ロシア語の単語を押すと、意味・形・読み上げの小さな窓が出る（文法書と同じしくみ） */
-  try{m.querySelectorAll(".p85c-lbody,.p85c-lnote,.p85c-lexru,.p85c-lqs,.p85c-lqa,.p85c-lw,.p85c-ltips,.p85c-lqr p").forEach(function(e){e.classList.add("p72-gru");});
+  try{m.querySelectorAll(".p85c-lbody,.p85c-lnote,.p85c-lexru,.p85c-lqs,.p85c-lqa,.p85c-lw,.p85c-ltips,.p85c-lqr p,.p86-wr p,.p86-gl").forEach(function(e){e.classList.add("p72-gru");});
     if(typeof p72Wrap==="function")p72Wrap(m);
     /* 語尾だけの「-а」「-ой」などは単語ではないので、押せないふつうの文字にもどす */
     m.querySelectorAll("#p85sheet .p72-w").forEach(function(sp){var v=sp.getAttribute("data-val")||"";if(/^-|-$/.test(v))sp.replaceWith(document.createTextNode(sp.textContent));});}catch(_){}

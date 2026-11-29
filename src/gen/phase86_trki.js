@@ -864,7 +864,7 @@ var W_TERM=[["主格","「〜が・〜は」に当たる形。辞書に載って
 function wTerms(h,seen){
   W_TERM.forEach(function(t){if(seen[t[0]])return;var re=new RegExp("(^|[^生与対造置主])"+t[0]+"(?![（(])");var m2=re.exec(h);if(!m2)return;
     if(t[0]==="格"&&!/役|格（/.test(h))return;
-    seen[t[0]]=1;var i=m2.index+m2[1].length;h=h.slice(0,i)+t[0]+"（"+t[1]+"）"+h.slice(i+t[0].length);});
+    seen[t[0]]=1;var i=m2.index+m2[1].length;h=h.slice(0,i)+'<span class="g-term" data-term="'+t[0]+'" role="button" tabindex="0">'+t[0]+'</span>'+h.slice(i+t[0].length);});
   return h;
 }
 var W_CHC={nom:"nom",gen:"gen",dat:"dat",acc:"acc",ins:"ins",pre:"pre"};
@@ -992,6 +992,7 @@ document.addEventListener("nschange",function(){if(V&&document.body.classList.co
 /* 練習（文法書の章の練習・一歩レッスンの穴埋め）からも、同じ「なぜこの形？」を使えるようにする
    o={s:"＿ のある文", a:正解, w:[ほかの選択肢], j:日本語訳}。返すのは解説の HTML（文の意味・決まった言い方・なぜこの形？・単語の意味と働き） */
 if(typeof p72GuideRender==="function"){var _p86GR=p72GuideRender;p72GuideRender=function(){var r=_p86GR.apply(this,arguments);if(!P72G)document.body.classList.remove("p72-gup");return r;};}
+window.trkiFormLab=function(form){try{var r=wInfo(String(form));return r&&r.lab?String(r.lab):"";}catch(_){return "";}};
 window.trkiWhy=function(o){try{var it={t:"gap",sec:"gr",s:String(o.s),a:String(o.a),w:(o.w||[]).map(String).filter(function(x){return low(x)!==low(o.a);}),j:o.j||"",x:""};
   window.P86_GL_OPEN=!!o.open;var m=moreHtml(it),w=whyHtml(it);window.P86_GL_OPEN=false;
   if(o.noMeaning)m=m.replace(/<div class="p86-wr"><span>文の意味<\/span><p>[\s\S]*?<\/p><\/div>/,"").replace(/<div class="p86-why p86-more"><\/div>/,"");
