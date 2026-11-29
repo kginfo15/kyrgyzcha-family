@@ -251,7 +251,8 @@ function p71Render(){
   m.innerHTML='<div class="p71-wrap">'+p71Head()+'<div class="p71-scroll">'+h+'</div><div class="p71-foot">'+foot+'</div></div>';
   m.className="show";p71FillPics(m);
   var sc=m.querySelector(".p71-scroll");if(sc&&S._top!==S.pos+"/"+S.stage){sc.scrollTop=0;S._top=S.pos+"/"+S.stage;}
-  if(S.scrollExp){S.scrollExp=0;var e=m.querySelector(".p71-paper")||m.querySelector(".p71-q");if(e&&sc)setTimeout(function(){sc.scrollTop=Math.max(0,sc.scrollTop+e.getBoundingClientRect().top-sc.getBoundingClientRect().top-44);},30);}
+  /* 2026-11-29 Yuta：答えたあとは解説へ飛ばず、まず一番上（正解・不正解）を見せる。解説は自分で下へスクロール */
+  if(S.scrollExp){S.scrollExp=0;if(sc)sc.scrollTop=0;}
 }
 function p71Result(){
   var S=P71,tot=S.ok+S.ng,rate=tot?Math.round(S.ok/tot*100):100,weak=S.ids.concat(S.rv).filter(function(id){return S.mist[id];});

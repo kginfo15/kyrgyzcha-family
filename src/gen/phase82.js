@@ -88,8 +88,8 @@ p71Render=function(){
   m.innerHTML='<div class="p71-wrap">'+p71Head()+'<div class="p71-scroll">'+h+'</div><div class="p71-foot">'+foot+'</div></div>';
   m.className="show";
   try{p72Wrap(m);}catch(_){}
-  var sc=m.querySelector(".p71-scroll");if(sc&&S._top!==S.pos+"/"+(done?1:0)){if(!done)sc.scrollTop=0;S._top=S.pos+"/"+(done?1:0);}
-  if(done&&sc){var e=m.querySelector(".p71-exp");if(e)setTimeout(function(){try{e.scrollIntoView({block:"nearest"});}catch(_){}},30);}
+  var sc=m.querySelector(".p71-scroll");/* 答えたあとも一番上（正解・不正解）から見せる（2026-11-29） */
+  if(sc&&S._top!==S.pos+"/"+(done?1:0)){sc.scrollTop=0;S._top=S.pos+"/"+(done?1:0);}
 };
 function p82Pick(i){
   var S=P71,x=S&&S.steps[S.pos];if(!x||x.t!=="gq"||S.picked!==null)return;

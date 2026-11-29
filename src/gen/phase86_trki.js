@@ -1010,8 +1010,9 @@ function draw(){
   /* 練習の聞き取り問題は、出たときに1回自動で読む（模試は回数制限があるので自動では読まない） */
   try{if(V.view==="q"&&V.mode==="prac"&&V.picked===null){var ix=V.steps[V.pos].it;if(ix.t==="hear"&&typeof autoSay==="function")autoSay("p86:"+V.pos+":"+ix.id,null,function(){play();});}}catch(_){}
   var sc=m.querySelector(".p86-scroll"),key=V.view+"/"+(V.pos||0)+"/"+(V.picked!==null&&V.picked!==undefined?1:0);
-  if(sc&&V._k!==key){if(!(V.view==="q"&&V.picked!==null&&V.mode==="prac"))sc.scrollTop=0;V._k=key;}
-  if(V.view==="q"&&V.mode==="prac"&&V.picked!==null){var e=m.querySelector(".p86-exp");if(e)setTimeout(function(){try{e.scrollIntoView({block:"nearest"});}catch(_){}},30);}
+  /* 答えたあとも一番上（正解・不正解）から見せる（2026-11-29） */
+  if(sc&&V._k!==key){sc.scrollTop=0;V._k=key;}
+  try{if(window.p96After)p96After(m);}catch(_){}
 }
 
 /* ---------- 操作 ---------- */
