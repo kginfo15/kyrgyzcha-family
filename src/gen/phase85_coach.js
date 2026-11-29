@@ -40,7 +40,10 @@ function p85QKey(){
   }catch(_){}
   return "";
 }
-function p85Tick(){var k=p85QKey();if(k&&k!==P85.key){P85.mark=Date.now();P85.hid=0;}P85.key=k;}
+function p85Tick(){var k=p85QKey();if(k&&k!==P85.key){
+    /* 答えたあと解説を読んで「次へ」を押すまでの時間も勉強時間に（2分まで、ほかのアプリにいた時間は引く）。前は次の問題が出た時点で捨てていた */
+    try{if(P85.ansAt&&P85.mark===P85.ansAt){var g=p85Elapsed();if(g>=2){g=Math.min(g,120);P85.racc=(P85.racc||0)+g;p85SessAdd(g,0);}}}catch(_){}
+    P85.ansAt=0;P85.mark=Date.now();P85.hid=0;}P85.key=k;}
 function p85Elapsed(){
   var now=Date.now(),hid=P85.hid+(P85.hidAt?now-P85.hidAt:0);
   var s=Math.round((now-P85.mark-hid)/1000);return Math.max(1,Math.min(P85_MAX_SEC,s));
@@ -60,12 +63,45 @@ function coachLog(o){
     /* まちがえたときだけ、問題の中身 [問題文, 正解, 選んだ答え, 理由] を8番目に残す（講義の「あなたがまちがえた問題」に使う） */
     if(!o.ok&&o.x&&typeof o.x==="object"){var cut=function(v,n){return String(v==null?"":v).replace(/<[^>]*>/g,"").slice(0,n);};e.push([cut(o.x.s,140),cut(o.x.a,40),cut(o.x.p,40),cut(o.x.r,80)]);}
     var m=p85Month(t);(P85.log[m]||(P85.log[m]=[])).push(e);
+    try{p85SessAdd(s,1);}catch(_){}
     /* 次の問題（2段階の穴埋めの②など）は、いま答えた時刻から数える */
-    P85.mark=Date.now();P85.hid=0;
+    P85.mark=Date.now();P85.hid=0;P85.ansAt=P85.mark;
     p85SaveLocal();
     try{if(typeof p50Schedule==="function")p50Schedule();}catch(_){}
   }catch(_){}
 }
+/* ---- 1回分（1周）の勉強時間：2026-11-29 Yuta「今日の問題などを1周し終わったら、何分何秒だったかを出して」 ----
+   最初の1問を答えたときに始まり、問題の画面がなくなったとき（結果の画面・ホームにもどった）に終わる。
+   終わったら、画面の上に「今回の勉強時間 ○分○秒 ・ ○問 ・ 今日の合計 ○分」を数秒出す。 */
+function p85SessAdd(sec,q){if(!P85.sess)P85.sess={s:0,n:0,t0:Date.now()};P85.sess.s+=sec||0;P85.sess.n+=q||0;P85.sess.last=Date.now();}
+function p85Active(){
+  try{
+    if(p85QKey())return true;
+    if(typeof P71!=="undefined"&&P71&&!P71.fin)return true;
+    if(ui.session||ui.composeSession)return true;
+    if(ui.mixQueue&&ui.mixQueue.pos<ui.mixQueue.items.length&&!ui.mixSummary)return true;
+    if(ui.view==="p58test"&&ui.p58&&!ui.p58.done)return true;
+    if(document.querySelector("#p86 .p86-foot"))return true;
+    if(typeof PSW!=="undefined"&&PSW.open&&!PSW.done)return true;
+  }catch(_){}
+  return false;
+}
+function p85MS(sec){sec=Math.round(sec);var m=Math.floor(sec/60),r=sec%60;return (m?m+"分":"")+(m&&!r?"":r+"秒");}
+function p85SessCheck(){
+  var S=P85.sess;if(!S)return;if(p85Active())return;
+  P85.sess=null;if(S.s<15||!S.n)return;
+  var today=0;try{today=p85DaySecs(1)[0].s;}catch(_){}
+  var el=document.getElementById("p85sess");if(!el){el=document.createElement("div");el.id="p85sess";el.setAttribute("role","status");document.body.appendChild(el);}
+  el.innerHTML='<b>今回の勉強時間 '+p85MS(S.s)+'</b><span>'+S.n+'問 ・ 今日の合計 '+p85Mins(today)+'分</span><button type="button" data-act="p85sessx" aria-label="閉じる">✕</button>';
+  el.className="show";clearTimeout(P85.sessT);P85.sessT=setTimeout(function(){el.className="";},9000);
+}
+setInterval(p85SessCheck,1500);
+document.addEventListener("click",function(e){var x=e.target.closest&&e.target.closest('[data-act="p85sessx"]');if(!x)return;e.stopImmediatePropagation();e.preventDefault();var el=document.getElementById("p85sess");if(el)el.className="";},true);
+(function(){try{var st=document.createElement("style");st.textContent=
+  '#p85sess{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:400;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:10px 10px 10px 16px;border-radius:16px;background:var(--card,#fff);color:var(--ink,#111);border:1px solid var(--line,#ddd);box-shadow:0 10px 30px -12px rgba(0,0,0,.45);transition:transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}'+
+  '#p85sess.show{transform:translate(-50%,0);pointer-events:auto}#p85sess b{font-size:14.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}#p85sess span{font-size:12px;color:var(--muted,#777);white-space:nowrap;font-variant-numeric:tabular-nums}'+
+  '#p85sess button{flex:0 0 32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--muted,#777);font-size:14px;cursor:pointer}@media (max-width:360px){#p85sess{flex-wrap:wrap;row-gap:0}#p85sess span{flex:1}}';
+  document.head.appendChild(st);}catch(_){}})();
 /* 記録を新しい順に n 件まで（あとの手順で使う） */
 function p85Recent(days){
   var from=Math.floor(Date.now()/1000)-days*86400,out=[];
@@ -103,8 +139,12 @@ p71Finish=function(){P85.skip++;try{return _p85Finish.apply(this,arguments);}fin
 /* 3) 単語カード・4択（answer）と瞬間作文（composeAnswer） */
 var _p85Answer=answer;
 answer=function(id,kind){
+  /* 新しい言葉の紹介カード（4択の前に1回見るだけ）は問題ではないので、まちがいとして記録しない。
+     見ていた時間は「覚える・読む」時間として勉強時間に入れる（2026-11-29 修正：前は「まちがえた」として残り、正答率と弱点をゆがめていた） */
+  var intro=false;try{var s0=ui.session;intro=!!(s0&&s0.p52&&s0.p52.type==="intro");}catch(_){}
+  if(intro&&!P85.skip){try{var sec=p85Elapsed();P85.racc=(P85.racc||0)+sec;p85SessAdd(sec,0);P85.mark=Date.now();P85.hid=0;}catch(_){}}
   var r=_p85Answer.apply(this,arguments);
-  if(!P85.skip){try{var s=ui.session,m=(s&&s.p52)?"quiz":"card";coachLog({m:m,id:id,ok:kind==="ok",w:kind==="ok"?[]:[id]});}catch(_){}}
+  if(!P85.skip&&!intro){try{var s=ui.session,m=(s&&s.p52)?"quiz":"card";coachLog({m:m,id:id,ok:kind==="ok",w:kind==="ok"?[]:[id]});}catch(_){}}
   return r;
 };
 var _p85CAnswer=composeAnswer;
@@ -1236,6 +1276,8 @@ document.addEventListener("click",function(e){
     '.p85c-goal{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4;opacity:.7}.p85c-bar2{fill:var(--accent);opacity:.45}.p85c-txon{fill:var(--accent);font-weight:700}'+
     '.p85c-trow2{display:flex;align-items:center;gap:10px;padding:5px 14px;font-size:13px}.p85c-trow2>span{flex:0 0 76px;white-space:nowrap}.p85c-trow2>i{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:block}.p85c-trow2>i>b{display:block;height:100%;background:var(--accent);border-radius:4px}'+
     '.p85c-trow2>em{flex:0 0 auto;font-style:normal;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}'+
+    /* 講義のシート（z-index 210）の上に、単語を押したときの小さな窓（#p72pop は 160）を出す。2026-11-29 不具合：窓がシートの下に隠れて、押しても何も起きないように見えた */
+    'body.p81-open #p72pop{z-index:260}'+
     '.p85c-lhint{font-size:12px;color:var(--muted);margin:6px 0 0}.p85c-lex{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 6%,var(--card));border:1px solid var(--line)}.p85c-lex>b{font-size:13.5px}'+
     '.p85c-lexr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}.p85c-lexr:first-of-type{border-top:0}.p85c-lexr>div{flex:1;min-width:0}.p85c-lexru{display:block;font-size:16px;line-height:1.6}.p85c-lexr small,.p85c-lwe small{display:block;font-size:12.5px;color:var(--muted);line-height:1.5}'+
     '.p85c-lwh{display:flex;align-items:center;gap:6px}.p85c-lwe{display:flex;align-items:center;gap:8px}.p85c-lwe>div{flex:1;min-width:0}'+

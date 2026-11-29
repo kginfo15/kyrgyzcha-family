@@ -99,13 +99,20 @@ function p90ChDone(){
    自分のペース：毎日の推定を settings.p85.lvh {日付:[位置h, 記録した勉強h]} に残し、記録が5時間以上たまったら
    「記録した時間 ÷ 進んだ位置」で残り時間を0.6〜2倍に補正。材料が少ないうちは幅を広く出す。 */
 function p90Clamp(x,a,b){return Math.max(a,Math.min(b,x));}
-function p90WordStr(p){if(!p||!p.status||p.status==="new")return 0;var st=(p.fs&&p.fs.s)||p.intervalDays||1,bad=(p.wrongCount||0)>(p.correctCount||0)?0.8:1;return (0.5+0.5*Math.min(1,st/21))*bad;}
+/* 単語の強さ（2026-11-29 見直し）：「今その語を思い出せる見込み」×「記憶の長持ち度」。
+   思い出せる見込み R は、復習の間隔の計算（phase88、FSRS）と同じ式 R＝(1＋経過日数÷(9×安定度))^−1。復習しないで日がたつと少しずつ下がる。
+   長持ち度は 安定度30日で満点（0.5〜1）。 */
+function p90WordStr(p){if(!p||!p.status||p.status==="new")return 0;
+  var S=Math.max(0.5,(p.fs&&p.fs.s)||p.intervalDays||1),lr=p.lastReviewed||0;if(lr&&lr<1e12)lr*=1000;
+  var t=lr?Math.max(0,(Date.now()-lr)/86400000):0,R=Math.pow(1+t/(9*S),-1),bad=(p.wrongCount||0)>(p.correctCount||0)?0.85:1;
+  return p90Clamp(R*(0.5+0.5*Math.min(1,S/30))*bad,0,1);}
 function p90Ev(){
   /* 60日分の記録をレベルごとに数える */
   var chs=(window.P72_GUIDE||[]).map(function(g){return g.id;}),chLv={};chs.forEach(function(id,i){chLv[id]=P90_CHLV(i);});
   var E={A1:{q:[0,0],o:[0,0],ch:{}},A2:{q:[0,0],o:[0,0],ch:{}},B1:{q:[0,0],o:[0,0],ch:{}}},from=Date.now()/1000-60*86400;
-  var add=function(lv,k,ok){var b=E[lv];if(b){b[k][0]+=ok;b[k][1]++;}};
-  Object.keys(P85.log).forEach(function(m){P85.log[m].forEach(function(e){if(e[0]<from)return;var md=e[1],ok=e[3]?1:0,g=e[5]||[];
+  /* 新しい答えほど重く（半分の重さになるのは14日前）。表示する問数は別に数える */
+  var now=Date.now()/1000,wt=1,add=function(lv,k,ok){var b=E[lv];if(b){b[k][0]+=ok*wt;b[k][1]+=wt;b[k][2]=(b[k][2]||0)+1;b[k][3]=(b[k][3]||0)+ok;}};
+  Object.keys(P85.log).forEach(function(m){P85.log[m].forEach(function(e){if(e[0]<from)return;wt=Math.pow(0.5,(now-e[0])/(14*86400));var md=e[1],ok=e[3]?1:0,g=e[5]||[];
     if(md==="compose"){var c=CMAP[e[2]];var lv=c&&E[c.level]?c.level:"A1";add(lv,"o",ok);if(lv!=="A1"&&E.A1.o[1]<40)add("A1","o",ok);return;}
     if(md==="write")return;
     if(md==="gp"){g.forEach(function(id){var lv=chLv[id];if(lv){add(lv,"q",ok);var r=E[lv].ch[id]||(E[lv].ch[id]=[0,0]);r[0]+=ok;r[1]++;}});return;}
@@ -114,7 +121,7 @@ function p90Ev(){
     var w2=WMAP[e[2]];if(w2&&E[w2.level])add(w2.level,"q",ok);
   });});
   /* 3文作文：正しく書けた文の割合（いまのレベルに入れる。どのレベルの文かは決められないので A1 と A2 に） */
-  try{(settings.psw&&settings.psw.h||[]).forEach(function(r){var d=new Date((r.d||"")+"T00:00:00").getTime()/1000;if(d&&d<from)return;(r.s||[]).forEach(function(x){add("A1","o",x[2]?1:0);add("A2","o",x[2]?1:0);});});}catch(_){}
+  try{(settings.psw&&settings.psw.h||[]).forEach(function(r){var d=new Date((r.d||"")+"T00:00:00").getTime()/1000;if(d&&d<from)return;wt=d?Math.pow(0.5,(now-d)/(14*86400)):1;(r.s||[]).forEach(function(x){add("A1","o",x[2]?1:0);add("A2","o",x[2]?1:0);});});}catch(_){}
   return {E:E,chLv:chLv,chs:chs};
 }
 function p90Level(){
@@ -130,13 +137,13 @@ function p90Level(){
     var lv=L[0],w=by[lv][1]?by[lv][2]/by[lv][1]:0,g=cb[lv][1]?cb[lv][2]/cb[lv][1]:0,cov=0.6*w+0.4*g;
     var tp=null,td=null;T.forEach(function(t){if(t.lv===lv){tp=t.pct;td=t.d;}});
     mk.forEach(function(m){if((m.lv||"B1")===lv&&m.lg){var tot=0,ok=0;["lg","rd","au"].forEach(function(c){if(m[c]){ok+=m[c][0];tot+=m[c][1];}});if(tot){var pp=Math.round(ok/tot*100);if(tp==null||pp>tp){tp=pp;td=m.d?todayKey(new Date(m.d)):td;}}}});
-    var q=E[lv].q,o=E[lv].o,Q=qs(q),O=qs(o),eq=Math.min(1,q[1]/60),eo=Math.min(1,o[1]/30);
+    var q=E[lv].q,o=E[lv].o,Q=qs(q),O=qs(o),eq=Math.min(1,q[1]/40),eo=Math.min(1,o[1]/20);
     /* 身についている度合い：仮の値 0.75（重み0.5）に、材料を量の重みで足す */
     var K=(0.75*0.5+(Q!=null?Q*eq:0)+(O!=null?O*eo*0.8:0))/(0.5+(Q!=null?eq:0)+(O!=null?eo*0.8:0));
     var f0=cov*(0.6+0.4*K),Tt=tp==null?null:Math.min(1,tp/pass),f=Tt==null?f0:0.5*f0+0.5*Tt;
     f=p90Clamp(f,0,1);
     var st=(Tt!=null&&tp>=pass&&f>=0.8)?"reached":(f>=0.85?"almost":"working");
-    out.push({lv:lv,f:f,cov:cov,K:K,w:w,g:g,Q:Q,O:O,nq:q[1],okq:q[0],no:o[1],oko:o[0],tp:tp,td:td,st:st,h0:prevH,h1:L[1],col:L[2],nW:by[lv][0],tW:by[lv][1],nG:cb[lv][0],tG:cb[lv][1]});prevH=L[1];
+    out.push({lv:lv,f:f,cov:cov,K:K,w:w,g:g,Q:Q,O:O,nq:q[2]||0,okq:q[3]||0,no:o[2]||0,oko:o[3]||0,acq:q[1]?q[0]/q[1]:null,aco:o[1]?o[0]/o[1]:null,tp:tp,td:td,st:st,h0:prevH,h1:L[1],col:L[2],nW:by[lv][0],tW:by[lv][1],nG:cb[lv][0],tG:cb[lv][1]});prevH=L[1];
   });
   /* 位置（時間）：下から積み上げ。テストで「到達」と決まったレベルは満点として数える */
   var pos=0,gate=1;out.forEach(function(o){var fx=o.st==="reached"?1:o.f,ff=fx*gate;pos+=(o.h1-o.h0)*ff;gate=Math.min(gate,fx/0.8);o.eff=ff;});
@@ -230,12 +237,12 @@ function p90Html(){
     return '<div class="p90-lv"><div class="p90-lvt"><b style="color:'+o.col+'">'+o.lv+'</b>'+(st[0]?'<em class="p90-st '+st[1]+'">'+st[0]+'</em>':'')+'<span>'+Math.round(o.f*100)+'%</span></div><span class="p90-one"><i style="width:'+Math.round(o.f*100)+'%;background:'+o.col+'"></i></span>'+
       '<details class="p90-why"><summary>内訳を見る</summary><dl>'+
       '<dt>学んだ範囲 '+pc(o.cov)+'</dt><dd>単語 '+o.nW+' / '+o.tW+'語（覚えている強さで重みづけ '+pc(o.w)+'）・ 文法書の章 '+o.nG+' / '+o.tG+'（'+pc(o.g)+'）</dd>'+
-      '<dt>身についている度合い '+pc(o.K)+'</dt><dd>問題の正答率：'+(o.nq?Math.round(o.okq/o.nq*100)+'%（'+o.nq+'問）':'まだ')+'<br>話す・書く：'+(o.no?Math.round(o.oko/o.no*100)+'%（'+o.no+'文）':'まだ')+(o.nq+o.no<20?'<br><small>材料が少ないので、仮の値を多めに使っています。</small>':'')+'</dd>'+
+      '<dt>身についている度合い '+pc(o.K)+'</dt><dd>問題の正答率：'+(o.nq?Math.round(o.acq*100)+'%（'+o.nq+'問。最近の答えほど重く）':'まだ')+'<br>話す・書く：'+(o.no?Math.round(o.aco*100)+'%（'+o.no+'文）':'まだ')+(o.nq+o.no<20?'<br><small>材料が少ないので、仮の値を多めに使っています。</small>':'')+'</dd>'+
       '<dt>テスト '+(o.tp!=null?o.tp+'%':'まだ')+'</dt><dd>'+(o.tp!=null?'到達テスト・ミニ模試のいちばん新しい結果（合格ライン66%）。'+(o.td?'（'+esc(String(o.td).slice(5).replace("-","/"))+'）':''):'到達テストかミニ模試を受けると、判定に入ります。')+'</dd>'+
       '<dt>判定</dt><dd>'+(o.st==="reached"?'テストが合格ラインを超え、達成度も80%以上なので「到達」です。':o.st==="almost"?'達成度は85%を超えています。到達テストで合格ライン（66%）を超えると「到達」になります。':'達成度が85%に届くと「ほぼ到達」、そのうえでテストが合格ラインを超えると「到達」です。')+'</dd></dl></details></div>';}).join("")+
     '<details class="p90-why p90-how"><summary>計算のしかた</summary><ol>'+
-    '<li><b>学んだ範囲</b>＝単語60%＋文法書の章40%。単語は、復習の間隔が長い（よく覚えている）ほど重く数えます。章は、章の問題の正答率で重みづけします。</li>'+
-    '<li><b>身についている度合い</b>＝問題の正答率（50%で0、90%以上で満点）と、話す・書く練習（瞬間作文を声や文字で答えた結果、3文作文の添削）。材料が少ないうちは仮の値（75%）を多めに使います。</li>'+
+    '<li><b>学んだ範囲</b>＝単語60%＋文法書の章40%。単語は「今それを思い出せる見込み」で数えます。よく覚えている語ほど重く、しばらく復習していない語は日ごとに少しずつ軽くなります（復習の間隔を決める計算と同じ式）。章は、章の問題の正答率で重みづけします。</li>'+
+    '<li><b>身についている度合い</b>＝この60日の問題の正答率（新しい答えほど重く、14日前の答えは半分の重さ。50%で0、90%以上で満点）と、話す・書く練習（瞬間作文を声や文字で答えた結果、3文作文の添削）。材料が少ないうちは仮の値（75%）を多めに使います。</li>'+
     '<li><b>達成度</b>＝学んだ範囲 ×（0.6＋0.4×身についている度合い）。到達テストかミニ模試があれば、その結果と半分ずつにします。</li>'+
     '<li><b>時間</b>：A1 約150・A2 約350・B1 約700時間の目安を下から積み上げます。下のレベルが8割に届くまでは、上のレベルを割り引きます。</li>'+
     '<li><b>あなたのペース</b>：毎日の推定を記録し、勉強時間が5時間以上たまったら、実際に進んだ速さで残り時間を補正します'+(P.facN?'（いまは'+P.facN+'。補正 ×'+(Math.round(P.fac*100)/100)+'）':'（まだ補正していません）')+'。</li></ol></details></div>';
