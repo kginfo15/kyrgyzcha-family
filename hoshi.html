@@ -29,7 +29,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .chip.now{border-color:var(--sun);color:var(--sun)}
 .chip:focus-visible,.speed button:focus-visible,.handle:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .clock{pointer-events:auto;text-align:right;flex:none}
-.clock b{display:block;font-family:var(--mono);font-size:12px;color:var(--soft);font-weight:400;margin-bottom:6px;white-space:nowrap}
+.datebox{position:relative;display:inline-block;font-family:var(--mono);font-size:13px;color:var(--ink);border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.datebox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tbar{display:flex;gap:5px;justify-content:flex-end;margin:6px 0 4px}
+.tbar button{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;min-width:38px;height:34px;border-radius:999px;cursor:pointer;padding:0 9px}
+.tbar button:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.rate{appearance:none;border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:5px 10px;cursor:pointer;font-family:var(--mono);font-size:11px;color:var(--ink)}
+.credits{margin-top:10px;font-size:11px;color:var(--soft);font-weight:500;line-height:1.7}
+.credits summary{cursor:pointer}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:46%;overflow:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border-top:1px solid var(--edge);border-radius:18px 18px 0 0;
   padding:6px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .sheet.min{max-height:64px;overflow:hidden}
@@ -55,18 +62,32 @@ h2{font-size:11px;color:var(--soft);letter-spacing:.12em;margin:12px 0 6px}
   <div class="load" id="load">星を描いています…</div>
   <div class="top">
     <nav class="crumbs" id="crumbs" aria-label="現在地"></nav>
-    <div class="clock"><b id="date"></b><button class="chip" id="speed" type="button">1秒 = 1日</button></div>
+    <div class="clock">
+      <label class="datebox"><span id="date"></span><input type="date" id="pickDate" aria-label="日付をえらぶ"></label>
+      <div class="tbar"><button id="rew" type="button" aria-label="時間をもどす・おそくする">⏪</button><button id="play" type="button" aria-label="とめる・うごかす">⏸</button><button id="ffw" type="button" aria-label="時間を進める・はやくする">⏩</button><button id="today" type="button">今</button></div>
+      <button class="rate" id="rate" type="button" aria-label="時間のはやさを切りかえる"></button>
+    </div>
   </div>
   <section class="sheet" id="sheet">
     <button class="handle" id="handle" type="button" aria-label="説明を開く・たたむ"></button>
     <div class="inner">
       <p class="kind" id="kind"></p>
       <h1 id="name"></h1>
+      <h2>見る向き</h2>
+      <div class="row" id="views"></div>
+      <h2>データ</h2>
       <div class="facts" id="facts"></div>
       <p id="text"></p>
       <h2 id="listLabel"></h2>
       <div class="row" id="list"></div>
-      <p class="note">大きさとへだたりは、見やすいように縮めてあります。数値は実際の値です。模様は実物をもとにした描画で、写真ではありません。</p>
+      <h2 id="list2Label"></h2>
+      <div class="row" id="list2"></div>
+      <p class="note">大きさとへだたりは、見やすいように縮めてあります。数値は実際の値です。表面は探査機などの観測画像をもとにした地図です。</p>
+      <details class="credits"><summary>画像の出典</summary>
+        パブリックドメイン: NASA、JPL、USGS Astrogeology、NASA Earth Observatory(Blue Marble、Black Marble)、NASA Scientific Visualization Studio、JHUAPL / SwRI、Space Science Institute、Lunar and Planetary Institute。<br>
+        CC BY 4.0: 太陽・土星・海王星は Solar System Scope(solarsystemscope.com/textures)。水星は Shady Tex と Solar System Scope。木星・天王星は Nestaeric 作 "Jupiter" "Uranus"(sketchfab.com/Nestaeric)にもとづく。土星の極は Nestaeric。ライセンス: creativecommons.org/licenses/by/4.0/<br>
+        画像は @johnmorrisdotca/wakusei-planets と chikyu-earth(MIT)に収められたものを使用しています。NASA などの機関がこのアプリを推奨しているわけではありません。
+      </details>
     </div>
   </section>
 </div>
@@ -138,6 +159,22 @@ const B={
   text:'冥王星の半分ほどの大きさがある衛星です。冥王星とカロンは、たがいにいつも同じ面を向け合っています。北極は赤茶色です。'},
 };
 const PLANETS=['mercury','venus','earth','mars','jupiter','saturn','uranus','neptune','pluto'];
+// orbit shape and tilt: eccentricity, inclination to the ecliptic, ascending node, longitude of perihelion (degrees, J2000)
+const EL={mercury:[.2056,7.00,48.33,77.46],venus:[.0068,3.39,76.68,131.53],earth:[.0167,0,0,102.94],mars:[.0934,1.85,49.56,336.04],jupiter:[.0484,1.30,100.46,14.75],saturn:[.0539,2.49,113.67,92.43],uranus:[.0473,.77,74.01,170.96],neptune:[.0086,1.77,131.78,44.97],pluto:[.2488,17.14,110.30,224.07]};
+Object.assign(B,{
+ iss:{name:'国際宇宙ステーション',kind:'人工衛星 ・ 有人',sat:{alt:408,inc:51.6,per:92.9},facts:[['高さ','約400 km'],['地球ひとまわり','約93分(1日に約16周)'],['速さ','秒速 約7.7 km'],['大きさ','約109 × 73 m']],
+  text:'2000年から宇宙飛行士が交代でくらしつづけている、サッカー場ほどの大きさの実験施設です。日本の実験棟「きぼう」もついています。地上からは、明るい星がすーっと動くように見えます。'},
+ tiangong:{name:'天宮',kind:'人工衛星 ・ 有人',sat:{alt:390,inc:41.5,per:92.2},facts:[['高さ','約390 km'],['地球ひとまわり','約92分'],['軌道のかたむき','41.5度']],
+  text:'中国が2021年から組み立てた宇宙ステーションです。3つのモジュールがT字形につながっています。'},
+ hubble:{name:'ハッブル宇宙望遠鏡',kind:'人工衛星 ・ 望遠鏡',sat:{alt:520,inc:28.5,per:95},facts:[['高さ','約520 km'],['地球ひとまわり','約95分'],['主鏡の直径','2.4 m'],['打ち上げ','1990年']],
+  text:'大気のゆらぎのない宇宙から、遠い銀河や星雲を撮りつづけている望遠鏡です。スクールバスほどの大きさがあります。'},
+ gps:{name:'GPS衛星',kind:'人工衛星 ・ 測位',sat:{alt:20200,inc:55,per:718},facts:[['高さ','約20,200 km'],['地球ひとまわり','約12時間'],['運用数','約30機']],
+  text:'カーナビやスマートフォンで場所を知るための衛星です。4機以上から届く電波の時間のちがいで、自分の位置を計算します。ここでは1機だけ描いています。'},
+ himawari:{name:'気象衛星ひまわり',kind:'人工衛星 ・ 静止軌道',sat:{alt:35786,inc:0,per:1436.07,lon:140.7},facts:[['高さ','約35,800 km'],['地球ひとまわり','23時間56分'],['位置','東経140.7度の赤道上空']],
+  text:'地球の自転と同じ速さで回るので、地上からは空の同じ場所に止まって見えます。この高さの軌道を「静止軌道」といい、日本付近の雲をずっと見つづけています。'},
+});
+B.earth.sats=['iss','tiangong','hubble','gps','himawari'];
+B.saturn.ring=[1.284,2.353];
 
 /* ---------- surface painting (equirectangular canvases; fbm on the sphere so there is no seam) ---------- */
 const hs=(a,b,c)=>{let v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)}, sm=t=>t*t*(3-2*t), lp=(a,b,t)=>a+(b-a)*t;
@@ -209,12 +246,13 @@ function earthMaps(){
   const map=new T.CanvasTexture(c); map.encoding=T.sRGBEncoding; map.anisotropy=4; return {map,spec:new T.CanvasTexture(sp),clouds:new T.CanvasTexture(cc)};
 }
 
+const P=new Map();   // active pointers
 /* ---------- scene ---------- */
 const gl=$('gl'), ov=$('ov'), g=ov.getContext('2d'); let W=300,H=500,dpr=1;
 const R=new T.WebGLRenderer({canvas:gl,antialias:true}); R.outputEncoding=T.sRGBEncoding;
 const scene=new T.Scene(); scene.background=new T.Color(0x020308);
 const cam=new T.PerspectiveCamera(45,1,.01,4000);
-scene.add(new T.AmbientLight(0x8090b8,.09)); const sunLight=new T.PointLight(0xfff3df,1.75,0,0); scene.add(sunLight);
+scene.add(new T.AmbientLight(0x8090b8,.09)); const sunLight=new T.PointLight(0xfff3df,1.45,0,0); scene.add(sunLight);
 {const r=rng(1), n=3200, p=new Float32Array(n*3), c=new Float32Array(n*3); for(let i=0;i<n;i++){const a=r()*6.283, band=i<1300, b=band?Math.PI/2+(r()+r()+r()-1.5)*.22:Math.acos(r()*2-1), q=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];
     const tl=.9, y=q[1]*Math.cos(tl)-q[2]*Math.sin(tl), z=q[1]*Math.sin(tl)+q[2]*Math.cos(tl); p.set([q[0]*1800,y*1800,z*1800],i*3); const k=band?.25+r()*.45:.35+r()*.65, w=r(); c.set([k*(w>.8?1:.9),k*.95,k*(w<.2?1:.88)],i*3)}
   const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.BufferAttribute(p,3)); sg.setAttribute('color',new T.BufferAttribute(c,3)); scene.add(new T.Points(sg,new T.PointsMaterial({size:1.5,sizeAttenuation:false,vertexColors:true})))}
@@ -223,25 +261,54 @@ const O={};   // runtime objects by id
 function ringTex(kind){const c=document.createElement('canvas'); c.width=512; c.height=4; const x=c.getContext('2d'), r=rng(kind==='saturn'?51:53);
   for(let i=0;i<512;i++){const t=i/512; let a, v; if(kind==='saturn'){a=t<.08?.15:t<.3?.35+r()*.2:t<.62?.75+r()*.2:t<.67?.04:t<.95?.55+r()*.2:.1; if(Math.abs(t-.86)<.008) a=.08; v=200+r()*40; x.fillStyle=`rgba(${v},${v*.92},${v*.76},${a})`} else {a=(Math.abs(t-.85)<.03||Math.abs(t-.4)<.01||Math.abs(t-.6)<.01)?.5:0; x.fillStyle=`rgba(190,210,220,${a})`} x.fillRect(i,0,1,4)}
   const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; return t}
+function kepler(id,dd){
+  const d=B[id], el=EL[id], e=el[0], inc=el[1]*D2R, Om=el[2]*D2R, w=el[3]*D2R, M=(d.L0+360*dd/d.P)*D2R-w; let E=M; for(let k=0;k<7;k++) E=M+e*Math.sin(E);
+  const nu=2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2)), r=d.a*(1-e*Math.cos(E)), u=nu+w-Om;
+  const x=r*(Math.cos(Om)*Math.cos(u)-Math.sin(Om)*Math.sin(u)*Math.cos(inc)), y=r*(Math.sin(Om)*Math.cos(u)+Math.cos(Om)*Math.sin(u)*Math.cos(inc)), z=r*Math.sin(u)*Math.sin(inc), k=orbitR(r)/r;
+  return new T.Vector3(x*k,z*k,-y*k);      // scene: y is north of the ecliptic
+}
+function buildSat(id){
+  const g=new T.Group(), M=(c,e)=>new T.MeshLambertMaterial({color:c,emissive:e||0x111111}), body=M(0xd9dadd,0x333333), gold=M(0xd8a640,0x3a2a08), pan=M(0x20356e,0x0a1230), box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x||0,y||0,z||0);g.add(o);return o}, cyl=(r,l,m,x,y,z,ax)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,l,14),m);o.position.set(x||0,y||0,z||0);if(ax==='z')o.rotation.x=Math.PI/2;if(ax==='x')o.rotation.z=Math.PI/2;g.add(o);return o};
+  if(id==='iss'){box(3.3,.07,.07,body); for(const x of [-1.5,-1.05,1.05,1.5]) for(const z of [-.72,.72]) box(.36,.015,1.15,gold,x,0,z); cyl(.11,1.7,body,0,0,0,'z'); cyl(.1,.6,body,.3,0,.5,'x'); cyl(.1,.6,body,-.3,0,.5,'x'); for(const x of [-.45,.45]) box(.3,.012,.55,M(0xf2f2f2,0x444444),x,-.12,-.3)}
+  else if(id==='tiangong'){cyl(.13,1.5,body,0,0,0,'z'); cyl(.13,1.3,body,.7,0,.7,'x'); cyl(.13,1.3,body,-.7,0,.7,'x'); for(const x of [-1.7,1.7]) box(.9,.015,.35,pan,x,0,.7); box(.35,.015,.9,pan,0,0,-1.2)}
+  else if(id==='hubble'){cyl(.24,1.3,body,0,0,0,'z'); cyl(.26,.3,M(0x8a8f98),0,0,-.5,'z'); box(.02,.36,.2,body,0,.3,.72); for(const x of [-.72,.72]) box(.95,.015,.38,pan,x)}
+  else if(id==='gps'){box(.34,.34,.44,gold); for(const x of [-.75,.75]) box(1.05,.015,.32,pan,x); cyl(.03,.3,body,0,-.3,0)}
+  else {box(.42,.42,.52,gold); box(1.35,.015,.46,pan,.92); const d=new T.Mesh(new T.SphereGeometry(.22,12,8,0,6.3,0,1.1),body); d.position.set(0,-.3,0); d.rotation.x=Math.PI; g.add(d)}
+  g.scale.setScalar(.03); return g;
+}
 function makeBody(id,parent){
-  const d=B[id], o={id,d,parent,moons:[],painted:false}; O[id]=o; o.r=id==='sun'?3:parent?O[parent].r*clamp(Math.pow(d.R/B[parent].R,.75),.035,.5):dispR(d.R);
+  const d=B[id], o={id,d,parent,moons:[],painted:false}; O[id]=o; const P=parent?O[parent]:null;
+  o.r=id==='sun'?3:d.sat?.03:parent?P.r*clamp(Math.pow(d.R/B[parent].R,.75),.035,.5):dispR(d.R);
   o.pivot=new T.Group(); o.tilt=new T.Group(); o.tilt.rotation.z=(d.tilt||0)*D2R; o.pivot.add(o.tilt);
-  const geo=new T.SphereGeometry(o.r,64,48); o.mesh=new T.Mesh(geo,id==='sun'?new T.MeshBasicMaterial({color:0xffc060}):new T.MeshLambertMaterial({color:0x888888})); if(d.shape) o.mesh.scale.set(d.shape[0],d.shape[1],d.shape[2]); o.tilt.add(o.mesh);
-  if(d.ring){const rg=new T.RingGeometry(o.r*d.ring[0],o.r*d.ring[1],128,1), pos=rg.attributes.position, uv=rg.attributes.uv; for(let i=0;i<pos.count;i++){const rad=Math.hypot(pos.getX(i),pos.getY(i)); uv.setXY(i,(rad-o.r*d.ring[0])/(o.r*(d.ring[1]-d.ring[0])),.5)}
-    const ring=new T.Mesh(rg,new T.MeshBasicMaterial({map:ringTex(id),transparent:true,side:T.DoubleSide,depthWrite:false,opacity:id==='saturn'?.95:.6})); ring.rotation.x=-Math.PI/2; o.tilt.add(ring)}
-  if(parent){const P=O[parent], idx=P.moons.length, n=B[parent].moons.length; o.dist=P.r*((B[parent].ring?B[parent].ring[1]*1.14:2.5)+idx*(n>5?.8:1.1))+(d.am>3000?P.r*1.4:0); P.moons.push(o); (id==='moon'?P.pivot:P.tilt).add(o.pivot); o.phase=hs(d.R,d.am,1)*6.283}
-  else if(d.a){o.dist=orbitR(d.a); scene.add(o.pivot)} else scene.add(o.pivot);
-  const seg=160, pts=[]; if(o.dist){for(let i=0;i<=seg;i++){const a=i/seg*6.283; pts.push(new T.Vector3(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist))} o.orbit=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:parent?0x8fa4c8:0x6f7c98,transparent:true,opacity:parent?.4:.35})); (parent?(id==='moon'?O[parent].pivot:O[parent].tilt):scene).add(o.orbit); if(parent) o.orbit.visible=false}
-  if(parent) o.pivot.visible=false;
-  for(const m of d.moons||[]) makeBody(m,id);
+  if(d.sat){o.mesh=buildSat(id); o.tilt.add(o.mesh)}
+  else {o.mesh=new T.Mesh(new T.SphereGeometry(o.r,96,64),new T.MeshLambertMaterial({color:0x888888})); if(d.shape) o.mesh.scale.set(d.shape[0],d.shape[1],d.shape[2]); o.tilt.add(o.mesh)}
+  if(d.ring){const rg=new T.RingGeometry(o.r*d.ring[0],o.r*d.ring[1],160,1), pos=rg.attributes.position, uv=rg.attributes.uv; for(let i=0;i<pos.count;i++){const rad=Math.hypot(pos.getX(i),pos.getY(i)); uv.setXY(i,(rad-o.r*d.ring[0])/(o.r*(d.ring[1]-d.ring[0])),.5)}
+    o.ring=new T.Mesh(rg,new T.MeshBasicMaterial({map:ringTex(id),transparent:true,side:T.DoubleSide,depthWrite:false,opacity:id==='saturn'?1:.6})); o.ring.rotation.x=-Math.PI/2; o.tilt.add(o.ring)}
+  const line=(pts,col,op)=>new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:col,transparent:true,opacity:op}));
+  if(parent){
+    o.plane=new T.Group(); const inc=d.sat?d.sat.inc:id==='moon'?5.1:0; o.plane.rotation.x=inc*D2R; o.plane.rotation.y=hs(inc,d.sat?d.sat.alt:d.R,2)*6.283; (d.sat||id!=='moon'?P.tilt:P.pivot).add(o.plane);
+    if(d.sat) o.dist=P.r*(1+.62*Math.log(1+d.sat.alt/1500)); else {const idx=P.moons.length, n=B[parent].moons.length; o.dist=parent==='earth'?P.r*4.4:P.r*((B[parent].ring?B[parent].ring[1]*1.14:2.5)+idx*(n>5?.8:1.1))+(d.am>3000?P.r*1.4:0); P.moons.push(o)}
+    o.phase=hs(d.sat?d.sat.alt:d.R,d.sat?d.sat.per:d.am,1)*6.283; o.plane.add(o.pivot);
+    const pts=[]; for(let i=0;i<=128;i++){const a=i/128*6.283; pts.push(new T.Vector3(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist))} o.orbit=line(pts,d.sat?0xF5B94A:0x8fa4c8,d.sat?.35:.4); o.plane.add(o.orbit); o.orbit.visible=o.pivot.visible=false;
+  } else if(d.a){const pts=[]; for(let i=0;i<=360;i++) pts.push(kepler(id,d.P*i/360)); o.orbit=line(pts,0x6f7c98,.4); scene.add(o.orbit); scene.add(o.pivot)} else scene.add(o.pivot);
+  for(const m of d.moons||[]) makeBody(m,id); for(const m of d.sats||[]) makeBody(m,id);
   return o;
 }
-function dress(o){ if(o.painted) return; o.painted=true; const id=o.id;
-  if(id==='earth'){const m=earthMaps(); o.mesh.material=new T.MeshPhongMaterial({map:m.map,specularMap:m.spec,specular:0x555555,shininess:26});
-    o.clouds=new T.Mesh(new T.SphereGeometry(o.r*1.012,64,48),new T.MeshLambertMaterial({map:m.clouds,transparent:true,depthWrite:false})); o.tilt.add(o.clouds); atmosphere(o,[.32,.58,1]); return}
-  const tex=PAINT[id]?PAINT[id]():null; if(id==='sun'){o.mesh.material=new T.MeshBasicMaterial({map:tex}); const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), gr=x.createRadialGradient(128,128,20,128,128,128); gr.addColorStop(0,'rgba(255,220,140,1)'); gr.addColorStop(.25,'rgba(255,170,60,.55)'); gr.addColorStop(1,'rgba(255,120,20,0)'); x.fillStyle=gr; x.fillRect(0,0,256,256);
-    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false})); sp.scale.set(o.r*7,o.r*7,1); o.pivot.add(sp); return}
-  o.mesh.material=new T.MeshLambertMaterial({map:tex});
+const loader=new T.TextureLoader(), FLAT={sun:0xffb040,mercury:0x8c8780,venus:0xd9bf86,mars:0xb5633c,jupiter:0xcdb89a,saturn:0xd8c493,uranus:0xa6dfe6,neptune:0x4a74dc,pluto:0xb89a7c};
+function load(file,ok,fail){loader.load('hoshi-tex/'+file,t=>{t.encoding=T.sRGBEncoding;t.anisotropy=8;ok(t)},undefined,fail||(()=>{}))}
+function dress(o){ if(o.painted) return; o.painted=true; const id=o.id; if(o.d.sat) return;
+  if(id==='earth'){
+    const U={day:{value:null},night:{value:null},water:{value:null},cloud:{value:null},shift:{value:0},sun:{value:new T.Vector3(1,0,0)},have:{value:0},haveC:{value:0}};
+    o.mesh.material=new T.ShaderMaterial({uniforms:U,vertexShader:'varying vec2 vUv;varying vec3 vN;varying vec3 vP;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader:'uniform sampler2D day;uniform sampler2D night;uniform sampler2D water;uniform sampler2D cloud;uniform float shift;uniform vec3 sun;uniform float have;uniform float haveC;varying vec2 vUv;varying vec3 vN;varying vec3 vP;void main(){vec3 n=normalize(vN);float nl=dot(n,sun);float lit=smoothstep(-.12,.28,nl);vec3 d=have>.5?texture2D(day,vUv).rgb:vec3(.1,.25,.5);vec3 nt=have>.5?texture2D(night,vUv).rgb:vec3(0.);float cl=haveC>.5?texture2D(cloud,vec2(fract(vUv.x+shift),vUv.y)).r:0.;vec3 v=normalize(cameraPosition-vP);float sp=pow(max(dot(reflect(-sun,n),v),0.),40.)*(have>.5?texture2D(water,vUv).r:0.)*.55*(1.-cl);float sh=.03+max(nl,0.)*1.15;vec3 dayc=mix(d,vec3(1.),cl*.92)*sh+vec3(sp);vec3 nightc=nt*nt*4.2*(1.-cl*.75)+vec3(.012,.016,.03)*cl;gl_FragColor=vec4(mix(nightc,dayc,lit),1.);}'});
+    o.sunU=U.sun; load('earth-night.webp',t=>U.night.value=t); load('earth-water.webp',t=>U.water.value=t);
+    load('earth.webp',t=>{U.day.value=t;U.have.value=1},()=>{const m=earthMaps(); o.sunU=null; o.mesh.material=new T.MeshPhongMaterial({map:m.map,specularMap:m.spec,specular:0x555555,shininess:26})});
+    o.cloudU=U.shift; load('earth-clouds.webp',t=>{t.wrapS=T.RepeatWrapping;U.cloud.value=t;U.haveC.value=1}); atmosphere(o,[.32,.58,1]); return}
+  o.mesh.material=id==='sun'?new T.MeshBasicMaterial({color:FLAT.sun}):new T.MeshLambertMaterial({color:FLAT[id]||0x9a9a9a});
+  load(id+'.webp',t=>{o.mesh.material.map=t;o.mesh.material.color.setHex(id==='moon'?0xd2d2d2:0xffffff);o.mesh.material.needsUpdate=true},()=>{const t=PAINT[id]&&PAINT[id](); if(t){o.mesh.material.map=t;o.mesh.material.color.setHex(0xffffff);o.mesh.material.needsUpdate=true}});
+  if(id==='saturn'&&o.ring) load('saturn-ring.webp',t=>{o.ring.material.map=t;o.ring.material.needsUpdate=true});
+  if(id==='sun'){const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), gr=x.createRadialGradient(128,128,20,128,128,128); gr.addColorStop(0,'rgba(255,220,140,1)'); gr.addColorStop(.25,'rgba(255,170,60,.55)'); gr.addColorStop(1,'rgba(255,120,20,0)'); x.fillStyle=gr; x.fillRect(0,0,256,256);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false})); sp.scale.set(o.r*4.6,o.r*4.6,1); o.glow=sp; o.pivot.add(sp); return}
   if(id==='venus') atmosphere(o,[1,.86,.55]); if(id==='mars') atmosphere(o,[1,.6,.4],.5); if(id==='titan') atmosphere(o,[1,.66,.3]); if(id==='neptune'||id==='uranus') atmosphere(o,[.5,.75,1],.6); if(id==='jupiter'||id==='saturn') atmosphere(o,[1,.9,.7],.35);
 }
 function atmosphere(o,c,k){ o.atm=new T.Mesh(new T.SphereGeometry(o.r*1.07,48,32),new T.ShaderMaterial({uniforms:{sun:{value:new T.Vector3(1,0,0)},col:{value:new T.Vector3(c[0],c[1],c[2])},k:{value:k||1}},transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.BackSide,
@@ -250,28 +317,47 @@ function atmosphere(o,c,k){ o.atm=new T.Mesh(new T.SphereGeometry(o.r*1.07,48,32
 makeBody('sun'); for(const p of PLANETS) makeBody(p);
 
 /* ---------- time ---------- */
-const SPEEDS=[[0,'とめる'],[1/24,'1秒 = 1時間'],[1,'1秒 = 1日'],[10,'1秒 = 10日'],[100,'1秒 = 100日']]; let si=2;
-let days=Date.now()/864e5+2440587.5-2451545;   // days since J2000; mean longitudes then give roughly today's positions
+const RATES=[[1/86400,'1秒'],[1/1440,'1分'],[1/24,'1時間'],[1,'1日'],[10,'10日'],[100,'100日'],[365.25,'1年']];
+let tk=4, tkLast=4;                               // signed step: +4 = forward a day per second, -4 = backward, 0 = stopped
+const rate=()=>tk===0?0:Math.sign(tk)*RATES[Math.abs(tk)-1][0];
+const nowDays=()=>Date.now()/864e5+2440587.5-2451545;
+let days=nowDays();                               // days since J2000
+function showRate(){$('rate').textContent=tk===0?'とまっている':(tk<0?'◀ もどる  ':'')+'1秒 = '+RATES[Math.abs(tk)-1][1]; $('play').textContent=tk===0?'▶':'⏸'}
+function setTk(k){tk=clamp(k,-RATES.length,RATES.length); if(tk!==0) tkLast=tk; showRate()}
 function place(){
-  for(const id in O){const o=O[id], d=o.d; if(o.dist){const a=o.parent?o.phase+2*Math.PI*days/d.P:(d.L0*D2R+2*Math.PI*days/d.P); o.pivot.position.set(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist); if(o.parent) o.mesh.rotation.y=a+Math.PI}
-    if(!o.parent){o.mesh.rotation.y=2*Math.PI*((days*24/d.rot)%1); if(o.clouds) o.clouds.rotation.y=o.mesh.rotation.y*1.02+days*.02}}
+  for(const id in O){const o=O[id], d=o.d;
+    if(o.parent){const P=O[o.parent], a=d.sat?(d.sat.lon!==undefined?d.sat.lon*D2R+P.mesh.rotation.y-o.plane.rotation.y:o.phase+2*Math.PI*days*1440/d.sat.per):o.phase+2*Math.PI*days/d.P; o.pivot.position.set(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist); o.mesh.rotation.y=a+Math.PI}
+    else {if(d.a) o.pivot.position.copy(kepler(id,days)); o.mesh.rotation.y=2*Math.PI*((days*24/d.rot)%1); if(o.cloudU) o.cloudU.value=(days*.03)%1}}
 }
 const wp=new T.Vector3(), worldPos=o=>o.pivot.getWorldPosition(new T.Vector3());
 
 /* ---------- camera: orbit with inertia around a focus that we follow ---------- */
-const C={th:.5,ph:1.05,dist:95,want:95,vth:0,vph:0,t:new T.Vector3(),focus:'sun',lo:4,hi:260};
+const C={q:new T.Quaternion(),qt:null,dist:95,want:95,vx:0,vy:0,t:new T.Vector3(),focus:'sun',lo:4,hi:260};
+const AX=(x,y,z)=>new T.Vector3(x,y,z).applyQuaternion(C.q);
+function turn(yaw,pitch){C.q.premultiply(new T.Quaternion().setFromAxisAngle(AX(0,1,0),yaw)).premultiply(new T.Quaternion().setFromAxisAngle(AX(1,0,0),pitch)).normalize()}
+function lookFrom(dir,up,snap){const m=new T.Matrix4().lookAt(dir.clone().normalize(),new T.Vector3(),up||new T.Vector3(0,1,0)), q=new T.Quaternion().setFromRotationMatrix(m); if(snap){C.q.copy(q);C.qt=null} else C.qt=q; C.vx=C.vy=0}
+const northOf=o=>new T.Vector3(0,1,0).applyQuaternion(o.tilt.getWorldQuaternion(new T.Quaternion())).normalize();
+const sunDirOf=o=>worldPos(O.sun).sub(worldPos(o)).normalize();
+const VIEWS={
+  top:['真上から',()=>lookFrom(new T.Vector3(0,1,.001),new T.Vector3(0,0,-1))], side:['真横から',()=>lookFrom(new T.Vector3(0,.03,1))], tilt:['ななめから',()=>lookFrom(new T.Vector3(.4,.55,1))],
+  day:['昼の面',o=>lookFrom(sunDirOf(o),northOf(o))], night:['夜の面',o=>lookFrom(sunDirOf(o).negate(),northOf(o))], edge:['昼と夜のさかい',o=>lookFrom(new T.Vector3().crossVectors(northOf(o),sunDirOf(o)),northOf(o))],
+  north:['北極の上',o=>lookFrom(northOf(o),sunDirOf(o))], south:['南極の上',o=>lookFrom(northOf(o).negate(),sunDirOf(o))],
+};
 function focusOn(id,quiet){
   const o=O[id]; C.focus=id; dress(o); for(const m of o.moons) dress(m);
   const sys=o.parent?O[o.parent]:o; for(const k in O){const q=O[k]; if(q.parent){const on=q.parent===sys.id; q.pivot.visible=on; q.orbit.visible=on}}
-  if(id==='sun'){C.want=95; C.lo=5; C.hi=260} else {const span=o.moons.length?o.moons[o.moons.length-1].dist*1.25:0; const fit=1/Math.min(1,W/H*1.15); C.lo=o.r*1.5; C.hi=Math.max(o.r*16,span*2.4)*fit; C.want=o.r*(o.d.ring?4.6:2.9)*fit; if(o.parent&&si>1){si=1;$('speed').textContent=SPEEDS[si][1]}}
-  if(id!=='sun'){const p=worldPos(o), q=worldPos(O.sun).sub(p); C.th=Math.atan2(q.x,q.z)+.55; C.ph=1.25; C.vth=C.vph=0}
+  if(id==='sun'){C.want=95; C.lo=5; C.hi=320; if(!quiet) VIEWS.tilt[1]()}
+  else {const kids=o.moons, span=kids.length?kids[kids.length-1].dist*1.25:0, fit=1/Math.min(1,W/H*1.15); C.lo=o.r*(o.d.sat?5:1.25); C.hi=Math.max(o.r*16,span*2.4)*fit; C.want=o.r*(o.d.sat?9:o.d.ring?4.6:2.9)*fit;
+    const lim=o.d.sat?2:o.parent?3:9; if(Math.abs(tk)>lim) setTk(Math.sign(tk)*lim);
+    const sd=sunDirOf(o), n=northOf(o); lookFrom(sd.clone().add(new T.Vector3().crossVectors(n,sd).multiplyScalar(.6)).add(n.clone().multiplyScalar(.25)),n)}
   if(!quiet) sheet(id);
 }
 function camUpdate(dt){
-  C.th+=C.vth; C.ph=clamp(C.ph+C.vph,.08,Math.PI-.08); C.vth*=.93; C.vph*=.93; C.want=clamp(C.want,C.lo,C.hi); C.dist+=(C.want-C.dist)*Math.min(1,dt*4.5);
+  if(C.qt){C.q.slerp(C.qt,Math.min(1,dt*5)); if(C.q.angleTo(C.qt)<.002) C.qt=null} else if(!P.size){turn(C.vx,C.vy); C.vx*=.94; C.vy*=.94}
+  C.want=clamp(C.want,C.lo,C.hi); C.dist+=(C.want-C.dist)*Math.min(1,dt*4.5);
   const tp=worldPos(O[C.focus]); if(C.prev&&C.pf===C.focus) C.t.add(tp.clone().sub(C.prev)); C.prev=tp.clone(); C.pf=C.focus; C.t.lerp(tp,Math.min(1,dt*5));
-  cam.position.set(C.t.x+C.dist*Math.sin(C.ph)*Math.sin(C.th),C.t.y+C.dist*Math.cos(C.ph),C.t.z+C.dist*Math.sin(C.ph)*Math.cos(C.th)); cam.lookAt(C.t);
-  const sh=$('sheet').getBoundingClientRect().height; cam.aspect=W/H; cam.near=Math.max(.005,C.dist*.02); cam.setViewOffset(W,H,0,Math.round(sh*.42),W,H); cam.updateProjectionMatrix();
+  cam.position.copy(C.t).add(AX(0,0,C.dist)); cam.up.copy(AX(0,1,0)); cam.lookAt(C.t);
+  const sh=$('sheet').getBoundingClientRect().height; cam.aspect=W/H; cam.near=Math.max(.002,C.dist*.02); cam.setViewOffset(W,H,0,Math.round(sh*.42),W,H); cam.updateProjectionMatrix();
 }
 
 /* ---------- labels and picking (2D layer over the 3D view) ---------- */
@@ -280,45 +366,54 @@ function overlay(){
   g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); marks=[]; const f=O[C.focus], sys=f.parent?O[f.parent]:f;
   for(const id in O){const o=O[id]; if(o.parent&&o.parent!==sys.id) continue; const p=worldPos(o), dcam=p.distanceTo(cam.position), v=p.clone().project(cam); if(v.z>1||v.z<-1) continue;
     const x=(v.x+1)/2*W, y=(1-v.y)/2*H, pr=o.r/dcam/Math.tan(cam.fov*D2R/2)*H/2; marks.push({id,x,y,pr});
-    const show=id===C.focus?pr<H*.3:o.parent?true:(C.focus==='sun'||id===sys.id||pr>3); if(!show) continue;
+    let show=id===C.focus?pr<H*.3:o.parent?true:(C.focus==='sun'||id===sys.id||pr>3); if(show&&id!==C.focus&&C.focus!=='sun'){const fp=worldPos(f), dir=p.clone().sub(cam.position), L=dir.length(); dir.normalize(); const tc=fp.clone().sub(cam.position).dot(dir); if(tc>0&&tc<L&&fp.clone().sub(cam.position).addScaledVector(dir,-tc).length()<f.r*1.02) show=false} if(!show) continue;
     g.font='700 12px "Zen Kaku Gothic New",sans-serif'; g.textAlign='center'; const ty=y-Math.max(pr,3)-8; g.lineWidth=3; g.strokeStyle='rgba(4,5,10,.8)'; g.strokeText(o.d.name,x,ty); g.fillStyle=id===C.focus?'#F5B94A':o.parent?'#B9C6E0':'#ECEAE2'; g.fillText(o.d.name,x,ty);
     if(pr<3){g.strokeStyle=g.fillStyle; g.lineWidth=1; g.beginPath(); g.arc(x,y,5,0,6.3); g.stroke()} }
 }
 function pick(x,y){let best=null, bd=1e9; for(const m of marks){const d=Math.hypot(m.x-x,m.y-y)-Math.max(m.pr,0), lim=m.pr>24?0:26; if(d<lim&&d<bd){bd=d;best=m.id}} return best}
 
 /* ---------- touch: drag to turn, pinch or wheel to zoom, tap to travel ---------- */
-const P=new Map(); let moved=0, t0=0, pinch=0;
-ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===1){moved=0;t0=performance.now()} C.vth=C.vph=0; if(P.size===2){const a=[...P.values()]; pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+let moved=0, t0=0, pinch=0;
+ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===1){moved=0;t0=performance.now()} C.vx=C.vy=0; C.qt=null; if(P.size===2){const a=[...P.values()]; pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
 ov.addEventListener('pointermove',e=>{const p=P.get(e.pointerId); if(!p) return; const dx=e.clientX-p[0], dy=e.clientY-p[1]; P.set(e.pointerId,[e.clientX,e.clientY]); moved+=Math.abs(dx)+Math.abs(dy);
-  if(P.size===1){C.vth=-dx*.0055; C.vph=-dy*.0055; C.th+=C.vth; C.ph=clamp(C.ph+C.vph,.08,Math.PI-.08)} else if(P.size===2){const a=[...P.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(pinch>0) C.want=clamp(C.want*pinch/d,C.lo,C.hi); pinch=d}});
+  if(P.size===1){const k=.0052*clamp(C.dist/(O[C.focus].r*3),.25,1); C.vx=-dx*k; C.vy=-dy*k; turn(C.vx,C.vy)} else if(P.size===2){const a=[...P.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(pinch>0) C.want=clamp(C.want*pinch/d,C.lo,C.hi); pinch=d}});
 const lift=e=>{const had=P.size; P.delete(e.pointerId); if(had===1&&moved<8&&performance.now()-t0<400){const r=ov.getBoundingClientRect(), id=pick(e.clientX-r.left,e.clientY-r.top); if(id&&id!==C.focus) focusOn(id)} if(P.size<2) pinch=0};
 ov.addEventListener('pointerup',lift); ov.addEventListener('pointercancel',e=>{P.delete(e.pointerId);pinch=0});
 ov.addEventListener('wheel',e=>{e.preventDefault(); C.want=clamp(C.want*Math.exp(e.deltaY*.0012),C.lo,C.hi)},{passive:false});
-ov.addEventListener('keydown',e=>{const k=e.key; if(k==='ArrowLeft') C.vth=-.03; else if(k==='ArrowRight') C.vth=.03; else if(k==='ArrowUp') C.vph=-.03; else if(k==='ArrowDown') C.vph=.03; else if(k==='+'||k==='=') C.want*=.85; else if(k==='-') C.want*=1.18; else return; e.preventDefault()});
+ov.addEventListener('keydown',e=>{const k=e.key; if(k==='ArrowLeft') C.vx=-.03; else if(k==='ArrowRight') C.vx=.03; else if(k==='ArrowUp') C.vy=-.03; else if(k==='ArrowDown') C.vy=.03; else if(k==='+'||k==='=') C.want*=.85; else if(k==='-') C.want*=1.18; else return; e.preventDefault()});
 
 /* ---------- sheet ---------- */
 function chip(id,now){const b=document.createElement('button'); b.className='chip'+(now?' now':''); b.type='button'; b.textContent=B[id].name; b.addEventListener('click',()=>focusOn(id)); return b}
 function sheet(id){
   const d=B[id], o=O[id]; $('kind').textContent=d.kind; $('name').textContent=d.name; $('text').textContent=d.text;
   const f=$('facts'); f.innerHTML=''; for(const [k,v] of d.facts){const e=document.createElement('div'), s=document.createElement('span'), b=document.createElement('b'); s.textContent=k; b.textContent=v; e.appendChild(s); e.appendChild(b); f.appendChild(e)}
+  const vw=$('views'); vw.innerHTML=''; for(const k of (id==='sun'?['tilt','top','side']:['day','night','edge','north','south'])){const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=VIEWS[k][0]; b.addEventListener('click',()=>VIEWS[k][1](o)); vw.appendChild(b)}
+  const l2=$('list2'); l2.innerHTML=''; $('list2Label').textContent=d.sats?'人工衛星':''; for(const k of d.sats||[]) l2.appendChild(chip(k));
   const list=$('list'); list.innerHTML=''; const kids=id==='sun'?PLANETS:(d.moons||[]); $('listLabel').textContent=id==='sun'?'惑星と準惑星':kids.length?'おもな衛星':''; for(const k of kids) list.appendChild(chip(k));
   const cr=$('crumbs'); cr.innerHTML=''; const path=[id]; let q=o; while(q.parent){path.unshift(q.parent); q=O[q.parent]} if(id!=='sun') path.unshift('sun'); path.forEach((k,i)=>{const c=chip(k,i===path.length-1); if(k==='sun') c.textContent='太陽系'; cr.appendChild(c)});
   $('sheet').scrollTop=0; $('sheet').classList.remove('min');
 }
 $('handle').addEventListener('click',()=>$('sheet').classList.toggle('min'));
-$('speed').addEventListener('click',()=>{si=(si+1)%SPEEDS.length; $('speed').textContent=SPEEDS[si][1]});
+$('ffw').addEventListener('click',()=>setTk(tk>0?tk+1:Math.abs(tk||tkLast)));
+$('rew').addEventListener('click',()=>setTk(tk<0?tk-1:-Math.abs(tk||tkLast)));
+$('rate').addEventListener('click',()=>{const m=Math.abs(tk||tkLast)%RATES.length+1; setTk((tk<0?-1:1)*m)});
+$('play').addEventListener('click',()=>setTk(tk===0?tkLast:0));
+$('today').addEventListener('click',()=>{days=nowDays()});
+$('pickDate').addEventListener('change',e=>{const t=Date.parse(e.target.value+'T12:00:00'); if(!isNaN(t)) days=t/864e5+2440587.5-2451545});
+$('pickDate').addEventListener('click',e=>{try{e.target.showPicker&&e.target.showPicker()}catch(_){ }});
 
 /* ---------- loop ---------- */
 function resize(){const r=ov.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(200,r.height); dpr=Math.min(window.devicePixelRatio||1,2); ov.width=Math.round(W*dpr); ov.height=Math.round(H*dpr); R.setPixelRatio(dpr); R.setSize(W,H,false)}
 let last=0, dateT=0;
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; days+=dt*SPEEDS[si][0]; place(); scene.updateMatrixWorld(); camUpdate(dt);
-  const sp=worldPos(O.sun); for(const id in O){const o=O[id]; if(o.atm){const p=worldPos(o); o.atm.material.uniforms.sun.value.copy(sp).sub(p).normalize()}}
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; days+=dt*rate(); place(); scene.updateMatrixWorld(); camUpdate(dt);
+  const sp=worldPos(O.sun); for(const id in O){const o=O[id]; if(o.atm){const p=worldPos(o); o.atm.material.uniforms.sun.value.copy(sp).sub(p).normalize()} if(o.sunU) o.sunU.value.copy(sp).sub(worldPos(o)).normalize()}
+  if(O.sun.glow) O.sun.glow.material.opacity=C.focus==='sun'?.8:.3;
   R.render(scene,cam); overlay();
-  if((dateT-=dt)<0){dateT=.25; const d=new Date((days+2451545-2440587.5)*864e5); $('date').textContent=d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'}
+  if((dateT-=dt)<0){dateT=.2; const d=new Date((days+2451545-2440587.5)*864e5), z=n=>String(n).padStart(2,'0'); $('date').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'+(Math.abs(rate())<1?' '+z(d.getHours())+':'+z(d.getMinutes()):'')}
   requestAnimationFrame(frame)}
 resize(); addEventListener('resize',resize); if(window.ResizeObserver) new ResizeObserver(resize).observe(ov);
-requestAnimationFrame(()=>{ dress(O.sun); place(); scene.updateMatrixWorld(); C.t.copy(worldPos(O.sun)); focusOn('sun'); requestAnimationFrame(frame);
+requestAnimationFrame(()=>{ dress(O.sun); place(); scene.updateMatrixWorld(); C.t.copy(worldPos(O.sun)); showRate(); focusOn('sun'); lookFrom(new T.Vector3(.4,.55,1),null,true); requestAnimationFrame(frame);
   const todo=PLANETS.slice(), next=()=>{const id=todo.shift(); if(!id){$('load').hidden=true;return} dress(O[id]); setTimeout(next,30)}; setTimeout(next,60) });
-window.__hoshi={O,C,focusOn,B};
+window.__hoshi={O,C,focusOn,B,VIEWS,setTk,get days(){return days}};
 })();
 </script>
