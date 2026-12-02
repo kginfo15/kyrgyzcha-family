@@ -25,7 +25,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .top{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .crumbs{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto;min-width:0}
-.chip{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.chip{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .chip.now{border-color:var(--sun);color:var(--sun)}
 .chip:focus-visible,.speed button:focus-visible,.handle:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .clock{pointer-events:auto;text-align:right;flex:none}
@@ -37,20 +37,26 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .rate{appearance:none;border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:5px 10px;cursor:pointer;font-family:var(--mono);font-size:11px;color:var(--ink)}
 .credits{margin-top:10px;font-size:11px;color:var(--soft);font-weight:500;line-height:1.7}
 .credits summary{cursor:pointer}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:46%;overflow:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border-top:1px solid var(--edge);border-radius:18px 18px 0 0;
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:31%;overflow:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border-top:1px solid var(--edge);border-radius:18px 18px 0 0;
   padding:6px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.sheet.min{max-height:64px;overflow:hidden}
-.handle{appearance:none;display:block;width:100%;border:0;background:none;padding:6px 0 8px;cursor:pointer}
+.sheet.min{max-height:52px;overflow:hidden}
+.sheet.big{max-height:62%}
+.handle{appearance:none;display:block;width:100%;border:0;background:none;padding:5px 0 6px;cursor:pointer}
+.zoom{position:absolute;right:max(10px,env(safe-area-inset-right,0px));top:46%;transform:translateY(-50%);display:grid;justify-items:center;gap:6px;pointer-events:auto}
+.zoom button{appearance:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font:inherit;font-size:19px;line-height:1;cursor:pointer;padding:0}
+.zoom input{writing-mode:vertical-lr;direction:rtl;-webkit-appearance:slider-vertical;appearance:slider-vertical;width:26px;height:150px;accent-color:var(--sun);margin:0}
+.zoom button:focus-visible,.zoom input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .handle::before{content:"";display:block;width:44px;height:4px;border-radius:2px;background:var(--edge);margin:0 auto}
 .inner{max-width:560px;margin:0 auto}
-.kind{font-family:var(--mono);font-size:11px;color:var(--sun);letter-spacing:.14em;margin:0 0 2px;font-weight:400}
-h1{font-size:24px;font-weight:900;line-height:1.2;margin:0 0 8px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin:0 0 10px}
-.facts div{background:var(--panel-2);border-radius:10px;padding:7px 10px;min-width:0}
-.facts span{display:block;font-size:10px;color:var(--soft);font-weight:500}
-.facts b{font-family:var(--mono);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
-p{font-size:14px;line-height:1.75;font-weight:500;margin:0 0 10px}
-h2{font-size:11px;color:var(--soft);letter-spacing:.12em;margin:12px 0 6px}
+.head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+.kind{font-family:var(--mono);font-size:10px;color:var(--sun);letter-spacing:.1em;margin:0;font-weight:400}
+h1{font-size:17px;font-weight:900;line-height:1.2;margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:2px 14px;margin:0 0 8px}
+.facts div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--edge);padding:3px 0;min-width:0}
+.facts span{font-size:11px;color:var(--soft);font-weight:500;white-space:nowrap}
+.facts b{font-family:var(--mono);font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+p{font-size:12.5px;line-height:1.65;font-weight:500;margin:0 0 8px}
+h2{font-size:10px;color:var(--soft);letter-spacing:.12em;margin:8px 0 4px}
 .row{display:flex;flex-wrap:wrap;gap:6px}
 .note{font-size:11px;color:var(--soft);font-weight:500;margin:10px 0 0}
 .load{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:12px;color:var(--soft);pointer-events:none}
@@ -68,16 +74,14 @@ h2{font-size:11px;color:var(--soft);letter-spacing:.12em;margin:12px 0 6px}
       <button class="rate" id="rate" type="button" aria-label="時間のはやさを切りかえる"></button>
     </div>
   </div>
+  <div class="zoom"><button id="zin" type="button" aria-label="近づく">＋</button><input type="range" id="zs" min="0" max="1000" value="500" aria-label="拡大・縮小"><button id="zout" type="button" aria-label="はなれる">−</button></div>
   <section class="sheet" id="sheet">
     <button class="handle" id="handle" type="button" aria-label="説明を開く・たたむ"></button>
     <div class="inner">
-      <p class="kind" id="kind"></p>
-      <h1 id="name"></h1>
-      <h2>見る向き</h2>
+      <div class="head"><h1 id="name"></h1><p class="kind" id="kind"></p></div>
       <div class="row" id="views"></div>
-      <h2>データ</h2>
+      <p id="text" style="margin-top:8px"></p>
       <div class="facts" id="facts"></div>
-      <p id="text"></p>
       <h2 id="listLabel"></h2>
       <div class="row" id="list"></div>
       <h2 id="list2Label"></h2>
@@ -162,18 +166,26 @@ const PLANETS=['mercury','venus','earth','mars','jupiter','saturn','uranus','nep
 // orbit shape and tilt: eccentricity, inclination to the ecliptic, ascending node, longitude of perihelion (degrees, J2000)
 const EL={mercury:[.2056,7.00,48.33,77.46],venus:[.0068,3.39,76.68,131.53],earth:[.0167,0,0,102.94],mars:[.0934,1.85,49.56,336.04],jupiter:[.0484,1.30,100.46,14.75],saturn:[.0539,2.49,113.67,92.43],uranus:[.0473,.77,74.01,170.96],neptune:[.0086,1.77,131.78,44.97],pluto:[.2488,17.14,110.30,224.07]};
 Object.assign(B,{
- iss:{name:'国際宇宙ステーション',kind:'人工衛星 ・ 有人',sat:{alt:408,inc:51.6,per:92.9},facts:[['高さ','約400 km'],['地球ひとまわり','約93分(1日に約16周)'],['速さ','秒速 約7.7 km'],['大きさ','約109 × 73 m']],
-  text:'2000年から宇宙飛行士が交代でくらしつづけている、サッカー場ほどの大きさの実験施設です。日本の実験棟「きぼう」もついています。地上からは、明るい星がすーっと動くように見えます。'},
- tiangong:{name:'天宮',kind:'人工衛星 ・ 有人',sat:{alt:390,inc:41.5,per:92.2},facts:[['高さ','約390 km'],['地球ひとまわり','約92分'],['軌道のかたむき','41.5度']],
-  text:'中国が2021年から組み立てた宇宙ステーションです。3つのモジュールがT字形につながっています。'},
- hubble:{name:'ハッブル宇宙望遠鏡',kind:'人工衛星 ・ 望遠鏡',sat:{alt:520,inc:28.5,per:95},facts:[['高さ','約520 km'],['地球ひとまわり','約95分'],['主鏡の直径','2.4 m'],['打ち上げ','1990年']],
-  text:'大気のゆらぎのない宇宙から、遠い銀河や星雲を撮りつづけている望遠鏡です。スクールバスほどの大きさがあります。'},
- gps:{name:'GPS衛星',kind:'人工衛星 ・ 測位',sat:{alt:20200,inc:55,per:718},facts:[['高さ','約20,200 km'],['地球ひとまわり','約12時間'],['運用数','約30機']],
-  text:'カーナビやスマートフォンで場所を知るための衛星です。4機以上から届く電波の時間のちがいで、自分の位置を計算します。ここでは1機だけ描いています。'},
- himawari:{name:'気象衛星ひまわり',kind:'人工衛星 ・ 静止軌道',sat:{alt:35786,inc:0,per:1436.07,lon:140.7},facts:[['高さ','約35,800 km'],['地球ひとまわり','23時間56分'],['位置','東経140.7度の赤道上空']],
-  text:'地球の自転と同じ速さで回るので、地上からは空の同じ場所に止まって見えます。この高さの軌道を「静止軌道」といい、日本付近の雲をずっと見つづけています。'},
+ iss:{name:'国際宇宙ステーション(ISS)',kind:'宇宙ステーション ・ 低軌道',sat:{alt:408,inc:51.6,per:92.9,size:.02},facts:[['高さ','約400 km'],['ひとまわり','約93分(1日に約16周)'],['速さ','秒速 約7.7 km'],['大きさ','約109 × 73 m'],['重さ','約420トン'],['運用','米・露・日・欧・加']],
+  text:'1998年から宇宙で組み立てられ、2000年11月から宇宙飛行士がとぎれずにくらしています。長い骨組みの両はしに8枚の大きな太陽電池、まん中に人のくらす筒形の部屋がつながっています。日本の実験棟「きぼう」もその一つです。高さ約400kmの「低軌道」を回り、地上からは明るい星がすーっと動くように見えます。'},
+ tiangong:{name:'天宮',kind:'宇宙ステーション ・ 低軌道',sat:{alt:390,inc:41.5,per:92.2,size:.017},facts:[['高さ','約390 km'],['ひとまわり','約92分'],['軌道のかたむき','41.5度'],['運用','中国']],
+  text:'中国の宇宙ステーションです。2021年に中心の「天和」、2022年に実験室の「問天」と「夢天」が打ち上げられ、T字形につながりました。3人の飛行士が半年ごとに交代します。'},
+ hubble:{name:'ハッブル宇宙望遠鏡',kind:'宇宙望遠鏡 ・ 低軌道',sat:{alt:520,inc:28.5,per:95,size:.014},facts:[['高さ','約520 km'],['ひとまわり','約95分'],['主鏡の直径','2.4 m'],['長さ','約13 m'],['打ち上げ','1990年'],['運用','NASA・ESA']],
+  text:'大気のゆらぎや雲にじゃまされない宇宙から、遠い銀河や星雲を撮りつづけている望遠鏡です。スペースシャトルで運ばれ、宇宙飛行士が5回、修理や部品交換をしました。筒の先のふたは、太陽の光から鏡を守るとびらです。'},
+ starlink:{name:'スターリンク衛星',kind:'通信衛星 ・ 低軌道',sat:{alt:550,inc:53,per:95.6,size:.011},facts:[['高さ','約550 km'],['ひとまわり','約96分'],['運用数','数千機以上'],['運用','スペースX(民間)']],
+  text:'インターネットをつなぐための通信衛星です。低い軌道に数千機をならべ、地上のアンテナといちばん近い衛星がつぎつぎに交代して通信します。平たい本体に、太陽電池が1枚立っています。ここでは1機だけ描いています。'},
+ daichi2:{name:'だいち2号',kind:'地球観測衛星 ・ 極軌道',sat:{alt:628,inc:97.9,per:97.3,size:.013},facts:[['高さ','約628 km'],['ひとまわり','約97分'],['軌道のかたむき','97.9度'],['打ち上げ','2014年'],['運用','JAXA']],
+  text:'電波(レーダー)で地表を調べる日本の衛星です。電波は雲を通りぬけ、夜でも使えるので、地震や大雨のあとの地面の変化をすぐに調べられます。北極と南極の上を通る「極軌道」を回るため、地球が自転するうちに、ほぼ全体を観測できます。'},
+ gps:{name:'GPS衛星',kind:'測位衛星 ・ 中軌道',sat:{alt:20200,inc:55,per:718,size:.016},facts:[['高さ','約20,200 km'],['ひとまわり','約12時間'],['運用数','約30機'],['運用','アメリカ']],
+  text:'カーナビやスマートフォンで場所を知るための衛星です。衛星は正確な時計をのせていて、4機以上から届く電波の時間のちがいで、自分の位置を計算します。約30機が6つの軌道面に分かれて回り、地球のどこでも数機が見えるようになっています。ここでは1機だけ描いています。'},
+ michibiki:{name:'みちびき',kind:'測位衛星 ・ 準天頂軌道',sat:{alt:35786,inc:41,per:1436.07,lon:135,size:.016},facts:[['高さ','約32,000〜40,000 km'],['ひとまわり','23時間56分'],['軌道のかたむき','約41度'],['初号機','2010年'],['運用','日本(内閣府)']],
+  text:'日本版のGPSです。地球の自転と同じ周期で回りながら、かたむいた軌道を使うので、地上から見ると日本とオーストラリアの上空に「8の字」をえがきます。日本のほぼ真上に長くとどまるため、ビルや山にさえぎられにくいのが強みです。時間を進めて、地球といっしょに回るようすを見てみましょう。'},
+ himawari:{name:'気象衛星ひまわり',kind:'気象衛星 ・ 静止軌道',sat:{alt:35786,inc:0,per:1436.07,lon:140.7,size:.016},facts:[['高さ','約35,800 km'],['ひとまわり','23時間56分'],['位置','東経140.7度の赤道上空'],['運用','気象庁']],
+  text:'赤道の上空を、地球の自転と同じ速さで回っています。そのため地上からは、空の同じ場所に止まって見えます。これが「静止軌道」です。日本をふくむ東アジアと太平洋の雲を、ずっと同じ角度から見つづけています。太陽電池の板が片側だけについた形が特徴です。'},
+ jwst:{name:'ジェイムズ・ウェッブ宇宙望遠鏡',kind:'宇宙望遠鏡 ・ ラグランジュ点 L2',sat:{alt:1500000,l2:1,size:.03},facts:[['地球から','約150万 km'],['主鏡の直径','6.5 m(18枚)'],['打ち上げ','2021年12月'],['運用','NASA・ESA・CSA']],
+  text:'赤外線で宇宙のはじまりに近い銀河を調べる望遠鏡です。地球を回っているのではなく、太陽と反対側に約150万kmはなれた「L2」という場所にいて、地球といっしょに太陽を回っています。金色の六角形の鏡が18枚、その下にテニスコートほどの日よけがあり、太陽・地球・月の熱から鏡を守ります。ここでは実際より地球の近くに描いています。'},
 });
-B.earth.sats=['iss','tiangong','hubble','gps','himawari'];
+B.earth.sats=['iss','tiangong','hubble','starlink','daichi2','gps','michibiki','himawari','jwst'];
 B.saturn.ring=[1.284,2.353];
 
 /* ---------- surface painting (equirectangular canvases; fbm on the sphere so there is no seam) ---------- */
@@ -267,18 +279,50 @@ function kepler(id,dd){
   const x=r*(Math.cos(Om)*Math.cos(u)-Math.sin(Om)*Math.sin(u)*Math.cos(inc)), y=r*(Math.sin(Om)*Math.cos(u)+Math.cos(Om)*Math.sin(u)*Math.cos(inc)), z=r*Math.sin(u)*Math.sin(inc), k=orbitR(r)/r;
   return new T.Vector3(x*k,z*k,-y*k);      // scene: y is north of the ecliptic
 }
+let cellT=null;
+function cells(w,d,warm){ if(!cellT){const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'); x.fillStyle='#16254f'; x.fillRect(0,0,64,64); x.strokeStyle='rgba(170,190,235,.6)'; x.lineWidth=1.5; for(let i=0;i<=64;i+=16){x.beginPath();x.moveTo(i,0);x.lineTo(i,64);x.stroke();x.beginPath();x.moveTo(0,i);x.lineTo(64,i);x.stroke()} cellT=new T.CanvasTexture(c); cellT.wrapS=cellT.wrapT=T.RepeatWrapping}
+  const t=cellT.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,Math.round(w*7)),Math.max(1,Math.round(d*7))); return new T.MeshPhongMaterial({map:t,color:warm?0xffc98a:0xffffff,emissive:0x0a1230,shininess:60,side:T.DoubleSide}) }
 function buildSat(id){
-  const g=new T.Group(), M=(c,e)=>new T.MeshLambertMaterial({color:c,emissive:e||0x111111}), body=M(0xd9dadd,0x333333), gold=M(0xd8a640,0x3a2a08), pan=M(0x20356e,0x0a1230), box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x||0,y||0,z||0);g.add(o);return o}, cyl=(r,l,m,x,y,z,ax)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,l,14),m);o.position.set(x||0,y||0,z||0);if(ax==='z')o.rotation.x=Math.PI/2;if(ax==='x')o.rotation.z=Math.PI/2;g.add(o);return o};
-  if(id==='iss'){box(3.3,.07,.07,body); for(const x of [-1.5,-1.05,1.05,1.5]) for(const z of [-.72,.72]) box(.36,.015,1.15,gold,x,0,z); cyl(.11,1.7,body,0,0,0,'z'); cyl(.1,.6,body,.3,0,.5,'x'); cyl(.1,.6,body,-.3,0,.5,'x'); for(const x of [-.45,.45]) box(.3,.012,.55,M(0xf2f2f2,0x444444),x,-.12,-.3)}
-  else if(id==='tiangong'){cyl(.13,1.5,body,0,0,0,'z'); cyl(.13,1.3,body,.7,0,.7,'x'); cyl(.13,1.3,body,-.7,0,.7,'x'); for(const x of [-1.7,1.7]) box(.9,.015,.35,pan,x,0,.7); box(.35,.015,.9,pan,0,0,-1.2)}
-  else if(id==='hubble'){cyl(.24,1.3,body,0,0,0,'z'); cyl(.26,.3,M(0x8a8f98),0,0,-.5,'z'); box(.02,.36,.2,body,0,.3,.72); for(const x of [-.72,.72]) box(.95,.015,.38,pan,x)}
-  else if(id==='gps'){box(.34,.34,.44,gold); for(const x of [-.75,.75]) box(1.05,.015,.32,pan,x); cyl(.03,.3,body,0,-.3,0)}
-  else {box(.42,.42,.52,gold); box(1.35,.015,.46,pan,.92); const d=new T.Mesh(new T.SphereGeometry(.22,12,8,0,6.3,0,1.1),body); d.position.set(0,-.3,0); d.rotation.x=Math.PI; g.add(d)}
-  g.scale.setScalar(.03); return g;
+  const g=new T.Group(), HP=Math.PI/2, M=(c,e,sh)=>new T.MeshPhongMaterial({color:c,emissive:e===undefined?0x222222:e,shininess:sh||30}), white=M(0xeeeeea,0x3a3a3a), silver=M(0xc8ccd2,0x2c2e32,90), grey=M(0x8a8f98,0x24262a), gold=M(0xd9a640,0x3a2a08,70), dark=M(0x2a2c32,0x0c0c0e);
+  const add=o=>{g.add(o);return o}, box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x||0,y||0,z||0);return add(o)};
+  const cyl=(r,l,m,x,y,z,ax,r2)=>{const o=new T.Mesh(new T.CylinderGeometry(r2===undefined?r:r2,r,l,20),m);o.position.set(x||0,y||0,z||0);if(ax==='z')o.rotation.x=HP;if(ax==='x')o.rotation.z=HP;return add(o)};
+  const sph=(r,m,x,y,z)=>{const o=new T.Mesh(new T.SphereGeometry(r,16,12),m);o.position.set(x||0,y||0,z||0);return add(o)};
+  const pan=(w,d,x,y,z,warm)=>{const o=new T.Mesh(new T.BoxGeometry(w,.012,d),cells(w,d,warm));o.position.set(x||0,y||0,z||0);return add(o)};
+  const dish=(r,x,y,z,rx)=>{const o=new T.Mesh(new T.SphereGeometry(r,16,8,0,6.3,0,1.05),new T.MeshPhongMaterial({color:0xe6e6e2,emissive:0x333333,side:T.DoubleSide}));o.position.set(x,y,z);o.rotation.x=rx===undefined?Math.PI:rx;return add(o)};
+  if(id==='iss'){            // long truss, eight array wings, radiators, and the pressurised modules across its middle
+    box(3.6,.1,.1,grey); for(let i=-8;i<=8;i++) box(.02,.13,.13,dark,i*.21);
+    for(const x of [-1.72,-1.28,1.28,1.72]) for(const z of [-.82,.82]){pan(.17,1.25,x-.1,0,z,true); pan(.17,1.25,x+.1,0,z,true); cyl(.012,1.25,grey,x,0,z,'z')}
+    for(const x of [-.62,.62]) for(let i=0;i<3;i++) box(.1,.01,.62,white,x+(i-1)*.11,-.02,-.42).rotation.z=(i-1)*.5;
+    cyl(.075,.3,white,0,-.1,.02,'z'); cyl(.075,.3,silver,0,-.1,.34,'z'); cyl(.085,.26,white,0,-.1,.64,'z'); cyl(.07,.3,white,.24,-.1,.64,'x'); cyl(.075,.42,white,-.3,-.1,.64,'x'); box(.2,.03,.16,grey,-.6,-.1,.64); cyl(.05,.14,white,-.3,.03,.64);
+    cyl(.07,.44,silver,0,-.1,-.32,'z'); cyl(.075,.46,white,0,-.1,-.8,'z'); pan(.62,.13,.4,-.1,-.8); pan(.62,.13,-.4,-.1,-.8); pan(.5,.11,.33,-.1,-.3); pan(.5,.11,-.33,-.1,-.3);
+    cyl(.05,.16,white,0,-.26,-.6); sph(.055,white,0,-.36,-.6); cyl(.06,.2,white,0,-.1,.9,'z',.035); cyl(.06,.16,white,.02,-.27,.34); dish(.07,.12,.06,-.9);
+  } else if(id==='tiangong'){ // Tianhe core, Wentian and Mengtian making a T, large flexible arrays, visiting craft docked
+    cyl(.14,1.05,white,0,0,0,'z'); cyl(.11,.4,white,0,0,-.7,'z'); sph(.16,white,0,0,.62); cyl(.14,1,white,.68,0,.62,'x'); cyl(.14,1,white,-.68,0,.62,'x'); for(const x of [-1,1]){cyl(.1,.3,grey,x*1.3,0,.62,'x'); pan(.34,1.7,x*1.62,0,.62)}
+    pan(1.1,.26,.75,0,-.35); pan(1.1,.26,-.75,0,-.35); cyl(.1,.3,white,0,-.3,.62); sph(.09,white,0,-.5,.62); pan(.5,.1,.3,-.38,.62); pan(.5,.1,-.3,-.38,.62); cyl(.12,.5,white,0,0,-1.15,'z'); pan(.6,.12,.36,0,-1.15); pan(.6,.12,-.36,0,-1.15); dish(.08,.12,.2,.1);
+  } else if(id==='hubble'){   // stepped silver tube, open aperture door, two arrays on booms, two high-gain dishes
+    cyl(.17,1.05,silver,0,0,.2,'z'); cyl(.215,.5,silver,0,0,-.55,'z'); cyl(.2,.03,dark,0,0,-.81,'z'); cyl(.172,.06,dark,0,0,.74,'z'); const door=add(new T.Mesh(new T.CylinderGeometry(.17,.17,.015,24),silver)); door.position.set(0,.2,.83); door.rotation.x=.35;
+    for(const x of [-1,1]){cyl(.012,.3,grey,x*.3,0,.05,'x'); pan(.3,.86,x*.6,0,.05,true)} for(const y of [-1,1]){cyl(.008,.3,grey,0,y*.32,-.25); dish(.08,0,y*.48,-.25,y>0?Math.PI:0)} for(let i=0;i<4;i++) cyl(.004,.9,gold,Math.cos(i*HP+.6)*.175,Math.sin(i*HP+.6)*.175,.2,'z');
+  } else if(id==='starlink'){ // flat-panel bus with a single tall array
+    box(1,.06,.5,white); box(.9,.012,.42,dark,0,.036,0); pan(.5,1.9,0,0,0).rotation.x=HP; g.children[g.children.length-1].position.set(0,1,-.22); for(const x of [-.3,0,.3]) cyl(.07,.02,silver,x,-.04,.1);
+  } else if(id==='daichi2'){  // box bus, two array paddles, long radar antenna slung beneath
+    box(.36,.4,.72,gold); for(const x of [-1,1]){cyl(.012,.25,grey,x*.3,.05,0,'x'); pan(.9,.3,x*.86,.05,0)} box(.34,.03,1.5,white,0,-.32,0).rotation.z=.5; box(.3,.02,1.46,dark,.012,-.34,0).rotation.z=.5; dish(.09,0,.26,.3);
+  } else if(id==='gps'){      // box bus, two wings, a field of antenna elements on the Earth-facing side
+    box(.34,.34,.44,gold); for(const x of [-1,1]){cyl(.012,.24,grey,x*.29,0,0,'x'); pan(.95,.34,x*.88)} box(.4,.03,.5,white,0,-.19,0); for(let i=0;i<12;i++){const a=i*Math.PI/6; cyl(.014,.14,silver,Math.cos(a)*(i%2?.16:.09),-.27,Math.sin(a)*(i%2?.16:.09))} cyl(.02,.3,silver,0,-.34,0);
+  } else if(id==='michibiki'){ // box bus, two wings, a large L-band antenna and a ring of helices
+    box(.38,.5,.42,gold); for(const x of [-1,1]){cyl(.012,.26,grey,x*.32,0,0,'x'); pan(1.1,.36,x*1)} cyl(.26,.04,white,0,-.28,0); for(let i=0;i<8;i++){const a=i*Math.PI/4; cyl(.02,.2,silver,Math.cos(a)*.18,-.4,Math.sin(a)*.18)} dish(.11,.2,.32,.1); dish(.08,-.18,.32,-.1);
+  } else if(id==='himawari'){ // box bus with one array on one side, a trim boom on the other, imager and dishes facing Earth
+    box(.42,.52,.42,gold); cyl(.012,.3,grey,.36,0,0,'x'); pan(1.4,.46,1.2); cyl(.008,.9,grey,-.66,0,0,'x'); box(.14,.14,.02,silver,-1.1,0,0); box(.2,.24,.2,white,.05,-.36,.05); cyl(.07,.1,dark,.05,-.5,.05); dish(.1,-.12,-.3,-.14,0); dish(.07,.16,.3,-.14);
+  } else {                    // JWST: kite-shaped five-layer sunshield, 18 gold hexagons, secondary mirror on a tripod
+    const sh=new T.Shape(); sh.moveTo(-1.1,0); sh.lineTo(-.35,.55); sh.lineTo(.35,.55); sh.lineTo(1.1,0); sh.lineTo(.35,-.55); sh.lineTo(-.35,-.55); sh.lineTo(-1.1,0);
+    for(let i=0;i<5;i++){const o=add(new T.Mesh(new T.ShapeGeometry(sh),new T.MeshPhongMaterial({color:i?0xd9c7d2:0xc9c2d8,emissive:0x2a2630,shininess:100,side:T.DoubleSide}))); o.rotation.x=-HP; o.position.y=-i*.035; o.scale.setScalar(1-i*.035)}
+    const hm=new T.MeshPhongMaterial({color:0xf2c24a,emissive:0x4a3406,shininess:120}), s=.118, mir=new T.Group(); for(let q=-2;q<=2;q++) for(let r=-2;r<=2;r++){const t=-q-r; if(Math.max(Math.abs(q),Math.abs(r),Math.abs(t))>2||(q===0&&r===0)) continue; const h=new T.Mesh(new T.CylinderGeometry(s*.57,s*.57,.02,6),hm); h.rotation.x=HP; h.position.set(s*1.5*q*.58*1.15,s*(r+q/2),0); mir.add(h)}
+    mir.position.set(0,.42,-.05); mir.rotation.x=-.12; g.add(mir); box(.2,.2,.16,dark,0,.1,-.1); for(const p of [[-.24,.2],[.24,.2],[0,.72]]){const a=new T.Vector3(p[0],p[1],-.02), b=new T.Vector3(0,.45,.42), d=b.clone().sub(a), o=add(new T.Mesh(new T.CylinderGeometry(.006,.006,d.length(),5),dark)); o.position.copy(a).add(b).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())} cyl(.035,.01,hm,0,.45,.42,'z');
+  }
+  g.scale.setScalar(B[id].sat.size||.04); return g;
 }
 function makeBody(id,parent){
   const d=B[id], o={id,d,parent,moons:[],painted:false}; O[id]=o; const P=parent?O[parent]:null;
-  o.r=id==='sun'?3:d.sat?.03:parent?P.r*clamp(Math.pow(d.R/B[parent].R,.75),.035,.5):dispR(d.R);
+  o.r=id==='sun'?2.3:d.sat?d.sat.size*1.6:parent?P.r*clamp(Math.pow(d.R/B[parent].R,.75),.035,.5):dispR(d.R);
   o.pivot=new T.Group(); o.tilt=new T.Group(); o.tilt.rotation.z=(d.tilt||0)*D2R; o.pivot.add(o.tilt);
   if(d.sat){o.mesh=buildSat(id); o.tilt.add(o.mesh)}
   else {o.mesh=new T.Mesh(new T.SphereGeometry(o.r,96,64),new T.MeshLambertMaterial({color:0x888888})); if(d.shape) o.mesh.scale.set(d.shape[0],d.shape[1],d.shape[2]); o.tilt.add(o.mesh)}
@@ -287,9 +331,9 @@ function makeBody(id,parent){
   const line=(pts,col,op)=>new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:col,transparent:true,opacity:op}));
   if(parent){
     o.plane=new T.Group(); const inc=d.sat?d.sat.inc:id==='moon'?5.1:0; o.plane.rotation.x=inc*D2R; o.plane.rotation.y=hs(inc,d.sat?d.sat.alt:d.R,2)*6.283; (d.sat||id!=='moon'?P.tilt:P.pivot).add(o.plane);
-    if(d.sat) o.dist=P.r*(1+.62*Math.log(1+d.sat.alt/1500)); else {const idx=P.moons.length, n=B[parent].moons.length; o.dist=parent==='earth'?P.r*4.4:P.r*((B[parent].ring?B[parent].ring[1]*1.14:2.5)+idx*(n>5?.8:1.1))+(d.am>3000?P.r*1.4:0); P.moons.push(o)}
+    if(d.sat) o.dist=d.sat.l2?P.r*6.4:P.r*(1+.62*Math.log(1+d.sat.alt/1500)); else {const idx=P.moons.length, n=B[parent].moons.length; o.dist=parent==='earth'?P.r*4.4:P.r*((B[parent].ring?B[parent].ring[1]*1.14:2.5)+idx*(n>5?.8:1.1))+(d.am>3000?P.r*1.4:0); P.moons.push(o)}
     o.phase=hs(d.sat?d.sat.alt:d.R,d.sat?d.sat.per:d.am,1)*6.283; o.plane.add(o.pivot);
-    const pts=[]; for(let i=0;i<=128;i++){const a=i/128*6.283; pts.push(new T.Vector3(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist))} o.orbit=line(pts,d.sat?0xF5B94A:0x8fa4c8,d.sat?.35:.4); o.plane.add(o.orbit); o.orbit.visible=o.pivot.visible=false;
+    const pts=[]; for(let i=0;i<=128;i++){const a=i/128*6.283; pts.push(new T.Vector3(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist))} o.orbit=d.sat&&d.sat.l2?new T.Group():line(pts,d.sat?0xF5B94A:0x8fa4c8,d.sat?.35:.4); o.plane.add(o.orbit); o.orbit.visible=o.pivot.visible=false; if(d.sat&&d.sat.l2){o.plane.rotation.set(0,0,0); P.tilt.remove(o.plane); P.pivot.add(o.plane)}
   } else if(d.a){const pts=[]; for(let i=0;i<=360;i++) pts.push(kepler(id,d.P*i/360)); o.orbit=line(pts,0x6f7c98,.4); scene.add(o.orbit); scene.add(o.pivot)} else scene.add(o.pivot);
   for(const m of d.moons||[]) makeBody(m,id); for(const m of d.sats||[]) makeBody(m,id);
   return o;
@@ -326,7 +370,8 @@ function showRate(){$('rate').textContent=tk===0?'とまっている':(tk<0?'◀
 function setTk(k){tk=clamp(k,-RATES.length,RATES.length); if(tk!==0) tkLast=tk; showRate()}
 function place(){
   for(const id in O){const o=O[id], d=o.d;
-    if(o.parent){const P=O[o.parent], a=d.sat?(d.sat.lon!==undefined?d.sat.lon*D2R+P.mesh.rotation.y-o.plane.rotation.y:o.phase+2*Math.PI*days*1440/d.sat.per):o.phase+2*Math.PI*days/d.P; o.pivot.position.set(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist); o.mesh.rotation.y=a+Math.PI}
+    if(d.sat&&d.sat.l2){const P=O[o.parent], v=P.pivot.position.clone().normalize().multiplyScalar(o.dist); o.pivot.position.copy(v); o.mesh.rotation.y=Math.atan2(v.x,v.z)+Math.PI}
+    else if(o.parent){const P=O[o.parent], a=d.sat?(d.sat.lon!==undefined?d.sat.lon*D2R+P.mesh.rotation.y-o.plane.rotation.y:o.phase+2*Math.PI*days*1440/d.sat.per):o.phase+2*Math.PI*days/d.P; o.pivot.position.set(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist); o.mesh.rotation.y=a+Math.PI}
     else {if(d.a) o.pivot.position.copy(kepler(id,days)); o.mesh.rotation.y=2*Math.PI*((days*24/d.rot)%1); if(o.cloudU) o.cloudU.value=(days*.03)%1}}
 }
 const wp=new T.Vector3(), worldPos=o=>o.pivot.getWorldPosition(new T.Vector3());
@@ -344,18 +389,20 @@ const VIEWS={
   north:['北極の上',o=>lookFrom(northOf(o),sunDirOf(o))], south:['南極の上',o=>lookFrom(northOf(o).negate(),sunDirOf(o))],
 };
 function focusOn(id,quiet){
-  const o=O[id]; C.focus=id; dress(o); for(const m of o.moons) dress(m);
+  const o=O[id]; if(!quiet&&C.ready) C.fly={t:0,dur:1.6,from:C.t.clone(),d0:C.dist}; C.focus=id; dress(o); for(const m of o.moons) dress(m);
   const sys=o.parent?O[o.parent]:o; for(const k in O){const q=O[k]; if(q.parent){const on=q.parent===sys.id; q.pivot.visible=on; q.orbit.visible=on}}
   if(id==='sun'){C.want=95; C.lo=5; C.hi=320; if(!quiet) VIEWS.tilt[1]()}
-  else {const kids=o.moons, span=kids.length?kids[kids.length-1].dist*1.25:0, fit=1/Math.min(1,W/H*1.15); C.lo=o.r*(o.d.sat?5:1.25); C.hi=Math.max(o.r*16,span*2.4)*fit; C.want=o.r*(o.d.sat?9:o.d.ring?4.6:2.9)*fit;
+  else {const kids=o.moons, span=kids.length?kids[kids.length-1].dist*1.25:0, fit=1/Math.min(1,W/H*1.15); C.lo=o.r*(o.d.sat?1.5:1.25); C.hi=Math.max(o.r*(o.d.sat?60:16),span*2.4)*fit; C.want=o.r*(o.d.sat?4:o.d.ring?4.6:2.9)*fit;
     const lim=o.d.sat?2:o.parent?3:9; if(Math.abs(tk)>lim) setTk(Math.sign(tk)*lim);
     const sd=sunDirOf(o), n=northOf(o); lookFrom(sd.clone().add(new T.Vector3().crossVectors(n,sd).multiplyScalar(.6)).add(n.clone().multiplyScalar(.25)),n)}
   if(!quiet) sheet(id);
 }
 function camUpdate(dt){
-  if(C.qt){C.q.slerp(C.qt,Math.min(1,dt*5)); if(C.q.angleTo(C.qt)<.002) C.qt=null} else if(!P.size){turn(C.vx,C.vy); C.vx*=.94; C.vy*=.94}
-  C.want=clamp(C.want,C.lo,C.hi); C.dist+=(C.want-C.dist)*Math.min(1,dt*4.5);
-  const tp=worldPos(O[C.focus]); if(C.prev&&C.pf===C.focus) C.t.add(tp.clone().sub(C.prev)); C.prev=tp.clone(); C.pf=C.focus; C.t.lerp(tp,Math.min(1,dt*5));
+  if(C.qt){C.q.slerp(C.qt,Math.min(1,dt*3.2)); if(C.q.angleTo(C.qt)<.002) C.qt=null} else if(!P.size){turn(C.vx,C.vy); const k=Math.pow(.965,dt*60); C.vx*=k; C.vy*=k}
+  C.want=clamp(C.want,C.lo,C.hi); const tp=worldPos(O[C.focus]);
+  if(C.fly){C.fly.t+=dt; const u=Math.min(1,C.fly.t/C.fly.dur), k=u*u*u*(u*(u*6-15)+10), far=C.fly.from.distanceTo(tp); C.t.lerpVectors(C.fly.from,tp,k); C.dist=Math.exp(lp(Math.log(C.fly.d0),Math.log(C.want),k))+Math.sin(Math.PI*k)*Math.min(far*.3,45); if(u>=1) C.fly=null}
+  else {C.dist*=Math.exp((Math.log(C.want)-Math.log(C.dist))*Math.min(1,dt*7)); C.t.copy(tp)}
+  if(!zHold) zs.value=Math.round((1-Math.log(clamp(C.want,C.lo,C.hi)/C.lo)/Math.log(C.hi/C.lo))*1000);
   cam.position.copy(C.t).add(AX(0,0,C.dist)); cam.up.copy(AX(0,1,0)); cam.lookAt(C.t);
   const sh=$('sheet').getBoundingClientRect().height; cam.aspect=W/H; cam.near=Math.max(.002,C.dist*.02); cam.setViewOffset(W,H,0,Math.round(sh*.42),W,H); cam.updateProjectionMatrix();
 }
@@ -367,19 +414,19 @@ function overlay(){
   for(const id in O){const o=O[id]; if(o.parent&&o.parent!==sys.id) continue; const p=worldPos(o), dcam=p.distanceTo(cam.position), v=p.clone().project(cam); if(v.z>1||v.z<-1) continue;
     const x=(v.x+1)/2*W, y=(1-v.y)/2*H, pr=o.r/dcam/Math.tan(cam.fov*D2R/2)*H/2; marks.push({id,x,y,pr});
     let show=id===C.focus?pr<H*.3:o.parent?true:(C.focus==='sun'||id===sys.id||pr>3); if(show&&id!==C.focus&&C.focus!=='sun'){const fp=worldPos(f), dir=p.clone().sub(cam.position), L=dir.length(); dir.normalize(); const tc=fp.clone().sub(cam.position).dot(dir); if(tc>0&&tc<L&&fp.clone().sub(cam.position).addScaledVector(dir,-tc).length()<f.r*1.02) show=false} if(!show) continue;
-    g.font='700 12px "Zen Kaku Gothic New",sans-serif'; g.textAlign='center'; const ty=y-Math.max(pr,3)-8; g.lineWidth=3; g.strokeStyle='rgba(4,5,10,.8)'; g.strokeText(o.d.name,x,ty); g.fillStyle=id===C.focus?'#F5B94A':o.parent?'#B9C6E0':'#ECEAE2'; g.fillText(o.d.name,x,ty);
+    g.font=(o.d.sat?'700 10px':'700 12px')+' "Zen Kaku Gothic New",sans-serif'; g.textAlign='center'; const ty=y-Math.max(pr,3)-8; g.lineWidth=3; g.strokeStyle='rgba(4,5,10,.8)'; g.strokeText(o.d.name,x,ty); g.fillStyle=id===C.focus?'#F5B94A':o.parent?'#B9C6E0':'#ECEAE2'; g.fillText(o.d.name,x,ty);
     if(pr<3){g.strokeStyle=g.fillStyle; g.lineWidth=1; g.beginPath(); g.arc(x,y,5,0,6.3); g.stroke()} }
 }
 function pick(x,y){let best=null, bd=1e9; for(const m of marks){const d=Math.hypot(m.x-x,m.y-y)-Math.max(m.pr,0), lim=m.pr>24?0:26; if(d<lim&&d<bd){bd=d;best=m.id}} return best}
 
 /* ---------- touch: drag to turn, pinch or wheel to zoom, tap to travel ---------- */
-let moved=0, t0=0, pinch=0;
-ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===1){moved=0;t0=performance.now()} C.vx=C.vy=0; C.qt=null; if(P.size===2){const a=[...P.values()]; pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+let moved=0, t0=0, pinch=0, twist=0, lastTap=0;
+ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===1){moved=0;t0=performance.now()} C.vx=C.vy=0; C.qt=null; if(P.size===2){const a=[...P.values()]; pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); twist=Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0])}});
 ov.addEventListener('pointermove',e=>{const p=P.get(e.pointerId); if(!p) return; const dx=e.clientX-p[0], dy=e.clientY-p[1]; P.set(e.pointerId,[e.clientX,e.clientY]); moved+=Math.abs(dx)+Math.abs(dy);
-  if(P.size===1){const k=.0052*clamp(C.dist/(O[C.focus].r*3),.25,1); C.vx=-dx*k; C.vy=-dy*k; turn(C.vx,C.vy)} else if(P.size===2){const a=[...P.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(pinch>0) C.want=clamp(C.want*pinch/d,C.lo,C.hi); pinch=d}});
-const lift=e=>{const had=P.size; P.delete(e.pointerId); if(had===1&&moved<8&&performance.now()-t0<400){const r=ov.getBoundingClientRect(), id=pick(e.clientX-r.left,e.clientY-r.top); if(id&&id!==C.focus) focusOn(id)} if(P.size<2) pinch=0};
+  if(P.size===1){const k=.0052*clamp(C.dist/(O[C.focus].r*3),.25,1); C.vx=-dx*k; C.vy=-dy*k; turn(C.vx,C.vy)} else if(P.size===2){const a=[...P.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]), an=Math.atan2(a[1][1]-a[0][1],a[1][0]-a[0][0]); if(pinch>0){C.want=clamp(C.want*pinch/d,C.lo,C.hi); C.fly=null; let da=an-twist; if(da>Math.PI) da-=2*Math.PI; if(da<-Math.PI) da+=2*Math.PI; C.q.premultiply(new T.Quaternion().setFromAxisAngle(AX(0,0,1),da)).normalize()} pinch=d; twist=an}});
+const lift=e=>{const had=P.size; P.delete(e.pointerId); if(had===1&&moved<8&&performance.now()-t0<400){const r=ov.getBoundingClientRect(), id=pick(e.clientX-r.left,e.clientY-r.top), now=performance.now(); if(id&&id!==C.focus) focusOn(id); else if(now-lastTap<330){C.want=clamp(C.want*.55,C.lo,C.hi);C.fly=null} lastTap=now} if(P.size<2) pinch=0};
 ov.addEventListener('pointerup',lift); ov.addEventListener('pointercancel',e=>{P.delete(e.pointerId);pinch=0});
-ov.addEventListener('wheel',e=>{e.preventDefault(); C.want=clamp(C.want*Math.exp(e.deltaY*.0012),C.lo,C.hi)},{passive:false});
+ov.addEventListener('wheel',e=>{e.preventDefault(); C.want=clamp(C.want*Math.exp(e.deltaY*.0012),C.lo,C.hi); C.fly=null},{passive:false});
 ov.addEventListener('keydown',e=>{const k=e.key; if(k==='ArrowLeft') C.vx=-.03; else if(k==='ArrowRight') C.vx=.03; else if(k==='ArrowUp') C.vy=-.03; else if(k==='ArrowDown') C.vy=.03; else if(k==='+'||k==='=') C.want*=.85; else if(k==='-') C.want*=1.18; else return; e.preventDefault()});
 
 /* ---------- sheet ---------- */
@@ -388,12 +435,14 @@ function sheet(id){
   const d=B[id], o=O[id]; $('kind').textContent=d.kind; $('name').textContent=d.name; $('text').textContent=d.text;
   const f=$('facts'); f.innerHTML=''; for(const [k,v] of d.facts){const e=document.createElement('div'), s=document.createElement('span'), b=document.createElement('b'); s.textContent=k; b.textContent=v; e.appendChild(s); e.appendChild(b); f.appendChild(e)}
   const vw=$('views'); vw.innerHTML=''; for(const k of (id==='sun'?['tilt','top','side']:['day','night','edge','north','south'])){const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=VIEWS[k][0]; b.addEventListener('click',()=>VIEWS[k][1](o)); vw.appendChild(b)}
-  const l2=$('list2'); l2.innerHTML=''; $('list2Label').textContent=d.sats?'人工衛星':''; for(const k of d.sats||[]) l2.appendChild(chip(k));
+  const l2=$('list2'); l2.innerHTML=''; $('list2Label').textContent=d.sats?'人工衛星・宇宙望遠鏡':''; for(const k of d.sats||[]) l2.appendChild(chip(k));
   const list=$('list'); list.innerHTML=''; const kids=id==='sun'?PLANETS:(d.moons||[]); $('listLabel').textContent=id==='sun'?'惑星と準惑星':kids.length?'おもな衛星':''; for(const k of kids) list.appendChild(chip(k));
   const cr=$('crumbs'); cr.innerHTML=''; const path=[id]; let q=o; while(q.parent){path.unshift(q.parent); q=O[q.parent]} if(id!=='sun') path.unshift('sun'); path.forEach((k,i)=>{const c=chip(k,i===path.length-1); if(k==='sun') c.textContent='太陽系'; cr.appendChild(c)});
-  $('sheet').scrollTop=0; $('sheet').classList.remove('min');
+  $('sheet').scrollTop=0; $('sheet').classList.remove('min','big');
 }
-$('handle').addEventListener('click',()=>$('sheet').classList.toggle('min'));
+$('handle').addEventListener('click',()=>{const c=$('sheet').classList; if(c.contains('min')){c.remove('min')} else if(c.contains('big')){c.remove('big');c.add('min')} else c.add('big')});
+const zs=$('zs'); let zHold=false; zs.addEventListener('input',()=>{C.want=C.lo*Math.pow(C.hi/C.lo,1-zs.value/1000); C.fly=null}); zs.addEventListener('pointerdown',()=>zHold=true); addEventListener('pointerup',()=>zHold=false);
+$('zin').addEventListener('click',()=>{C.want=clamp(C.want*.6,C.lo,C.hi);C.fly=null}); $('zout').addEventListener('click',()=>{C.want=clamp(C.want*1.65,C.lo,C.hi);C.fly=null});
 $('ffw').addEventListener('click',()=>setTk(tk>0?tk+1:Math.abs(tk||tkLast)));
 $('rew').addEventListener('click',()=>setTk(tk<0?tk-1:-Math.abs(tk||tkLast)));
 $('rate').addEventListener('click',()=>{const m=Math.abs(tk||tkLast)%RATES.length+1; setTk((tk<0?-1:1)*m)});
@@ -412,7 +461,7 @@ function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; days+=dt*r
   if((dateT-=dt)<0){dateT=.2; const d=new Date((days+2451545-2440587.5)*864e5), z=n=>String(n).padStart(2,'0'); $('date').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'+(Math.abs(rate())<1?' '+z(d.getHours())+':'+z(d.getMinutes()):'')}
   requestAnimationFrame(frame)}
 resize(); addEventListener('resize',resize); if(window.ResizeObserver) new ResizeObserver(resize).observe(ov);
-requestAnimationFrame(()=>{ dress(O.sun); place(); scene.updateMatrixWorld(); C.t.copy(worldPos(O.sun)); showRate(); focusOn('sun'); lookFrom(new T.Vector3(.4,.55,1),null,true); requestAnimationFrame(frame);
+requestAnimationFrame(()=>{ dress(O.sun); place(); scene.updateMatrixWorld(); C.t.copy(worldPos(O.sun)); showRate(); focusOn('sun'); lookFrom(new T.Vector3(.4,.55,1),null,true); C.ready=true; requestAnimationFrame(frame);
   const todo=PLANETS.slice(), next=()=>{const id=todo.shift(); if(!id){$('load').hidden=true;return} dress(O[id]); setTimeout(next,30)}; setTimeout(next,60) });
 window.__hoshi={O,C,focusOn,B,VIEWS,setTk,get days(){return days}};
 })();
