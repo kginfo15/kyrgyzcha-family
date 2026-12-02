@@ -16,22 +16,44 @@
   --mono:"B612 Mono","SF Mono",Menlo,Consolas,monospace;
   color-scheme:dark;
 }
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--space);color:var(--ink);font-family:var(--body);font-weight:700;
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;touch-action:none;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-sizing:border-box}
 .app{height:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding-block:10px;box-sizing:border-box}
-.hud{width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.inst{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 8px 7px;min-width:0}
-.inst span{display:block;font-size:10px;color:var(--soft);letter-spacing:.08em;white-space:nowrap}
-.inst b{display:block;font-family:var(--mono);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25}
-.inst b small{font-size:10px;font-weight:400;color:var(--soft);margin-left:3px}
-.inst.ok b{color:var(--ok)} .inst.warn b{color:var(--warn)} .inst.bad b{color:var(--bad)}
-.fuel{height:6px;border-radius:3px;background:var(--panel-2);margin-top:8px;overflow:hidden}
+.hud{width:100%;max-width:480px;display:grid;grid-template-columns:auto 1fr auto;align-items:end;gap:12px}
+.alt span,.fuelbox span{display:block;font-size:10px;color:var(--soft);letter-spacing:.1em;white-space:nowrap}
+.alt b{font-family:var(--mono);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.alt small{font-size:12px;font-weight:400;color:var(--soft);margin-left:4px}
+.alt.warn b{color:var(--warn)}
+.mission{font-size:12px;color:var(--soft);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:4px;min-width:0}
+.fuelbox{width:112px}
+.fuelbox i{font-style:normal;font-family:var(--mono);color:var(--ink)}
+.fuel{height:8px;border-radius:4px;background:var(--panel-2);margin-top:6px;overflow:hidden}
 .fuel i{display:block;height:100%;width:100%;background:var(--foil);transform-origin:0 50%}
-.inst.bad .fuel i{background:var(--bad)}
+.fuelbox.bad .fuel i{background:var(--bad)} .fuelbox.bad i{color:var(--bad)}
 .stage{position:relative;flex:1 1 auto;width:100%;max-width:480px;min-height:0}
-canvas{display:block;width:100%;height:100%;border-radius:14px;touch-action:none}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:14px;touch-action:none}
+#gl{pointer-events:none}
+.prompt{position:absolute;left:12px;right:12px;top:12px;text-align:center;font-size:15px;line-height:1.5;padding:9px 12px;border-radius:10px;
+  background:rgba(18,20,27,.86);border:1px solid var(--foil);color:var(--ink);pointer-events:none}
+.panel{position:absolute;left:10px;right:10px;bottom:10px;display:grid;gap:7px;padding:10px 12px 11px;border-radius:14px;pointer-events:none;
+  background:linear-gradient(rgba(18,20,27,.5),rgba(18,20,27,.88));border:1px solid var(--edge)}
+.lamp{justify-self:center;font-size:15px;font-weight:900;letter-spacing:.08em;padding:4px 16px;border-radius:999px;border:1.5px solid currentColor;color:var(--warn)}
+.lamp.go{color:#06140B;background:var(--ok);border-color:var(--ok);box-shadow:0 0 18px rgba(111,208,140,.6)}
+.lamp.stop{color:var(--bad)} .lamp.far{opacity:.55}
+.gauge{display:grid;grid-template-columns:34px 1fr 62px;align-items:center;gap:8px;font-size:12px;color:var(--soft)}
+.gauge b{font-family:var(--mono);font-size:14px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gauge b small{font-size:10px;font-weight:400;color:var(--soft);margin-left:2px}
+.track{position:relative;height:10px;border-radius:5px;background:rgba(240,86,74,.28)}
+.track .safe{position:absolute;left:0;top:0;bottom:0;border-radius:5px 0 0 5px;background:rgba(111,208,140,.55)}
+.track .needle{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 6px rgba(0,0,0,.8)}
+.gauge.ok b{color:var(--ok)} .gauge.bad b{color:var(--bad)}
+.stick{position:absolute;width:150px;height:44px;margin:-22px 0 0 -75px;border-radius:22px;border:1.5px solid rgba(237,235,228,.35);pointer-events:none}
+.stick i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(227,178,74,.85)}
+.steps{margin:10px 0 12px;padding-left:1.4em;display:grid;gap:8px;font-size:14px;line-height:1.65;font-weight:500}
+.steps b{color:var(--foil)}
 canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible{outline:2px solid var(--foil);outline-offset:2px}
 .card{position:absolute;inset:10px;margin:auto;height:fit-content;max-height:calc(100% - 20px);width:min(calc(100% - 20px),380px);box-sizing:border-box;overflow:auto;touch-action:pan-y;
   background:rgba(18,20,27,.94);border:1px solid var(--edge);border-radius:18px;padding:20px 18px 18px}
@@ -68,14 +90,34 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
 </style>
 
 <div class="app">
-  <header class="hud" aria-live="off">
-    <div class="inst" id="iAlt"><span>高度</span><b><i id="vAlt" style="font-style:normal">0</i><small>m</small></b></div>
-    <div class="inst" id="iVs"><span>降下の速さ</span><b><i id="vVs" style="font-style:normal">0.0</i><small>m/s</small></b></div>
-    <div class="inst" id="iHs"><span>横の速さ</span><b><i id="vHs" style="font-style:normal">0.0</i><small>m/s</small></b></div>
-    <div class="inst" id="iFuel"><span>燃料</span><b><i id="vFuel" style="font-style:normal">100</i><small>%</small></b><div class="fuel"><i id="fuelBar"></i></div></div>
+  <header class="hud">
+    <div class="alt" id="iAlt"><span>高度</span><b><i id="vAlt" style="font-style:normal">0</i><small>m</small></b></div>
+    <div class="mission" id="mName"></div>
+    <div class="fuelbox" id="iFuel"><span>燃料 <i id="vFuel">100</i>%</span><div class="fuel"><i id="fuelBar"></i></div></div>
   </header>
   <div class="stage">
+    <canvas id="gl" aria-hidden="true"></canvas>
     <canvas id="cv" tabindex="0" aria-label="月面の画面。おしている間エンジンを噴射、左右にずらすと機体がかたむく。キーボードは上キーで噴射、左右キーでかたむき。"></canvas>
+
+    <div class="prompt" id="prompt" hidden></div>
+    <div class="stick" id="stick" hidden><i id="knob"></i></div>
+    <div class="panel" id="panel" hidden>
+      <div class="lamp" id="lamp">減速せよ</div>
+      <div class="gauge" id="gV"><span>降下</span><div class="track"><i class="safe" style="width:30%"></i><i class="needle" id="nV"></i></div><b><i id="vVs" style="font-style:normal">0.0</i><small>m/s</small></b></div>
+      <div class="gauge" id="gH"><span>横</span><div class="track"><i class="safe" style="width:25%"></i><i class="needle" id="nH"></i></div><b><i id="vHs" style="font-style:normal">0.0</i><small>m/s</small></b></div>
+    </div>
+
+    <section class="card" id="how" hidden>
+      <p class="eyebrow">HOW TO FLY</p>
+      <h1>あそびかた</h1>
+      <ol class="steps">
+        <li>画面を<b>おしている間</b>、エンジンが噴射して、落ちる速さがゆるみます。はなすと、また落ちはじめます。</li>
+        <li>おしたまま指を<b>左右にずらす</b>と機体がかたむき、その向きへ進みます。指をもどすと、まっすぐにもどります。</li>
+        <li>下のランプが<b>「着陸 OK」</b>のまま、<b>金色の光の柱</b>の中に降りれば成功です。</li>
+      </ol>
+      <p class="note">ランプは、今なにを直せばよいかを教えてくれます(減速せよ・横を止めろ・機体を立てろ)。</p>
+      <button class="btn" id="howOk" type="button">わかった</button>
+    </section>
 
     <section class="card" id="home" hidden>
       <p class="eyebrow">LUNAR LANDING TIMELINE</p>
@@ -83,6 +125,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p class="lede">1966年から未来まで、実際にあった月面着陸を年表順に追体験します。</p>
       <ul class="list" id="missions"></ul>
       <p class="note" id="progress"></p>
+      <button class="btn ghost" id="howBtn" type="button">あそびかた</button>
     </section>
 
     <section class="card" id="brief" hidden>
@@ -91,7 +134,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p id="bText"></p>
       <h2>この任務で学ぶこと</h2>
       <p class="learn" id="bLearn"></p>
-      <p class="note" id="bHow">着陸の条件: 降下 3.0 m/s 以下、横 1.5 m/s 以下、まっすぐ立てて、金色の着陸地点へ。</p>
+      <p class="note" id="bHow">下のランプが「着陸 OK」のまま、金色の光の柱の中に降りれば成功です。</p>
       <button class="btn" id="go" type="button">降下開始</button>
       <button class="btn ghost" id="backHome" type="button">年表にもどる</button>
     </section>
@@ -118,6 +161,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -135,7 +179,7 @@ const M=[
   learn:'月には空気がない。パラシュートは使えず、エンジンの噴射だけで減速する。',
   fact:'ルナ9号より前は「月面は深いちりにおおわれ、探査機は沈んでしまう」という説もありました。着陸の成功で、月面は機体を支えられる固さだと分かりました。',
   q:'月でパラシュートが使えないのはなぜ?',a:['空気がないから','重力が強すぎるから','寒すぎるから'],
-  start:{x:80,alt:110,vx:0,vy:-6},fuel:16,pad:[80,34],rough:1.2,seed:11,craters:[[25,12,5],[140,10,4]],sun:1.1},
+  start:{x:80,alt:95,vx:0,vy:-2},fuel:16,pad:[80,34],rough:1.2,seed:11,craters:[[25,12,5],[140,10,4]],sun:1.1},
  {id:'surveyor1',year:'1966',name:'サーベイヤー1号',who:'アメリカ',
   text:'1966年6月2日、アメリカ初の月面軟着陸。アポロ計画で人が降りる前の下調べでした。',
   learn:'月の重力は地球の約6分の1(1.62 m/s²)。ゆっくり落ちるが、止めなければ加速しつづける。',
@@ -196,9 +240,11 @@ const unlocked=i=>i===0||(save.stars[M[i-1].id]||0)>0;
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function build(m){
   const r=rng(m.seed), N=WW/2+1, h=new Float32Array(N), knots=[]; for(let i=0;i<14;i++) knots.push(r());
-  for(let i=0;i<N;i++){const x=i*2, u=x/WW*12, k=Math.floor(u), f=u-k, s=f*f*(3-2*f);
-    h[i]=16+m.rough*((knots[k]*(1-s)+knots[k+1]*s)*4-2)+(r()-.5)*m.rough*.5;
-    for(const [cx,cr,cd] of m.craters||[]){const d=(x-cx)/cr; if(Math.abs(d)<1) h[i]-=cd*(1-d*d); else if(Math.abs(d)<1.35) h[i]+=cd*.22*(1-(Math.abs(d)-1)/.35)}
+  // smooth(x,z): the landscape without jitter; at z=0 it is the flight profile, away from it craters stay round
+  const smooth=(x,z)=>{const u=Math.max(0,Math.min(11.999,x/WW*12)), k=Math.floor(u), f=u-k, s=f*f*(3-2*f); let v=16+m.rough*((knots[k]*(1-s)+knots[k+1]*s)*4-2);
+    for(const [cx,cr,cd] of m.craters||[]){const d=Math.hypot(x-cx,z)/cr; if(d<1) v-=cd*(1-d*d); else if(d<1.35) v+=cd*.22*(1-(d-1)/.35)} return v};
+  for(let i=0;i<N;i++){const x=i*2;
+    h[i]=smooth(x,0)+(r()-.5)*m.rough*.5;
     if(m.boulders&&x>=m.boulders[0]&&x<=m.boulders[1]) h[i]+=r()*3.2;
   }
   const [pc,pw]=m.pad, x0=pc-pw/2, x1=pc+pw/2; let sum=0,n=0;
@@ -210,7 +256,7 @@ function build(m){
   for(let i=0;i<N;i++){line-=m.sun*2; if(h[i]<line-.15) shade[i]=1; else line=h[i]}
   const rocks=[]; if(m.boulders) for(let x=m.boulders[0];x<=m.boulders[1];x+=3+r()*4) rocks.push([x,1.2+r()*2.2,r()]);
   const stars=[]; for(let i=0;i<150;i++) stars.push([r(),r(),.4+r()*1.2,r()]);
-  return {h,shade,rocks,stars,x0,x1,ph,pc,pw};
+  return {h,shade,rocks,stars,x0,x1,ph,pc,pw,smooth};
 }
 function ground(x){const t=S.t.h, u=Math.max(0,Math.min(WW,x))/2, i=Math.min(t.length-2,Math.floor(u)), f=u-i; return t[i]*(1-f)+t[i+1]*f}
 
@@ -222,7 +268,8 @@ function newFlight(i){
   level=i; const m=M[i], t=build(m);
   S={m,t,x:m.start.x,y:0,vx:m.start.vx,vy:m.start.vy,a:0,fuel:m.fuel,thr:m.thrust||1,side:0,state:'fly',time:0,endT:0,msg:null,msgT:0,
      parts:[],flame:0,noAlt:false,flags:{},cam:{w:WW,x:WW/2,b:-4},res:null,tip:0,shake:0};
-  S.y=ground(m.start.x)+m.start.alt;
+  S.y=ground(m.start.x)+m.start.alt; S.tut=0; S.tutT=0;
+  $('mName').textContent=m.year+'  '+m.name; world3d();
   input.thrust=false; input.tilt=0;
 }
 const say=(text,color)=>{S.msg={text,color:color||C.ink};S.msgT=3.2};
@@ -230,7 +277,7 @@ const foot=(sx)=>{const lx=sx*3.2, ly=-2.2, c=Math.cos(S.a), s=Math.sin(S.a); re
 
 function step(dt){
   S.time+=dt; S.msgT-=dt; S.shake=Math.max(0,S.shake-dt);
-  for(const p of S.parts){p.t+=dt;p.vy-=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  for(const p of S.parts){ if(p.z===undefined){p.z=(Math.random()-.5)*2;p.vz=(Math.random()-.5)*Math.abs(p.vx)*1.3} p.t+=dt;p.vy-=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt}
   S.parts=S.parts.filter(p=>p.t<p.life&&p.y>ground(p.x)-1);
   if(S.state==='fly'){
     const agl=S.y-2.2-ground(S.x), m=S.m, burning=input.thrust&&S.fuel>0;
@@ -239,6 +286,13 @@ function step(dt){
     if(m.event==='slim'&&!S.flags.a&&agl<50){S.flags.a=1;S.thr=.62;S.side=.45;say('主エンジン1基を失った! 推力が落ちる',C.bad);sfx.alarm();S.shake=.4;
       for(let i=0;i<14;i++) S.parts.push({x:S.x,y:S.y-2,vx:(Math.random()-.5)*8,vy:-2-Math.random()*5,t:0,life:2,c:'#9A9A96',s:.35})}
     if(m.event==='im1'&&!S.flags.a&&agl<62){S.flags.a=1;S.noAlt=true;say('高度計が故障。目で高さを読め',C.warn);sfx.alarm()}
+    if(!save.stars[m.id]&&level<2){
+      if(level===0){ if(S.tut===0){prompt('画面をおしつづけると エンジン噴射。おしてみよう'); if(burning) S.tutT+=dt; if(S.tutT>.7){S.tut=1;S.tutT=0}}
+        else if(S.tut===1){prompt('はなすと落ちる。おす・はなすで「降下」の針を緑へ'); S.tutT=-S.vy<=LIM_V?S.tutT+dt:0; if(S.tutT>1){S.tut=2}}
+        else prompt('そのまま「着陸 OK」を保って、金色の光の柱の中へ') }
+      else { if(S.tut===0){prompt('おしたまま指を右へずらすと 右へ進む。光の柱へ向かおう'); if(Math.abs(S.x-S.t.pc)<S.t.pw/2) S.tut=1}
+        else prompt(Math.abs(S.vx)>LIM_H?'横を止めるには 進む向きと反対へかたむける':'柱の中で「着陸 OK」を保って降りる') }
+    } else prompt('');
     const want=input.tilt*.7; S.a+=Math.max(-2.4*dt,Math.min(2.4*dt,want-S.a));
     if(burning){S.fuel=Math.max(0,S.fuel-dt); const acc=3.7*S.thr/(.55+.45*S.fuel/m.fuel);
       S.vx+=(Math.sin(S.a)*acc+S.side)*dt; S.vy+=Math.cos(S.a)*acc*dt;
@@ -251,7 +305,7 @@ function step(dt){
     const L=foot(-1), R=foot(1), hitL=L[1]<=ground(L[0]), hitR=R[1]<=ground(R[0]), belly=S.y-1.4<=ground(S.x);
     if(hitL||hitR||belly) touchdown(L,R,belly);
   } else {
-    S.endT+=dt; sfx.engine(false); S.flame*=.8;
+    prompt(''); S.endT+=dt; sfx.engine(false); S.flame*=.8;
     if(S.state==='tipped') S.tip=Math.min(1,S.tip+dt*1.6);
     if(S.endT>1.25&&screen==='fly') showResult();
   }
@@ -299,7 +353,7 @@ function drawLander(){
   g.strokeStyle='#C9C9C4'; g.lineWidth=.1; g.beginPath(); g.moveTo(.8,-2.6);g.lineTo(1.1,-3.5);g.stroke(); g.beginPath(); g.arc(1.1,-3.7,.38,.2,Math.PI-.2,true); g.stroke();
   g.restore();
 }
-function draw(){
+function draw2d(){
   g.setTransform(dpr,0,0,dpr,0,0);
   const t=S.t, m=S.m, k=W/S.cam.w;
   g.fillStyle='#030407'; g.fillRect(0,0,W,H);
@@ -346,15 +400,118 @@ function draw(){
 function label(text,x,y,size,color){g.font=`700 ${size}px ${BODY}`;g.textAlign='center';g.fillStyle=color;g.fillText(text,x,y)}
 
 /* ---------- instruments ---------- */
+let promptText='';
+function prompt(t){ if(t===promptText) return; promptText=t; const e=$('prompt'); e.textContent=t; e.hidden=!t||screen!=='fly' }
 function hud(){
-  const agl=Math.max(0,S.y-2.2-ground(S.x)), vs=-S.vy, hs=Math.abs(S.vx), f=S.fuel/S.m.fuel, near=agl<40;
+  const agl=Math.max(0,S.y-2.2-ground(S.x)), vs=-S.vy, hs=Math.abs(S.vx), f=S.fuel/S.m.fuel, tilt=Math.abs(S.a);
   $('vAlt').textContent=S.noAlt?'---':agl.toFixed(0); $('vVs').textContent=vs.toFixed(1); $('vHs').textContent=hs.toFixed(1); $('vFuel').textContent=Math.round(f*100);
-  $('fuelBar').style.transform='scaleX('+f+')';
-  $('iAlt').className='inst'+(S.noAlt?' warn':'');
-  $('iVs').className='inst '+(vs<=LIM_V?'ok':near?'bad':vs<=8?'warn':'bad');
-  $('iHs').className='inst '+(hs<=LIM_H?'ok':near?'bad':'warn');
-  $('iFuel').className='inst '+(f>.25?'':'bad');
+  $('fuelBar').style.transform='scaleX('+f+')'; $('iAlt').className='alt'+(S.noAlt?' warn':''); $('iFuel').className='fuelbox'+(f>.25?'':' bad');
+  $('nV').style.left=Math.max(0,Math.min(100,vs*10))+'%'; $('nH').style.left=Math.max(0,Math.min(100,hs/6*100))+'%';
+  $('gV').className='gauge '+(vs<=LIM_V?'ok':'bad'); $('gH').className='gauge '+(hs<=LIM_H?'ok':'bad');
+  const lamp=$('lamp'), far=agl>70?' far':'';
+  if(S.state==='landed'){lamp.textContent='着陸成功';lamp.className='lamp go'}
+  else if(vs>LIM_V){lamp.textContent='減速せよ';lamp.className='lamp stop'+far}
+  else if(hs>LIM_H){lamp.textContent='横を止めろ';lamp.className='lamp stop'+far}
+  else if(tilt>LIM_T){lamp.textContent='機体を立てろ';lamp.className='lamp'+far}
+  else{lamp.textContent='着陸 OK';lamp.className='lamp go'}
 }
+
+/* ---------- 3D scene (three.js); the 2D drawing above stays as the fallback ---------- */
+let G3=null;
+function init3d(){
+  const T=window.THREE; if(!T) return;
+  try{
+    const r=new T.WebGLRenderer({canvas:$('gl'),antialias:true}); r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap; r.outputEncoding=T.sRGBEncoding; r.toneMapping=T.ACESFilmicToneMapping; r.toneMappingExposure=.95;
+    const scene=new T.Scene(); scene.background=new T.Color(0x020306);
+    const cam=new T.PerspectiveCamera(48,1,1,4000);
+    scene.add(new T.AmbientLight(0x8090b0,.2));
+    const sun=new T.DirectionalLight(0xfff4e0,1.05); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.bias=-.0006; sun.shadow.normalBias=.6;
+    Object.assign(sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:1,far:900}); scene.add(sun); scene.add(sun.target);
+    // stars
+    const sp=new Float32Array(1200*3), rr=rng(7); for(let i=0;i<1200;i++){const a=rr()*6.283, b=Math.acos(rr()*1.6-.6); sp.set([Math.sin(b)*Math.cos(a)*2500,Math.cos(b)*2500,Math.sin(b)*Math.sin(a)*2500],i*3)}
+    const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.BufferAttribute(sp,3)); scene.add(new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false})));
+    // earth
+    const ec=document.createElement('canvas'); ec.width=256; ec.height=128; const e2=ec.getContext('2d'); e2.fillStyle='#1E5FC4'; e2.fillRect(0,0,256,128);
+    for(let i=0;i<26;i++){e2.fillStyle=i%3?'rgba(255,255,255,.75)':'rgba(46,140,90,.9)';e2.beginPath();e2.ellipse(rr()*256,rr()*128,8+rr()*26,3+rr()*8,rr()*3,0,6.3);e2.fill()}
+    const earth=new T.Mesh(new T.SphereGeometry(70,32,24),new T.MeshStandardMaterial({map:new T.CanvasTexture(ec),roughness:.9})); scene.add(earth);
+    // lander
+    const L=new T.Group(), gold=new T.MeshStandardMaterial({color:0xD9A53C,metalness:.8,roughness:.4,flatShading:true}), silver=new T.MeshStandardMaterial({color:0xD0D1D4,metalness:.55,roughness:.45,flatShading:true}), dark=new T.MeshStandardMaterial({color:0x26282E,metalness:.4,roughness:.6,side:T.DoubleSide});
+    const add=(geo,mat,x,y,z)=>{const mm=new T.Mesh(geo,mat);mm.position.set(x||0,y||0,z||0);mm.castShadow=true;L.add(mm);return mm};
+    add(new T.CylinderGeometry(2.3,2.55,1.7,8),gold,0,.1); add(new T.CylinderGeometry(1,1.45,1.8,6),silver,0,1.85); add(new T.BoxGeometry(.9,.6,.2),dark,0,2,1.2);
+    add(new T.CylinderGeometry(.45,.9,.85,14,1,true),dark,0,-1.15); add(new T.CylinderGeometry(.05,.05,1.3,6),silver,.7,3.3); add(new T.SphereGeometry(.42,10,6,0,6.3,0,1.2),silver,.7,4).rotation.x=Math.PI;
+    for(let i=0;i<4;i++){const a=i*Math.PI/2, cx=Math.cos(a), cz=Math.sin(a), A=new T.Vector3(cx*1.9,-.5,cz*1.9), B=new T.Vector3(cx*3.2,-2.1,cz*3.2), d=B.clone().sub(A);
+      const st=add(new T.CylinderGeometry(.11,.11,d.length(),6),silver,(A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2); st.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+      add(new T.CylinderGeometry(.78,.78,.14,14),silver,B.x,-2.13,B.z)}
+    const fm=new T.MeshBasicMaterial({color:0xFFB050,transparent:true,opacity:.8,blending:T.AdditiveBlending,depthWrite:false});
+    const flame=new T.Mesh(new T.ConeGeometry(.85,1,16,1,true),fm); flame.rotation.x=Math.PI; L.add(flame);
+    const core=new T.Mesh(new T.ConeGeometry(.4,1,12,1,true),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false})); core.rotation.x=Math.PI; L.add(core);
+    const glow=new T.PointLight(0xffb060,0,70,2); glow.position.y=-3.5; L.add(glow); scene.add(L);
+    // dust and debris
+    const pg=new T.BufferGeometry(); pg.setAttribute('position',new T.BufferAttribute(new Float32Array(400*3),3)); const dust=new T.Points(pg,new T.PointsMaterial({color:0xcfccc4,size:.9,transparent:true,opacity:.85})); dust.frustumCulled=false; scene.add(dust);
+    const reticle=new T.Mesh(new T.RingGeometry(1.6,2.1,32),new T.MeshBasicMaterial({color:0x6FD08C,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false})); reticle.rotation.x=-Math.PI/2; scene.add(reticle);
+    G3={T,r,scene,cam,sun,earth,L,flame,core,glow,dust,reticle,world:null,c:{x:80,y:60,d:170}};
+  }catch(e){G3=null}
+}
+function world3d(){
+  if(!G3) return; const {T,scene}=G3, m=S.m, t=S.t;
+  if(G3.world){scene.remove(G3.world);G3.world.traverse(o=>{o.geometry&&o.geometry.dispose()})}
+  const world=new T.Group(), rr=rng(m.seed+5), hash=(a,b)=>{let v=Math.sin(a*127.1+b*311.7+m.seed)*43758.5453;return v-Math.floor(v)};
+  const noise=(x,z)=>{const xi=Math.floor(x), zi=Math.floor(z), fx=x-xi, fz=z-zi, sx=fx*fx*(3-2*fx), sz=fz*fz*(3-2*fz);
+    return (hash(xi,zi)*(1-sx)+hash(xi+1,zi)*sx)*(1-sz)+(hash(xi,zi+1)*(1-sx)+hash(xi+1,zi+1)*sx)*sz};
+  const zs=[]; for(let z=66;z>-70;z-=3) zs.push(z); for(let z=-70;z>=-420;z-=10) zs.push(z);
+  const i0=-50,i1=130, nx=i1-i0+1, pos=new Float32Array(nx*zs.length*3), idx=[];
+  const hw=t.pw/2+1.5;
+  zs.forEach((z,zi)=>{for(let i=i0;i<=i1;i++){const x=i*2, ci=Math.max(0,Math.min(t.h.length-1,i));
+      let fade=Math.min(1,Math.abs(z)/16); fade=fade*fade*(3-2*fade); if(x<0||x>WW) fade=Math.max(fade,Math.min(1,Math.min(Math.abs(x),Math.abs(x-WW))/14));
+      let h=t.smooth(x,z)+(t.h[ci]-t.smooth(ci*2,0))*(1-fade)+fade*m.rough*((noise(x*.05,z*.05)-.5)*5+(noise(x*.16,z*.16)-.5)*1.6);
+      if(z>8){const q=Math.min(1,(z-8)/30); h=h*(1-q*.45)-(z-8)*.22}
+      if(z<-70) h+=(-z-70)*.11*(.35+noise(x*.012+9,z*.012))+(noise(x*.03,z*.03)-.5)*10;
+      const dx=x<t.x0?t.x0-x:x>t.x1?x-t.x1:0, dz=Math.max(0,Math.abs(z)-hw), d=Math.hypot(dx,dz); if(d===0) h=t.ph; else if(d<6){const q=d/6;h=t.ph*(1-q)+h*q}
+      pos.set([x,h,z],(zi*nx+(i-i0))*3)}});
+  for(let zi=0;zi<zs.length-1;zi++) for(let k=0;k<nx-1;k++){const a=zi*nx+k,b=a+1,c=a+nx,d=c+1; idx.push(a,b,c,b,d,c)}
+  const geo=new T.BufferGeometry(); geo.setAttribute('position',new T.BufferAttribute(pos,3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const land=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x7f7e7a,roughness:1,metalness:0,flatShading:true})); land.receiveShadow=true; land.castShadow=true; world.add(land);
+  const rockMat=new T.MeshStandardMaterial({color:0x77787c,roughness:1,flatShading:true});
+  if(m.boulders) for(let i=0;i<46;i++){const x=m.boulders[0]+rr()*(m.boulders[1]-m.boulders[0]), z=(rr()-.5)*34, sz=.8+rr()*2.4, rock=new T.Mesh(new T.IcosahedronGeometry(sz,0),rockMat);
+      rock.position.set(x,t.smooth(x,z)+sz*.3+(Math.abs(z)<3?1.5:0),z); rock.rotation.set(rr()*3,rr()*3,rr()*3); rock.scale.y=.7; rock.castShadow=true; world.add(rock)}
+  const goldM=new T.MeshBasicMaterial({color:0xE3B24A,side:T.DoubleSide}), R=t.pw/2;
+  const ring=new T.Mesh(new T.RingGeometry(R-.45,R,48),goldM); ring.rotation.x=-Math.PI/2; ring.position.set(t.pc,t.ph+.08,0); world.add(ring);
+  const dotM=new T.Mesh(new T.RingGeometry(.25,.6,20),goldM); dotM.rotation.x=-Math.PI/2; dotM.position.set(t.pc,t.ph+.08,0); world.add(dotM);
+  const beam=new T.Mesh(new T.CylinderGeometry(R,R,150,40,1,true),new T.MeshBasicMaterial({color:0xE3B24A,transparent:true,opacity:.07,blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false})); beam.position.set(t.pc,t.ph+75,0); world.add(beam);
+  G3.beacons=[]; for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4, bm=new T.Mesh(new T.SphereGeometry(.38,10,8),new T.MeshBasicMaterial({color:0xFFD98A})); bm.position.set(t.pc+Math.cos(a)*R,t.ph+.5,Math.sin(a)*R); world.add(bm); G3.beacons.push(bm)}
+  G3.auto=null; if(m.auto){const am=new T.Mesh(new T.RingGeometry(4.2,4.8,40),new T.MeshBasicMaterial({color:0x8E929C,side:T.DoubleSide,transparent:true,opacity:.9})); am.rotation.x=-Math.PI/2; am.position.set(m.auto,ground(m.auto)+3.6,0); world.add(am); G3.auto=am}
+  const el=Math.atan(m.sun), tx=WW/2; G3.sun.target.position.set(tx,14,-30); G3.sun.position.set(tx-Math.cos(el)*380,14+Math.sin(el)*380+6,110);
+  G3.earth.visible=m.earth!==false; G3.earth.position.set(S.x+ (m.start.vx>=0?420:-420),m.sun<.3?150:560,-1900);
+  scene.add(world); G3.world=world; G3.c={x:S.x,y:S.y-40,d:190};
+}
+function render3d(dt){
+  const {T,cam,L,c}=G3, gnd=ground(S.x), agl=Math.max(0,S.y-2.2-gnd), k=Math.min(1,dt*3.2);
+  const d=Math.max(44,Math.min(205,agl*1.2+44)), ly=gnd+agl*.5+2;
+  c.x+=(S.x-c.x)*k; c.y+=(ly-c.y)*k; c.d+=(d-c.d)*k;
+  cam.aspect=W/H; cam.updateProjectionMatrix(); cam.position.set(c.x,c.y+c.d*.16+5,c.d); cam.lookAt(c.x,c.y-Math.min(c.d*.17,11),0);
+  if(S.shake>0&&!reduced){cam.position.x+=(Math.random()-.5)*S.shake*2;cam.position.y+=(Math.random()-.5)*S.shake*2}
+  L.visible=S.state!=='crashed'; const tip=S.state==='tipped'?S.dir*S.tip:0;
+  L.position.set(S.x+tip*1.8,S.y-Math.abs(tip)*1.1,0); L.rotation.z=-(S.a+tip*1.4);
+  const len=S.flame*(3.6+Math.random()*1.6); G3.flame.visible=G3.core.visible=S.flame>.03;
+  G3.flame.scale.y=len; G3.flame.position.y=-1.55-len/2; G3.core.scale.y=len*.6; G3.core.position.y=-1.55-len*.3; G3.glow.intensity=S.flame*3.2;
+  const pa=G3.dust.geometry.attributes.position; for(let i=0;i<400;i++){const p=S.parts[i]; if(p) pa.setXYZ(i,p.x,p.y,p.z||0); else pa.setXYZ(i,0,-999,0)} pa.needsUpdate=true;
+  const onPad=S.x-3.2>=S.t.x0-.6&&S.x+3.2<=S.t.x1+.6; G3.reticle.visible=S.state==='fly'; G3.reticle.position.set(S.x,gnd+.15,0); G3.reticle.material.color.setHex(onPad?0x6FD08C:0xF0564A);
+  const bl=.5+.5*Math.sin(S.time*5); for(const b of G3.beacons||[]) b.scale.setScalar(.7+bl*.7);
+  if(G3.auto) G3.auto.material.color.setHex(S.flags.a?0xF0564A:0x8E929C);
+  G3.r.render(G3.scene,cam);
+  // labels drawn on the 2D layer, placed by projecting world points
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const P=(x,y)=>{const v=new T.Vector3(x,y,0).project(cam); return [(v.x+1)/2*W,(1-v.y)/2*H]};
+  if(S.state==='fly'){
+    const [px]=P(S.t.pc,S.t.ph); if(px<10||px>W-10){const right=px>W/2; label(right?'着陸地点 ▶':'◀ 着陸地点',right?W-56:56,H*.4,13,C.foil)}
+    if(S.m.auto){const [ax,ay]=P(S.m.auto,ground(S.m.auto)+8); label(S.flags.a?'自動目標 ✕':'自動目標',ax,ay,12,S.flags.a?C.bad:C.soft)}
+    if(S.m.id==='slim'){const [sx,sy]=P(S.t.pc,S.t.ph-3); label('目標',sx,sy+14,12,C.foil)}
+  }
+  if(S.msg&&S.msgT>0){const top=promptText?64:14; g.globalAlpha=Math.min(1,S.msgT*2);const w=Math.min(W-24,S.msg.text.length*15+28);g.fillStyle='rgba(18,20,27,.9)';g.beginPath();g.roundRect(W/2-w/2,top,w,34,8);g.fill();
+    g.strokeStyle=S.msg.color;g.lineWidth=1;g.stroke();label(S.msg.text,W/2,top+22,14,S.msg.color);g.globalAlpha=1}
+  if(screen!=='fly'){g.fillStyle='rgba(3,4,7,.5)';g.fillRect(0,0,W,H)}
+}
+const draw=dt=>G3?render3d(dt):draw2d();
 
 /* ---------- sound (synthesised) ---------- */
 let ac=null, eng=null, soundOn=true;
@@ -374,7 +531,7 @@ const sfx={
 
 /* ---------- screens ---------- */
 const starStr=n=>'★'.repeat(n)+'<em>'+'★'.repeat(3-n)+'</em>';
-function show(name){screen=name; for(const id of ['home','brief','result']) $(id).hidden=id!==name; document.querySelector('.hud').style.visibility=name==='home'?'hidden':'visible'}
+function show(name){screen=name; for(const id of ['home','brief','result','how']) $(id).hidden=id!==name; const fly=name==='fly'; document.querySelector('.hud').style.visibility=fly||name==='result'?'visible':'hidden'; $('panel').hidden=!fly; $('stick').hidden=true; promptText=''; $('prompt').hidden=true}
 function showHome(){
   const ul=$('missions'); ul.innerHTML='';
   M.forEach((m,i)=>{const li=document.createElement('li'), b=document.createElement('button'), n=save.stars[m.id]||0, open=unlocked(i);
@@ -421,22 +578,25 @@ $('go').addEventListener('click',()=>{wake();launch()});
 $('retry').addEventListener('click',()=>{wake();launch()});
 $('next').addEventListener('click',()=>{wake();showBrief(Math.min(M.length-1,level+1))});
 $('backHome').addEventListener('click',showHome); $('toHome').addEventListener('click',showHome);
+$('howBtn').addEventListener('click',()=>show('how'));
+$('howOk').addEventListener('click',()=>{save.seenHow=true;store();showHome()});
 
 /* ---------- input ---------- */
 let px0=0, pid=null;
-cv.addEventListener('pointerdown',e=>{wake(); if(screen!=='fly') return; e.preventDefault(); pid=e.pointerId; px0=e.clientX; input.thrust=true; input.tilt=0; try{cv.setPointerCapture(pid)}catch(_){}});
-cv.addEventListener('pointermove',e=>{ if(e.pointerId===pid) input.tilt=Math.max(-1,Math.min(1,(e.clientX-px0)/70)) });
-const up=e=>{ if(e.pointerId===pid){pid=null;input.thrust=false;input.tilt=0} };
+cv.addEventListener('pointerdown',e=>{wake(); if(screen!=='fly') return; e.preventDefault(); pid=e.pointerId; px0=e.clientX; input.thrust=true; input.tilt=0; try{cv.setPointerCapture(pid)}catch(_){}
+  const r=cv.getBoundingClientRect(), st=$('stick'); st.style.left=(e.clientX-r.left)+'px'; st.style.top=(e.clientY-r.top)+'px'; $('knob').style.transform='translateX(0)'; st.hidden=false});
+cv.addEventListener('pointermove',e=>{ if(e.pointerId===pid){input.tilt=Math.max(-1,Math.min(1,(e.clientX-px0)/70)); $('knob').style.transform='translateX('+input.tilt*56+'px)'} });
+const up=e=>{ if(e.pointerId===pid){pid=null;input.thrust=false;input.tilt=0;$('stick').hidden=true} };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 const keys=()=>{const k=input.keys; if(pid!==null) return; input.thrust=!!(k.ArrowUp||k[' ']||k.w); input.tilt=(k.ArrowRight||k.d?.8:0)-(k.ArrowLeft||k.a?.8:0)};
 addEventListener('keydown',e=>{ if(screen!=='fly') return; if(['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); wake(); input.keys[e.key]=true; keys()});
 addEventListener('keyup',e=>{input.keys[e.key]=false; if(screen==='fly') keys()});
 
 /* ---------- boot ---------- */
-function resize(){const r=cv.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(240,r.height); dpr=Math.min(window.devicePixelRatio||1,3); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr)}
+function resize(){const r=cv.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(240,r.height); dpr=Math.min(window.devicePixelRatio||1,3); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); if(G3){G3.r.setPixelRatio(Math.min(dpr,2));G3.r.setSize(W,H,false)}}
 let last=0;
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(S.state==='idle'){S.time+=dt} else step(dt); hud(); draw(); requestAnimationFrame(frame)}
-showHome(); resize(); addEventListener('resize',resize);
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(S.state==='idle'){S.time+=dt} else step(dt); hud(); draw(dt); requestAnimationFrame(frame)}
+init3d(); showHome(); if(!save.seenHow) show('how'); resize(); addEventListener('resize',resize);
 if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
 requestAnimationFrame(frame);
 window.__tsuki={M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
