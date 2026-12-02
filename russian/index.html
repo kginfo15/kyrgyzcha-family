@@ -26346,6 +26346,19 @@ function p101Ids(tok){
 function p101Hit(tok,S){var ids=p101Ids(tok);for(var i=0;i<ids.length;i++)if(S[ids[i]])return ids[i];return null;}
 var P101_RE=/([А-Яа-яЁёҢңӨөҮү́\-]*[А-Яа-яЁёҢңӨөҮү][А-Яа-яЁёҢңӨөҮү́\-]*)/;
 var P101_SKIP="script,style,textarea,input,select,svg,.p101-hl,.p101-btn,.p101-list,[contenteditable],.p72-endg";
+/* 2026-12-02 Yuta：「マークした語が次の問題でも色つきで出て、答えが分かってしまう」。
+   ・問題（4択・穴埋め・検定対策・到達テスト）は、答える前は問題の部分に色をつけない。
+   ・答えたあとも、答えそのもの（空欄・選択肢・選んだ言葉・「正解は〜」の帯）には色をつけない。解説の中はつける。 */
+var P101_QROOT="#p71 .p71-body,#p86 .p86-scroll,.p52-card";
+var P101_ANS=".p71-opts,.p52-opts,.p86-opts,.p71-blank,.p53-blank,.p71-chosen,.p96-verdict,.p71-orow";
+var P101_DONE='.p96-verdict,.p71-blank.ok,.p71-blank.ng,.p71-opt.right,.p71-opt.wrong,.p52-opt.right,.p52-opt.wrong,.p86-opt.right,.p86-opt.wrong,.p86-opt.ok,.p86-opt.ng';
+/* その要素に色をつけてよいか（問題の中なら、答えたあとの解説だけ） */
+function p101Ok(el,C){
+  if(!el||!el.closest)return true;var q=el.closest(P101_QROOT);if(!q)return true;
+  if(el.closest(P101_ANS))return false;
+  var k=C.get(q);if(k===undefined){var ov=q.closest("#p71,#p86")||q;k=!!(q.querySelector(P101_DONE)||ov.querySelector(P101_DONE));C.set(q,k);}
+  return k;
+}
 /* root の中の文字を見て、マークした語に色をつける */
 function p101Paint(root,S){
   if(!root||!S._n)return;
@@ -26353,10 +26366,11 @@ function p101Paint(root,S){
   if(root.closest&&root.closest(P101_SKIP))return;
   /* 単語を押せる形（.p72-w）になっている語は、その語に印をつける */
   var spans=root.matches&&root.matches(".p72-w")?[root]:[].slice.call(root.querySelectorAll(".p72-w"));
-  spans.forEach(function(sp){if(sp.classList.contains("p101-hl"))return;var id=p101Hit(sp.getAttribute("data-val")||sp.textContent,S);if(id){sp.classList.add("p101-hl");sp.setAttribute("data-hl",id);}});
+  var C=new Map();
+  spans.forEach(function(sp){if(sp.classList.contains("p101-hl")||!p101Ok(sp,C))return;var id=p101Hit(sp.getAttribute("data-val")||sp.textContent,S);if(id){sp.classList.add("p101-hl");sp.setAttribute("data-hl",id);}});
   /* ふつうの文字は、語を <mark> で包む */
   var tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),list=[],nd;
-  while((nd=tw.nextNode())){var pa=nd.parentNode;if(!pa||(pa.closest&&pa.closest(P101_SKIP+",.p72-w")))continue;if(/[А-Яа-яЁёҢңӨөҮү]/.test(nd.nodeValue))list.push(nd);}
+  while((nd=tw.nextNode())){var pa=nd.parentNode;if(!pa||(pa.closest&&pa.closest(P101_SKIP+",.p72-w"))||!p101Ok(pa,C))continue;if(/[А-Яа-яЁёҢңӨөҮү]/.test(nd.nodeValue))list.push(nd);}
   list.forEach(function(t){
     var parts=t.nodeValue.split(P101_RE),hit=false,ids=[];
     for(var i=1;i<parts.length;i+=2){ids[i]=p101Hit(parts[i],S);if(ids[i])hit=true;}
@@ -26488,6 +26502,44 @@ if(typeof p71Render==="function"){var _p101R2=p71Render;p71Render=function(){var
 if(typeof p71Head==="function"){var _p101Head=p71Head;p71Head=function(){var h=_p101Head.apply(this,arguments);return (P71&&P71.p101)?String(h).replace("お気に入りの練習","マークした言葉の練習"):h;};}
 if(typeof p71Result==="function"){var _p101Res=p71Result;p71Result=function(){var h=String(_p101Res.apply(this,arguments));if(!(P71&&P71.p101))return h;
   return h.replace("お気に入りの練習 完了","マークした言葉の練習 完了").replace("お気に入りは、外すまで何度でも練習できます。","覚えたと思ったら、「このあと」→「マークした言葉」で外してください。マークしている間は、復習も早めに出ます。");};}
+
+/* ===== 問題が出たら、ロシア語の問題文を自動で読む（2026-12-02 Yuta：「ロシア語の問題が出たとき自動的に読み上げて」） =====
+   ・穴埋め（レッスン・文法の練習・検定対策）、到達テストの文法と「意味はどれ？」は、問題が出たときに文を読む。
+     空欄は読まずに「…」（少し間をあける）にするので、答えは分からない。
+   ・新しい言葉のカード・単語クイズ・聞き取り問題は、前から自動で読んでいる（phase89 autoSay）ので、ここでは触らない。
+   ・答えたときの読み上げ（押した言葉 → 正しい言葉・文）は、前からある各画面の処理のまま。
+   ・設定の「自動音声」がオフのとき、「文字で見る」モードのときは読まない（autoOk）。
+   ・画面が書きかわった直後（押した操作の流れの中）に読むので、iPhone でも鳴りやすい。 */
+var P101Q={k:null,busy:0};
+function p101QText(el){
+  var c=el.cloneNode(true);
+  c.querySelectorAll("rt,rp").forEach(function(b){b.remove();});
+  c.querySelectorAll(".p71-blank:not(.ok):not(.ng),.p53-blank").forEach(function(b){b.replaceWith(" … ");});
+  return c.textContent.replace(/́/g,"").replace(/[^А-Яа-яЁёҢңӨөҮү\s.,!?;:—\-…«»]/g,"").replace(/\s+/g," ").replace(/\s+([.,!?;:])/g,"$1").trim();
+}
+function p101AutoQ(){
+  var el=null,pos="";
+  try{var m=document.getElementById("p71");
+    if(m&&m.classList.contains("show")&&typeof P71!=="undefined"&&P71&&!P71.confirm){var x=P71.steps[P71.pos];
+      if(x&&!x.m&&(x.t==="cloze"||x.t==="form"||x.t==="gq")&&(x.t==="form"?P71.picked2===null:P71.picked===null)){el=m.querySelector(".p71-sent");pos="71:"+P71.pos;}}
+    if(!el){var p86=document.getElementById("p86");
+      if(p86&&p86.classList.contains("show")){var q=p86.querySelector(".p86-q");if(q&&q.querySelector(".p71-blank:not(.ok):not(.ng)")&&!p86.querySelector(".p96-verdict"))el=q;pos="86";}}
+    if(!el&&typeof ui!=="undefined"&&ui.view==="p58test"&&ui.p58&&!ui.p58.done){el=document.querySelector("#main .p53-cloze")||document.querySelector("#main .p52-card .p52-q:not(.ja)");pos="58:"+ui.p58.pos;}
+  }catch(_){el=null;}
+  if(!el){P101Q.k=null;return;}
+  var t=p101QText(el);if(!/[А-Яа-яЁёҢңӨөҮү]/.test(t))return;
+  var key=pos+"|"+t;if(P101Q.k===key)return;P101Q.k=key;
+  if(typeof autoOk==="function"&&!autoOk())return;
+  /* 到達テストは、答えると前の問題の答えの言葉を読む（phase102）ので、それが終わってから次の問題を読む */
+  if(pos.indexOf("58:")===0&&ui.p58.pos>0){var pp=ui.p58.pos;setTimeout(function(){try{if(ui.view==="p58test"&&ui.p58&&ui.p58.pos===pp&&P101Q.k===key)speak(t);}catch(_){}},1500);return;}
+  try{speak(t);}catch(_){}
+}
+(function(){
+  if(typeof MutationObserver!=="function")return;
+  var go=function(){if(P101Q.busy)return;P101Q.busy=1;Promise.resolve().then(function(){P101Q.busy=0;p101AutoQ();});};
+  var start=function(){new MutationObserver(go).observe(document.body,{childList:true,subtree:true});};
+  if(document.body)start();else document.addEventListener("DOMContentLoaded",start);
+})();
 
 /* ===== Phase102：今日の分を固定して「あと何問」を見せる・最初の5分・冒険モードの表示・弱点講義で止まる不具合
    2026-12-02 Yuta の要望（音声入力）：
