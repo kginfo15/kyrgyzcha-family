@@ -127,6 +127,31 @@ function p90Ev(){
   try{(settings.psw&&settings.psw.h||[]).forEach(function(r){var d=new Date((r.d||"")+"T00:00:00").getTime()/1000;if(d&&d<from)return;wt=d?Math.pow(0.5,(now-d)/(14*86400)):1;(r.s||[]).forEach(function(x){add("A1","o",x[2]?1:0);add("A2","o",x[2]?1:0);});});}catch(_){}
   return {E:E,chLv:chLv,chs:chs};
 }
+/* 達成度と位置の計算だけを取り出したもの（2026-12-02）。
+   「なぜ減ったか」の内訳を出すときに、前回の材料と今の材料を1つずつ入れかえて同じ式で計算し直すために使う。
+   ps：レベルごとの材料 {w:単語の強さの平均, g:章の重み, K:身についている度合い, Tt:テスト÷合格ライン(なければnull), tp:テストの点}
+   fac：あなたのペースの補正。返すのは 位置pos（時間）・いまのレベルの番号ci・残りの時間 remainX（時間、丸めない） */
+function p90Calc(ps,fac){
+  var out=[],prevH=0,pass=66;
+  P90_LV.forEach(function(L,i){var p=ps[i],cov=0.6*p.w+0.4*p.g,f0=cov*(0.6+0.4*p.K),f=p.Tt==null?f0:0.5*f0+0.5*p.Tt;f=p90Clamp(f,0,1);
+    out.push({f:f,cov:cov,st:(p.Tt!=null&&p.tp>=pass&&f>=0.8)?"reached":(f>=0.85?"almost":"working"),h0:prevH,h1:L[1]});prevH=L[1];});
+  /* 位置（時間）：下から積み上げ。テストで「到達」と決まったレベルは満点として数える。下のレベルが8割未満なら上は割り引く */
+  var pos=0,gate=1;out.forEach(function(o){var fx=o.st==="reached"?1:o.f,ff=fx*gate;pos+=(o.h1-o.h0)*ff;gate=Math.min(gate,fx/0.8);o.eff=ff;});
+  var ci=-1;out.forEach(function(o,i){if(ci<0&&o.st!=="reached"&&pos<o.h1)ci=i;});
+  if(ci<0)out.forEach(function(o,i){if(ci<0&&o.st!=="reached")ci=i;});if(ci<0)ci=out.length-1;
+  var cur=out[ci];if(pos<cur.h0)pos=cur.h0;
+  return {out:out,pos:pos,ci:ci,remainX:Math.max(0,cur.h1-pos)*fac};
+}
+/* ペースの補正（2026-12-02 見直し）：記録した勉強時間 ÷ 進んだ位置。
+   覚えたての語はすぐに半分の重さで数えられるので、始めたばかりは「速い」と出やすい（あとで復習しないと少し戻る）。
+   そこで、記録が30時間たまるまでは補正を1倍（補正なし）のほうへ寄せる。5時間未満は補正しない。 */
+function p90Fac(H,tot,pos){
+  var ks=Object.keys(H).sort(),r={fac:1,raw:null,dl:0,dp:0,txt:""};if(ks.length<2)return r;
+  var a=H[ks[0]],dl=tot-a[1],dp=pos-a[0];r.dl=dl;r.dp=dp;
+  if(dl>=5&&dp>0.5){r.raw=p90Clamp(dl/dp,0.6,2);var wgt=Math.min(1,dl/30);r.fac=1+(r.raw-1)*wgt;
+    r.txt=Math.round(dl*10)/10+"時間の勉強で、位置が"+Math.round(dp*10)/10+"時間ぶん進みました"+(wgt<1?"（記録が30時間たまるまでは補正を弱めています）":"");}
+  return r;
+}
 function p90Level(){
   var EV=p90Ev(),E=EV.E,by={A1:[0,0,0],A2:[0,0,0],B1:[0,0,0]};
   try{VOCAB.forEach(function(w){var b=by[w.level];if(!b)return;b[1]++;var st=p90WordStr(progress[w.id]);if(st>0){b[0]++;b[2]+=st;}});}catch(_){}
@@ -135,39 +160,39 @@ function p90Level(){
     if(d||(r&&r[1])){b[0]++;b[2]+=(r&&r[1]>=4)?p90Clamp(0.4+0.6*r[0]/r[1],0,1):(d?0.85:0.5);}});
   var T=(settings.p85&&settings.p85.tests)||[],mk=(settings.p86&&settings.p86.mk)||[],pass=66;
   var qs=function(a){return a[1]?p90Clamp((a[0]/a[1]-0.5)/0.4,0,1):null;};
-  var out=[],prevH=0;
+  var out=[],ps=[];
   P90_LV.forEach(function(L){
-    var lv=L[0],w=by[lv][1]?by[lv][2]/by[lv][1]:0,g=cb[lv][1]?cb[lv][2]/cb[lv][1]:0,cov=0.6*w+0.4*g;
+    var lv=L[0],w=by[lv][1]?by[lv][2]/by[lv][1]:0,g=cb[lv][1]?cb[lv][2]/cb[lv][1]:0;
     var tp=null,td=null;T.forEach(function(t){if(t.lv===lv){tp=t.pct;td=t.d;}});
     mk.forEach(function(m){if((m.lv||"B1")===lv&&m.lg){var tot=0,ok=0;["lg","rd","au"].forEach(function(c){if(m[c]){ok+=m[c][0];tot+=m[c][1];}});if(tot){var pp=Math.round(ok/tot*100);if(tp==null||pp>tp){tp=pp;td=m.d?todayKey(new Date(m.d)):td;}}}});
     var q=E[lv].q,o=E[lv].o,Q=qs(q),O=qs(o),eq=Math.min(1,q[1]/40),eo=Math.min(1,o[1]/20);
     /* 身についている度合い：仮の値 0.75（重み0.5）に、材料を量の重みで足す */
     var K=(0.75*0.5+(Q!=null?Q*eq:0)+(O!=null?O*eo*0.8:0))/(0.5+(Q!=null?eq:0)+(O!=null?eo*0.8:0));
-    var f0=cov*(0.6+0.4*K),Tt=tp==null?null:Math.min(1,tp/pass),f=Tt==null?f0:0.5*f0+0.5*Tt;
-    f=p90Clamp(f,0,1);
-    var st=(Tt!=null&&tp>=pass&&f>=0.8)?"reached":(f>=0.85?"almost":"working");
-    out.push({lv:lv,f:f,cov:cov,K:K,w:w,g:g,Q:Q,O:O,nq:q[2]||0,okq:q[3]||0,no:o[2]||0,oko:o[3]||0,acq:q[1]?q[0]/q[1]:null,aco:o[1]?o[0]/o[1]:null,tp:tp,td:td,st:st,h0:prevH,h1:L[1],col:L[2],nW:by[lv][0],tW:by[lv][1],nG:cb[lv][0],tG:cb[lv][1]});prevH=L[1];
+    var Tt=tp==null?null:Math.min(1,tp/pass);
+    ps.push({w:w,g:g,K:K,Tt:Tt,tp:tp,nW:by[lv][0]});
+    out.push({lv:lv,w:w,g:g,K:K,Q:Q,O:O,nq:q[2]||0,okq:q[3]||0,no:o[2]||0,oko:o[3]||0,acq:q[1]?q[0]/q[1]:null,aco:o[1]?o[0]/o[1]:null,tp:tp,td:td,col:L[2],nW:by[lv][0],tW:by[lv][1],nG:cb[lv][0],tG:cb[lv][1]});
   });
-  /* 位置（時間）：下から積み上げ。テストで「到達」と決まったレベルは満点として数える */
-  var pos=0,gate=1;out.forEach(function(o){var fx=o.st==="reached"?1:o.f,ff=fx*gate;pos+=(o.h1-o.h0)*ff;gate=Math.min(gate,fx/0.8);o.eff=ff;});
-  var cur=out.filter(function(o){return o.st!=="reached"&&pos<o.h1;})[0]||out.filter(function(o){return o.st!=="reached";})[0]||out[out.length-1];
-  if(pos<cur.h0)pos=cur.h0;pos=Math.round(pos*10)/10;
+  var C=p90Calc(ps,1);out.forEach(function(o,i){var c=C.out[i];o.f=c.f;o.cov=c.cov;o.st=c.st;o.h0=c.h0;o.h1=c.h1;o.eff=c.eff;});
+  var cur=out[C.ci],posX=C.pos,pos=Math.round(posX*10)/10;
   /* 確かさ：そのレベルの問題の数とテスト */
   var recent=cur.td&&(Date.now()-new Date(cur.td+"T00:00:00").getTime())<45*86400000;
   var conf=(cur.tp!=null&&recent&&cur.nq>=60)?"高め":((cur.nq>=40||cur.tp!=null)?"中":"低い"),spread={"高め":0.12,"中":0.25,"低い":0.4}[conf];
   /* 勉強した時間と、毎日の推定の記録 */
-  var tot=0;try{var TT=p85Totals();tot=Math.round((TT.s-(TT.tk||0))/3600*10)/10;}catch(_){}/* 外のAIとの会話の時間（phase98）は、単語や章が進まない時間なので、ペースの補正には入れない */
-  var H=p90Hist(pos,tot),fac=1,facN="";
-  var ks=Object.keys(H).sort();if(ks.length>=2){var a=H[ks[0]],dl=tot-a[1],dp=pos-a[0];if(dl>=5&&dp>0.5){fac=p90Clamp(dl/dp,0.6,2);facN=Math.round(dl*10)/10+"時間の勉強で、位置が"+Math.round(dp*10)/10+"時間ぶん進みました";}}
-  var remain0=Math.max(0,cur.h1-pos),remain=Math.round(remain0*fac),lo=Math.round(remain*(1-spread)),hi=Math.round(remain*(1+spread));
+  var tot=0;try{var TT=p85Totals();tot=Math.round((TT.s-(TT.tk||0))/3600*100)/100;}catch(_){}/* 外のAIとの会話の時間（phase98）は、単語や章が進まない時間なので、ペースの補正には入れない */
+  var H=p90Hist(pos,tot),F=p90Fac(H,tot,pos),fac=F.fac,facN=F.txt;
+  var ks=Object.keys(H).sort();
+  /* 残り時間：丸めない値 remainX（時間）を内部で持ち、表示は「約○時間」。変化は分で出す */
+  var remainX=Math.max(0,cur.h1-posX)*fac,remain=Math.round(remainX),lo=Math.round(remain*(1-spread)),hi=Math.round(remain*(1+spread));
   var D=p85DaySecs(14),s=0;D.forEach(function(x){s+=x.s;});var pace=Math.round(s/60/14);
-  var dayN=pace>0&&remain>0?Math.ceil(remain*60/pace):null;
-  /* 昨日の推定とくらべる */
+  var dayN=pace>0&&remain>0?Math.ceil(remainX*60/pace):null;
+  /* 昨日の推定とくらべる（時間。小数のまま） */
   var yk=ks.filter(function(k){return k<todayKey();}).slice(-1)[0],dy=null;
-  if(yk&&H[yk][2]!=null&&H[yk][3]===cur.lv)dy=Math.round((remain-H[yk][2])*10)/10;
-  var t=todayKey();if(H[t]){H[t][2]=remain;H[t][3]=cur.lv;}
-  return {L:out,pos:Math.round(pos),cur:cur,remain:remain,lo:lo,hi:hi,fac:fac,facN:facN,pace:pace,dayN:dayN,conf:conf,logged:tot,dy:dy,hist:H,
+  if(yk&&H[yk][2]!=null&&H[yk][3]===cur.lv)dy=Math.round((remainX-H[yk][2])*100)/100;
+  var t=todayKey();if(H[t]){H[t][2]=Math.round(remainX*100)/100;H[t][3]=cur.lv;}
+  var P={L:out,pos:Math.round(pos),posX:posX,cur:cur,ci:C.ci,remain:remain,remainX:remainX,lo:lo,hi:hi,fac:fac,facRaw:F.raw,facN:facN,pace:pace,dayN:dayN,conf:conf,logged:Math.round(tot*10)/10,tot:tot,dy:dy,hist:H,ps:ps,
     pct:Math.max(0,Math.min(100,Math.round((pos-cur.h0)/(cur.h1-cur.h0)*100)))};
+  try{p90Snap(P);}catch(_){}
+  return P;
 }
 /* 毎日の推定を残す（1日1件、今日の分は上書き。120日分） */
 /* 2台の端末：毎日の推定は日付ごとに、勉強時間の多いほう */
@@ -233,9 +258,10 @@ function p90Html(){
   h+='<div class="p90-now"><div><span>いまの現在地</span><b style="color:'+P.cur.col+'">'+P.cur.lv+' <small>'+P.pct+'%</small></b></div><div><span>'+P.cur.lv+'まで</span><b>'+(P.remain>0?'約'+P.remain+'<small>時間</small>':'到達')+'</b></div><div><span>このペースで</span><b>'+(P.remain<=0?'—':(P.dayN?'約'+P.dayN+'<small>日</small>':'—'))+'</b></div></div>';
   h+=p90Bar(P,true)+'<div class="p90-scale"><span>0</span><span style="left:'+(150/7)+'%">A1 150h</span><span style="left:'+(350/7)+'%">A2 350h</span><span style="right:0">B1 700h</span></div>';
   try{h+=p90Sched(P);}catch(_){}
-  h+='<div class="p90-est"><p>'+(P.remain>0?P.cur.lv+'まで <b>約'+P.remain+'時間</b>（幅をみて'+P.lo+'〜'+P.hi+'時間）':P.cur.lv+'に到達しています')+(P.dy!=null&&P.dy!==0?'<span class="p90-dy '+(P.dy<0?"dn":"up")+'">昨日より '+(P.dy<0?'':'+')+P.dy+'時間</span>':'')+'</p>'+
+  h+='<div class="p90-est"><p>'+(P.remain>0?P.cur.lv+'まで <b>約'+P.remain+'時間</b>（幅をみて'+P.lo+'〜'+P.hi+'時間）':P.cur.lv+'に到達しています')+(P.dy!=null&&Math.abs(P.dy)>=1/60?'<span class="p90-dy '+(P.dy<0?"dn":"up")+'">昨日より '+(P.dy<0?'−':'+')+p90Dur(P.dy)+'</span>':'')+'</p>'+
     '<p class="p85c-fnote" style="margin:4px 0 0">推定の確かさ：<b>'+P.conf+'</b>。'+(P.conf==="低い"?'まだ材料が少ないので、幅を広くとっています。'+P.cur.lv+'の問題を解き、到達テストを受けると確かになります。':P.conf==="中"?'到達テストかミニ模試を受けると、もっと確かになります。':'最近のテストと、たくさんの問題の結果から出しています。')+
     ' いまの位置は学習時間に直すと約'+P.pos+'時間ぶんで、記録した勉強時間は'+P.logged+'時間です。'+(P.pace?'この14日の平均は1日'+P.pace+'分。':'')+'目安で、合格を約束するものではありません。</p></div>';
+  h+=p90WhyHtml(P);
   if(P.hist&&Object.keys(P.hist).length>=2)h+=p90HistChart(P);
   h+='<div class="p85c-lsec"><b>レベルごとの判定</b>'+P.L.map(function(o){var st=(o.st==="working"&&o.f<0.05)?["これから",""]:ST[o.st],pc=function(x){return x==null?'—':Math.round(x*100)+'%';};
     return '<div class="p90-lv"><div class="p90-lvt"><b style="color:'+o.col+'">'+o.lv+'</b>'+(st[0]?'<em class="p90-st '+st[1]+'">'+st[0]+'</em>':'')+'<span>'+Math.round(o.f*100)+'%</span></div><span class="p90-one"><i style="width:'+Math.round(o.f*100)+'%;background:'+o.col+'"></i></span>'+
@@ -249,7 +275,8 @@ function p90Html(){
     '<li><b>身についている度合い</b>＝この60日の問題の正答率（新しい答えほど重く、14日前の答えは半分の重さ。50%で0、90%以上で満点）と、話す・書く練習（瞬間作文を声や文字で答えた結果、3文作文の添削）。材料が少ないうちは仮の値（75%）を多めに使います。</li>'+
     '<li><b>達成度</b>＝学んだ範囲 ×（0.6＋0.4×身についている度合い）。到達テストかミニ模試があれば、その結果と半分ずつにします。</li>'+
     '<li><b>時間</b>：A1 約150・A2 約350・B1 約700時間の目安を下から積み上げます。下のレベルが8割に届くまでは、上のレベルを割り引きます。</li>'+
-    '<li><b>あなたのペース</b>：毎日の推定を記録し、勉強時間が5時間以上たまったら、実際に進んだ速さで残り時間を補正します'+(P.facN?'（いまは'+P.facN+'。補正 ×'+(Math.round(P.fac*100)/100)+'）':'（まだ補正していません）')+'。</li></ol></details></div>';
+    '<li><b>残りの時間</b>＝（次のレベルの目安の時間 − いまの位置）× あなたのペースの補正。画面を開くたびに、その時点の記録から計算し直します（勉強時間は1問ごとの秒で記録）。だから、勉強した時間と同じだけ減るとはかぎりません。前回からの変化と理由は、上の「前回からの変化」に出ます。</li>'+
+    '<li><b>あなたのペース</b>：毎日の推定を記録し、勉強時間が5時間以上たまったら、実際に進んだ速さで残り時間を補正します。始めたばかりは速く出やすいので、記録が30時間たまるまでは補正を弱めます'+(P.facN?'（いまは'+P.facN+'。補正 ×'+(Math.round(P.fac*100)/100)+'）':'（まだ補正していません）')+'。</li></ol></details></div>';
   h+='<div class="p85c-lsec"><b>今日の勉強の組み立て方（根拠）</b><ul class="p85c-ltips">'+
     '<li><b>復習を先に、間をあけて</b>：同じ時間でも、間をあけて復習するほうが長く覚えています（Cepeda ほか 2006、分散学習の研究のまとめ）。復習の日は、単語ごとの記憶の強さから決めます。</li>'+
     '<li><b>読むより、思い出す</b>：読み返すより、問題を解いて思い出すほうが1週間後によく覚えています（Roediger & Karpicke 2006）。どの項目も、解く形にしています。</li>'+
@@ -268,7 +295,97 @@ function p90HistChart(P){
   var pts=v.map(function(x,i){return [Math.round(i/(v.length-1)*W*10)/10,Math.round((4+(mx-x)/rg*(Hh-8))*10)/10];});
   return '<div class="p90-hist"><small>'+P.cur.lv+'までの残り時間（毎日の推定、'+ks.length+'日分）：'+v[0]+'時間 → '+v[v.length-1]+'時間</small><svg viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none" role="img" aria-label="残り時間の移りかわり"><polyline points="'+pts.map(function(p){return p.join(",");}).join(" ")+'" fill="none" stroke="'+P.cur.col+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>';
 }
-function p90Open(){p85Sheet("いまの現在地",p90Html());}
+/* ---------- 「なぜ減った？」（2026-12-02 Yuta：「到達までの勉強時間が勉強時間より多く減る場合は、なんで減ったかを意味とともにAIが進捗ページに出す」） ----------
+   ・毎日の推定の材料（レベルごとの 単語・章・身についている度合い・テスト と ペースの補正）を settings.p85.lvs {日付:{a:その日最初, z:その日最後}} に残す（14日分）。
+   ・くらべる相手は「前に勉強した日の最後の推定」。その日がなければ「今日最初の推定」。
+   ・内訳：前回の材料を、単語 → 章 → 正答率 → テスト → ペースの補正 の順に1つずつ今の材料に入れかえ、同じ式（p90Calc）で残りを計算し直す。
+     入れかえるたびに変わった時間が、その材料のぶん。全部を足すと、残りの変化とぴったり同じになる。
+   ・減った時間が勉強した時間より5分以上多いと「なぜ減った？」を出し、Claude（sample）に数字だけを渡して2〜3文で説明してもらう（1日1回、同じ数字なら使い回す）。
+     AIが使えないときも、アプリが計算した内訳と意味はそのまま出る。 */
+function p90Snap(P){
+  var S=settings.p85||(settings.p85={});if(!S.lvs||typeof S.lvs!=="object")S.lvs={};
+  var r4=function(x){return x==null?null:Math.round(x*10000)/10000;};
+  var snap={r:Math.round(P.remainX*1000)/1000,t:P.tot,lv:P.cur.lv,f:Math.round(P.fac*1000)/1000,at:Date.now(),ps:P.ps.map(function(p){return [r4(p.w),r4(p.g),r4(p.K),r4(p.Tt),p.tp,p.nW];})};
+  var t=todayKey(),rec=S.lvs[t]||(S.lvs[t]={}),old=rec.z;if(!rec.a)rec.a=snap;rec.z=snap;
+  var ks=Object.keys(S.lvs).sort();while(ks.length>14)delete S.lvs[ks.shift()];
+  if(!old||Math.abs(old.r-snap.r)>=0.02||Math.abs((old.t||0)-snap.t)>=0.02){clearTimeout(P90.ss);P90.ss=setTimeout(function(){try{saveAll();}catch(_){}},2000);}
+}
+/* 2台の端末：日付ごとに、勉強時間の多いほうの記録を使う */
+if(typeof p85MergeP85==="function"){var _p90MergeS=p85MergeP85;p85MergeP85=function(a,b){var o=_p90MergeS.apply(this,arguments);try{var A=(a&&a.lvs)||{},B=(b&&b.lvs)||{},H={};
+  [A,B].forEach(function(src){Object.keys(src).forEach(function(k){var r=src[k];if(r&&r.z&&(!H[k]||(r.z.t||0)>(H[k].z.t||0)))H[k]=r;});});if(Object.keys(H).length)o.lvs=H;}catch(_){}return o;};}
+function p90Dur(h){var m=Math.round(Math.abs(h)*60);return m>=60?Math.floor(m/60)+"時間"+(m%60?(m%60)+"分":""):m+"分";}
+function p90Why(P){
+  var S=settings.p85||{},L=S.lvs||{},t=todayKey(),pk=Object.keys(L).filter(function(k){return k<t&&L[k]&&L[k].z;}).sort().slice(-1)[0];
+  var base=pk?L[pk].z:(L[t]&&L[t].a),bd=pk||t;if(!base||!base.ps)return null;
+  var dS=Math.max(0,P.tot-(base.t||0)),dR=base.r-P.remainX;
+  var o={bd:bd,first:!pk,dS:dS,dR:dR,base:base,sameLv:base.lv===P.cur.lv,parts:[],dNW:0};
+  o.mode=(dR>=0.1&&dR>dS+5/60)?"fast":(dR<=-0.05?"up":"even");
+  P.ps.forEach(function(p,i){var b=base.ps[i];if(b)o.dNW+=(p.nW||0)-(b[5]||0);});
+  if(!o.sameLv)return o;
+  /* 前回の材料を1つずつ今の材料に入れかえる */
+  var cur=base.ps.map(function(b){return {w:b[0]||0,g:b[1]||0,K:b[2]==null?0.75:b[2],Tt:b[3],tp:b[4]};}),f=base.f||1,prev=p90Calc(cur,f).remainX;
+  var step=function(k,fn){fn();var r=p90Calc(cur,f).remainX;o.parts.push({k:k,c:prev-r});prev=r;};
+  step("w",function(){cur.forEach(function(c,i){c.w=P.ps[i].w;});});
+  step("g",function(){cur.forEach(function(c,i){c.g=P.ps[i].g;});});
+  step("K",function(){cur.forEach(function(c,i){c.K=P.ps[i].K;});});
+  step("T",function(){cur.forEach(function(c,i){c.Tt=P.ps[i].Tt;c.tp=P.ps[i].tp;});});
+  step("f",function(){f=P.fac;});
+  return o;
+}
+/* 内訳の1行ずつの意味（c>0 は残りが減った、c<0 は増えた） */
+function p90WhyLine(x,o,P){
+  var c=x.c,dn=c>0,amt=(dn?"−":"+")+p90Dur(c),cur=P.cur,lvI=P.ci,p=P.ps[lvI];
+  var perW=cur.tW?Math.round((cur.h1-cur.h0)*0.6*(0.6+0.4*p.K)/cur.tW*60):0;
+  var T={
+    w:["単語",dn?(o.dNW>0?"新しく"+o.dNW+"語を学んだぶんです（復習で記憶が強くなった語も、ここに入ります）。":"復習した語の記憶が強くなったぶんです。")+"1語を身につけると、標準的な学習者がその語にかける時間のぶん進んだと数えます（"+cur.lv+"では1語あたり最大で約"+perW+"分）。覚えたての語は半分ほどの重さで、長く覚えていられるようになるにつれて満点に近づきます。"
+               :"しばらく復習していない語の「いま思い出せる見込み」が下がったぶんです（「わからない」と答えた語も、また正解するまでは軽く数えます）。復習の時期の語を解くと戻ります。"],
+    g:["文法の章",dn?"文法書の章を読んだり、章の問題に正解したりして、章の重みが上がったぶんです。":"章の問題の正答率が下がり、章の重みが下がったぶんです。"],
+    K:["正答率",dn?"最近の問題の正答率が上がり、「身についている度合い」が上がったぶんです。":"最近の問題の正答率が下がったぶんです。まちがえた問題は、弱点の講義の材料になります。"],
+    T:["テスト",dn?"到達テスト・ミニ模試の新しい結果が入ったぶんです。":"到達テスト・ミニ模試の新しい結果が、前より低かったぶんです。"],
+    f:["ペースの補正","あなたの実際の進み方（記録した勉強時間 ÷ 進んだ位置）で残りを補正する倍率が、×"+(Math.round((o.base.f||1)*100)/100)+" から ×"+(Math.round(P.fac*100)/100)+" に変わったぶんです。"+(dn?"記録より速く進めているので、残りが小さくなりました。":"進み方がゆっくりになったので、残りが大きくなりました。")]
+  }[x.k];
+  return '<li class="'+(dn?"dn":"up")+'"><div><b>'+T[0]+'</b><em>'+amt+'</em></div><p>'+T[1]+'</p></li>';
+}
+function p90WhyHtml(P){
+  var o=null;try{o=p90Why(P);}catch(_){}if(!o||P.remainX<=0)return "";
+  var since=o.first?"今日はじめに開いたとき":p90Ymd(new Date(o.bd+"T00:00:00").getTime())+"の最後の推定";
+  var h='<div class="p90-wy" id="p90why"><div class="p90-wyh">前回（'+since+'）からの変化</div>'+
+    '<div class="p90-wyn"><div><span>勉強した時間</span><b>'+p90Dur(o.dS)+'</b></div><div><span>'+P.cur.lv+'までの残り</span><b class="'+(o.dR>=0?"dn":"up")+'">'+(Math.abs(o.dR)<1/120?'変化なし':(o.dR>0?'−':'+')+p90Dur(o.dR))+'</b></div></div>';
+  if(!o.sameLv)return h+'<p class="p90-wyp">レベルが '+o.base.lv+' から '+P.cur.lv+' に変わったので、残りの時間は新しいレベルまでの時間になりました。</p></div>';
+  if(o.mode==="even")return h+'<p class="p90-wyp">'+(o.dS<1/60&&Math.abs(o.dR)<1/60?'まだ変化はありません。問題を解くと、ここに変化と理由が出ます。':'勉強した時間と同じくらい、またはそれより少なく減っています。標準的なペースで進んでいます。')+'</p></div>';
+  var parts=o.parts.filter(function(x){return Math.abs(x.c)>=1/60;}).sort(function(a,b){return Math.abs(b.c)-Math.abs(a.c);});
+  h+='<p class="p90-wyp"><b>'+(o.mode==="fast"?'勉強した時間より、残りが多く減りました。':'残りの時間が増えました。')+'</b>'+(parts.length?'理由の内訳（大きい順）：':'')+'</p>';
+  if(parts.length)h+='<ul class="p90-wyl">'+parts.map(function(x){return p90WhyLine(x,o,P);}).join("")+'</ul>';
+  h+='<p class="p90-wyp p90-wym">'+(o.mode==="fast"?
+      '<b>どういう意味？</b> 残りの時間は、時計のように勉強した分だけ減るのではなく、毎回「いまの実力を時間に直した位置」から計算し直しています。短い時間で多くの語を覚えたり、正答率が上がったりすると、使った時間より多く進みます。標準より効率よく進めているという意味です。ただし、覚えたての語は復習しないと少しずつ軽くなるので、減った分の一部はあとで増えることがあります。復習の時期の語を解いておくと、そのまま保てます。'
+     :'<b>どういう意味？</b> 勉強しない日も、復習していない語の記憶は少しずつ薄れるので、残りは少し増えます。失ったわけではなく、復習の時期の語を解くと戻ります。')+'</p>';
+  if(o.mode==="fast")h+='<div class="p90-ai" id="p90ai"><b>AIのひとこと</b><p class="p90-aiw">考えています…</p></div>';
+  return h+'</div>';
+}
+/* AIのひとこと：数字だけを渡す（名前やメールなどは渡さない）。同じ日・同じ数字なら前の文を使う */
+async function p90WhyAI(){
+  var box=document.querySelector("#p90ai .p90-aiw");if(!box)return;
+  var P=null,o=null;try{P=p90Level();o=p90Why(P);}catch(_){}
+  if(!o||o.mode!=="fast"){var b0=document.getElementById("p90ai");if(b0)b0.remove();return;}
+  var key=todayKey()+"|"+o.bd+"|"+Math.round(o.dR*60)+"|"+Math.round(o.dS*60),S=settings.p85||(settings.p85={});
+  if(S.why&&S.why.k===key&&S.why.t){box.textContent=S.why.t;return;}
+  if(P90.wyBusy)return;
+  var s=null;try{s=await p55Sample();}catch(_){}
+  if(!s){var b1=document.getElementById("p90ai");if(b1)b1.remove();return;}
+  P90.wyBusy=1;
+  var nm={w:"単語（新しく覚えた語と記憶の強さ）",g:"文法書の章",K:"最近の正答率",T:"到達テスト・ミニ模試",f:"実際のペースによる補正"},parts={};
+  o.parts.forEach(function(x){if(Math.abs(x.c)>=1/60)parts[nm[x.k]]=(x.c>0?"−":"+")+Math.round(Math.abs(x.c)*60)+"分";});
+  var data={目標レベル:P.cur.lv,前回からの勉強時間_分:Math.round(o.dS*60),前回からの残り時間の変化_分:-Math.round(o.dR*60),今の残り_時間:P.remain,新しく数えられた語の数:o.dNW,内訳:parts};
+  var prompt="あなたは日本人のロシア語学習者を支えるコーチです。学習アプリは「"+P.cur.lv+"までの残りの勉強時間」を、いまの実力（覚えた語の記憶の強さ・文法の章・正答率・テスト）を時間に直した位置から毎回計算し直しています。"+
+    "前回から、残りの時間が、実際に勉強した時間より多く減りました。次はその数字と内訳です。\n"+JSON.stringify(data)+"\n\n"+
+    "日本語で2〜3文、なぜ減ったのかと、それが何を意味するか（よい点と、覚えたての語は復習しないと少し戻るという注意）を、初心者にわかるやさしい言葉で説明してください。ルール：\n1. 数字を1つ以上そのまま使う。\n2. 記録にないことは書かない。\n3. 大げさなほめ言葉、命令口調、絵文字、「！」の連発は使わない。\n4. "+(typeof P55_SAFE==="string"?P55_SAFE:"")+"\n前置きや見出しは書かず、文だけを返してください。";
+  try{var r=await s(prompt),tx=String(r&&r.text||"").trim().slice(0,400);if(!tx)throw {};
+    S.why={k:key,t:tx};try{saveAll();}catch(_){}
+    var b2=document.querySelector("#p90ai .p90-aiw");if(b2)b2.textContent=tx;
+  }catch(e){var b3=document.querySelector("#p90ai .p90-aiw");if(b3)b3.textContent="AIのひとことは、いまは出せませんでした（上の内訳はアプリが計算したものです）。";}
+  P90.wyBusy=0;
+}
+function p90Open(){p85Sheet("いまの現在地",p90Html());try{p90WhyAI();}catch(_){}}
 
 /* ---------- 外のAIに貼る会話練習の文（毎日、進み具合で変わる） ---------- */
 function p90Recent(days){var from=Date.now()/1000-days*86400,ids={};Object.keys(progress).forEach(function(id){var p=progress[id],w=WMAP[id];if(!w||!p||!p.status||p.status==="new")return;var t=p.firstSeen||p.lastReviewed||0;if(t>1e12)t/=1000;if(t>=from)ids[id]=1;});return Object.keys(ids);}
@@ -342,6 +459,7 @@ if(typeof p87PlanHtml==="function"){var _p90Plan87=p87PlanHtml;p87PlanHtml=funct
     '.p90-why{display:block;border:0;background:none;color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;padding:8px 0 0;cursor:pointer}'+
     '.p90-now{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.p90-now>div{min-width:0}.p90-now span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}.p90-now b{display:block;font-size:24px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}.p90-now b small{font-size:12px;font-weight:700;color:var(--muted);margin-left:1px}'+
     '.p90-scale{position:relative;height:16px;font-size:10.5px;color:var(--muted)}.p90-scale span{position:absolute;top:0;white-space:nowrap}.p90-scale span:nth-child(2),.p90-scale span:nth-child(3){transform:translateX(-50%)}'+
+    '.p90-wy{margin:10px 0 4px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}.p90-wyh{font-size:12px;font-weight:800;color:var(--muted)}.p90-wyn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 4px}.p90-wyn span{display:block;font-size:11.5px;color:var(--muted);font-weight:700}.p90-wyn b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3}.p90-wyn b.dn{color:#5BD39A}.p90-wyn b.up{color:#F2B14C}.p90-wyp{margin:8px 0 0;font-size:13px;line-height:1.75}.p90-wym{color:var(--muted)}.p90-wyl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.p90-wyl li{padding:8px 10px;border-radius:10px;border-left:4px solid #1E8E5E;background:color-mix(in srgb,#1E8E5E 7%,transparent)}.p90-wyl li.up{border-left-color:#B86A00;background:color-mix(in srgb,#B86A00 8%,transparent)}.p90-wyl li>div{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.p90-wyl em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.p90-wyl li.dn em{color:#5BD39A}.p90-wyl li.up em{color:#F2B14C}.p90-wyl p{margin:3px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink)}body.p69-light .p90-wyn b.dn,body.p69-light .p90-wyl li.dn em{color:#1E7A41}body.p69-light .p90-wyn b.up,body.p69-light .p90-wyl li.up em{color:#A65F00}.p90-ai{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px dashed var(--line)}.p90-ai b{font-size:12px;color:var(--accent)}.p90-ai p{margin:4px 0 0;font-size:13px;line-height:1.75}'+
     '.p90-est{margin:10px 0 4px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}.p90-est>p:first-child{margin:0;font-size:14px;line-height:1.6}.p90-dy{display:inline-block;margin-left:8px;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px}.p90-dy.dn{color:#22A06B;background:color-mix(in srgb,#22A06B 12%,transparent)}.p90-dy.up{color:#C77700;background:color-mix(in srgb,#C77700 12%,transparent)}'+
     '.p90-st{font-style:normal;font-size:11.5px;font-weight:800;padding:0 8px;border-radius:999px;border:1px solid currentColor;margin-left:8px;color:var(--muted)}.p90-st.ok{color:#22A06B}.p90-st.warn{color:#C77700}.p90-lvt{align-items:center}.p90-lvt>span{margin-left:auto}'+
     '.p90-why{margin-top:6px}.p90-why summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent);padding:4px 0;min-height:24px}.p90-why dl{margin:4px 0 0}.p90-why dt{font-size:12.5px;font-weight:800;margin-top:6px}.p90-why dd{margin:2px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted)}.p90-how ol{margin:6px 0 0;padding-left:20px}.p90-how li{font-size:12.5px;line-height:1.7;color:var(--muted);margin:4px 0}.p90-how li b{color:var(--ink)}'+
