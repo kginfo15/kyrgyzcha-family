@@ -52,7 +52,9 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;border-rad
 .gauge.ok b{color:var(--ok)} .gauge.bad b{color:var(--bad)}
 .stick{position:absolute;width:150px;height:44px;margin:-22px 0 0 -75px;border-radius:22px;border:1.5px solid rgba(237,235,228,.35);pointer-events:none}
 .stick i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(227,178,74,.85)}
-.ctl{width:100%;max-width:480px;flex:none;height:84px;display:grid;grid-template-columns:1fr 84px;gap:14px}
+.ctl{width:100%;max-width:480px;flex:none;height:84px;display:grid;grid-template-columns:38px 1fr 84px;gap:10px;align-items:center}
+.quit{appearance:none;width:38px;height:38px;border-radius:50%;border:1px solid var(--edge);background:var(--panel);color:var(--soft);font:inherit;font-size:15px;cursor:pointer;padding:0}
+.tilt{height:84px}
 .tilt{position:relative;border-radius:42px;background:var(--panel);border:1px solid var(--edge);touch-action:none;cursor:ew-resize}
 .tilt span{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:13px;color:var(--soft);pointer-events:none}
 .tilt span b{font-weight:700}
@@ -246,6 +248,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
     </section>
   </div>
   <div class="ctl" id="ctl" hidden>
+    <button class="quit" id="quit" type="button" aria-label="やめてもどる">✕</button>
     <div class="tilt" id="tiltPad" role="slider" aria-label="かたむき" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><span><b>◀ 左</b><b>右 ▶</b></span><i id="tiltKnob"></i></div>
     <button class="burn" id="burn" type="button" aria-label="エンジン噴射">噴射</button>
   </div>
@@ -830,6 +833,7 @@ $('retry').addEventListener('click',()=>{wake();launch()});
 $('next').addEventListener('click',()=>{wake();showBrief(Math.min(M.length-1,level+1))});
 $('backHome').addEventListener('click',showHome); $('toHome').addEventListener('click',showHome);
 $('howBtn').addEventListener('click',()=>show('how'));
+$('quit').addEventListener('click',()=>{prompt(''); sfx.engine(false); V?showVoy():showHome()});
 let zi=0;
 function showZukan(i){
   zi=(i+M.length)%M.length; const m=M[zi], z=Z[m.id], got=(save.stars[m.id]||0)>0; newFlight(zi); S.state='idle'; S.x=S.t.pc; S.y=S.t.ph+2.2; S.vx=S.vy=0;
@@ -949,45 +953,80 @@ function launchDraw3d(){
   const dx=W-74, dy=H-46, R=56, ang=d=>-Math.PI/2+d*Math.PI/180, tick=(d,col,w,l)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(dx+Math.cos(ang(d))*(R-l),dy+Math.sin(ang(d))*(R-l));g.lineTo(dx+Math.cos(ang(d))*(R+6),dy+Math.sin(ang(d))*(R+6));g.stroke()};
   g.fillStyle='rgba(6,7,11,.5)'; g.beginPath(); g.arc(dx,dy,R+14,0,6.3); g.fill(); g.strokeStyle='rgba(255,255,255,.3)'; g.lineWidth=6; g.beginPath(); g.arc(dx,dy,R,ang(0),ang(90)); g.stroke();
   tick(guideP(v),C.foil,7,10); tick(v.pitch,'#fff',3,R-6); label('上',dx,dy-R-8,10,C.soft); label('横',dx+R+8,dy+4,10,C.soft); label('金=おすすめ',dx+6,dy+20,10,C.foil);
-  if(v.noteT>0){g.globalAlpha=Math.min(1,v.noteT);label(v.note,W/2,H*.42,15,C.foil);g.globalAlpha=1}
+  if(v.noteT>0){g.globalAlpha=Math.min(1,v.noteT);g.fillStyle='rgba(6,7,11,.62)';g.beginPath();g.roundRect(W/2-150,by+98,300,26,8);g.fill();label(v.note,W/2,by+116,13,C.foil);g.globalAlpha=1}
   const half=pad.getBoundingClientRect().width/2-36; knob.style.transform='translateX('+((v.pitch/90)*2-1)*half+'px)';
   if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
 }
 // ロケット図鑑: the launchers that carried these missions (1 unit = 10 m), each on a sketch of its real launch site
 const RK={
  saturn5:{name:'サターンV',who:'アメリカ',h:'110.6m',site:'ケネディ宇宙センター 39A発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:4.36,carried:'アポロ11号(1969年)',look:'3段式。1段目の5基のエンジンが約2分半燃え、高度およそ70kmまで押し上げます。人を月面へ運んだ、ただ一つのロケットです。'},
- molniya:{name:'モルニヤM',who:'ソビエト連邦',h:'約43m',site:'バイコヌール宇宙基地(カザフスタン)',lat:45.9,lon:63.3,split:2.1,carried:'ルナ9号(1966年)',look:'中心の機体を、4本の円すい形のブースターが囲みます。同じ系統のソユーズロケットは、今も飛びつづけています。'},
- atlas:{name:'アトラス・セントール',who:'アメリカ',h:'',site:'ケープカナベラル 36A発射台(フロリダ)',lat:28.5,lon:-80.5,coast:1,split:2.0,carried:'サーベイヤー1号(1966年)',look:'銀色の機体はステンレスのうすい板。中の圧力でふくらませて形を保つ「風船タンク」です。上段セントールは、液体水素を燃料にした先がけでした。'},
- cz3b:{name:'長征3号B',who:'中国',h:'約55m',site:'西昌衛星発射センター(四川省)',lat:28.2,lon:102,mount:1,split:2.42,carried:'嫦娥4号(2018年12月打ち上げ)',look:'中心の機体に4本の液体ブースター。山に囲まれた内陸の発射場から飛び立ちます。'},
- lvm3:{name:'LVM3',who:'インド',h:'43.5m',site:'サティシュ・ダワン宇宙センター(スリハリコタ)',lat:13.7,lon:80.2,coast:1,split:2.75,carried:'チャンドラヤーン3号(2023年)',look:'両わきの太い2本は固体ロケットブースター。中心のエンジンは、飛び立ってから空中で点火します。'},
- h2a:{name:'H-IIA',who:'日本',h:'53m',site:'種子島宇宙センター(鹿児島県)',lat:30.4,lon:131,coast:1,split:3.62,carried:'SLIM(2023年9月打ち上げ)',look:'オレンジ色は、液体水素タンクをおおう断熱材の色です。SLIMは、X線天文衛星XRISMと相乗りで打ち上げられました。'},
- falcon9:{name:'ファルコン9',who:'アメリカ(民間)',h:'70m',site:'ケネディ宇宙センター 39A発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:4.7,carried:'オデュッセウス(2024年)、ブルーゴースト(2025年)',look:'1段目の黒い脚と、上のほうの格子の羽根に注目。打ち上げたあと1段目が自分でもどって着陸し、くり返し使われます。'},
- sls:{name:'SLS',who:'アメリカ',h:'98m',site:'ケネディ宇宙センター 39B発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:5.5,carried:'アルテミスII(2026年)',look:'オレンジ色の中心タンクと、両わきの白い固体ブースター。先端の宇宙船オリオンに4人が乗りました。'},
+ molniya:{name:'モルニヤM',who:'ソビエト連邦',h:'約43m',site:'バイコヌール宇宙基地(カザフスタン)',lat:45.9,lon:63.3,split:2.2,carried:'ルナ9号(1966年)',look:'中心の機体を、4本の円すい形のブースターが囲みます。同じ系統のソユーズロケットは、今も飛びつづけています。'},
+ atlas:{name:'アトラス・セントール',who:'アメリカ',h:'',site:'ケープカナベラル 36A発射台(フロリダ)',lat:28.5,lon:-80.5,coast:1,split:2.12,carried:'サーベイヤー1号(1966年)',look:'銀色の機体はステンレスのうすい板。中の圧力でふくらませて形を保つ「風船タンク」です。上段セントールは、液体水素を燃料にした先がけでした。'},
+ cz3b:{name:'長征3号B',who:'中国',h:'約55m',site:'西昌衛星発射センター(四川省)',lat:28.2,lon:102,mount:1,split:2.6,carried:'嫦娥4号(2018年12月打ち上げ)',look:'中心の機体に4本の液体ブースター。山に囲まれた内陸の発射場から飛び立ちます。'},
+ lvm3:{name:'LVM3',who:'インド',h:'43.5m',site:'サティシュ・ダワン宇宙センター(スリハリコタ)',lat:13.7,lon:80.2,coast:1,split:2.95,carried:'チャンドラヤーン3号(2023年)',look:'両わきの太い2本は固体ロケットブースター。中心のエンジンは、飛び立ってから空中で点火します。'},
+ h2a:{name:'H-IIA',who:'日本',h:'53m',site:'種子島宇宙センター(鹿児島県)',lat:30.4,lon:131,coast:1,split:3.84,carried:'SLIM(2023年9月打ち上げ)',look:'オレンジ色は、液体水素タンクをおおう断熱材の色です。SLIMは、X線天文衛星XRISMと相乗りで打ち上げられました。'},
+ falcon9:{name:'ファルコン9',who:'アメリカ(民間)',h:'70m',site:'ケネディ宇宙センター 39A発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:4.87,carried:'オデュッセウス(2024年)、ブルーゴースト(2025年)',look:'1段目の黒い脚と、上のほうの格子の羽根に注目。打ち上げたあと1段目が自分でもどって着陸し、くり返し使われます。'},
+ sls:{name:'SLS',who:'アメリカ',h:'98m',site:'ケネディ宇宙センター 39B発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:5.75,carried:'アルテミスII(2026年)',look:'オレンジ色の中心タンクと、両わきの白い固体ブースター。先端の宇宙船オリオンに4人が乗りました。'},
 };
 const RIDS=Object.keys(RK);
 function buildRocket(id){
-  const T=G3.T, g=new T.Group(), mat=(c,m,r)=>new T.MeshStandardMaterial({color:c,metalness:m===undefined?.1:m,roughness:r===undefined?.62:r});
-  const Wt=mat(0xF4F4F0), K=mat(0x1b1c20), O=mat(0xC56E2C,.05,.85), SV=mat(0xC9CCD2,.9,.32), GY=mat(0xA7ADB3,.3,.55), DK=mat(0x2b2d33,.5,.5), BL=mat(0x2456B0);
-  const seg=(rb,rt,h,m,y,x,z)=>{const o=new T.Mesh(new T.CylinderGeometry(rt,rb,h,28),m);o.position.set(x||0,y+h/2,z||0);o.userData.top=y+h;g.add(o);return y+h};
-  const noz=(r,y,x,z)=>{seg(r*.5,r,r*1.3,DK,y-r*1.3,x,z)};
-  const fins=(r,y,hh,w,n,m)=>{for(let i=0;i<(n||4);i++){const a=i*2*Math.PI/(n||4)+Math.PI/4,o=new T.Mesh(new T.BoxGeometry(w,hh,.03),m||K);o.position.set(Math.cos(a)*(r+w/2),y+hh/2,Math.sin(a)*(r+w/2));o.rotation.y=-a;o.userData.top=y+hh;g.add(o)}};
+  const T=G3.T, g=new T.Group(), HP=Math.PI/2, mat=(c,m,r,ds)=>new T.MeshStandardMaterial({color:c,metalness:m===undefined?.08:m,roughness:r===undefined?.6:r,side:ds?T.DoubleSide:T.FrontSide});
+  const Wt=mat(0xF3F3EF), K=mat(0x17181c,.1,.55), O=mat(0xC06A2A,.02,.9), O2=mat(0xA9581F,.02,.95), SV=mat(0xC9CCD2,.92,.3), GY=mat(0xA4AAB1,.35,.5), DG=mat(0x55595f,.4,.55), DK=mat(0x2b2d33,.75,.35,true), BL=mat(0x2456B0), RD=mat(0xB8372B);
+  const tag=(o,top)=>{o.userData.top=top;g.add(o);return o};
+  const seg=(rb,rt,h,m,y,x,z)=>{const o=new T.Mesh(new T.CylinderGeometry(rt,rb,h,40),m);o.position.set(x||0,y+h/2,z||0);tag(o,y+h);return y+h};
+  const arc=(r,h,y,from,len,m,x,z)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,h,10,1,true,from,len),m);o.position.set(x||0,y+h/2,z||0);tag(o,y+h)};       // a painted panel wrapped part-way round
+  const quads=(r,h,y,m,off,x,z)=>{for(let i=0;i<4;i++) arc(r*1.006,h,y,(off||0)+i*HP,HP/2,m,x,z)};
+  const ogive=(r,h,y,m,x,z,pw)=>{const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new T.Vector2(Math.max(.002,r*Math.pow(1-Math.pow(t,pw||1.8),.72)),t*h))}const o=new T.Mesh(new T.LatheGeometry(pts,40),m);o.position.set(x||0,y,z||0);tag(o,y+h);return y+h};
+  const bell=(re,h,y,x,z)=>{const pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push(new T.Vector2(re*(.34+.66*Math.pow(t,.55)),-t*h))}const o=new T.Mesh(new T.LatheGeometry(pts,24),DK);o.position.set(x||0,y,z||0);tag(o,y)};   // engine bell hanging below y
+  const ribs=(r,h,y,n,m,x,z)=>{for(let i=0;i<n;i++){const a=i*2*Math.PI/n,o=new T.Mesh(new T.BoxGeometry(.03,h,.012),m);o.position.set((x||0)+Math.cos(a)*r,y+h/2,(z||0)+Math.sin(a)*r);o.rotation.y=-a;tag(o,y+h)}};
+  const band=(r,h,y,m,x,z)=>{seg(r*1.008,r*1.008,h,m,y,x,z)};
+  const tunnel=(r,y0,y1,a,m)=>{const o=new T.Mesh(new T.BoxGeometry(.05,y1-y0,.035),m||GY);o.position.set(Math.cos(a)*(r+.02),(y0+y1)/2,Math.sin(a)*(r+.02));o.rotation.y=-a;tag(o,y1)};
+  const fin=(r,y,hh,w,a,m,x,z)=>{const sh=new T.Shape();sh.moveTo(0,0);sh.lineTo(w,0);sh.lineTo(w*.35,hh*.55);sh.lineTo(0,hh);sh.lineTo(0,0);const o=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:false}),m);o.position.set((x||0)+Math.cos(a)*r,y,(z||0)+Math.sin(a)*r);o.rotation.y=-a;tag(o,y+hh)};
+  const strut=(p,q,rad,m)=>{const A=new T.Vector3(p[0],p[1],p[2]),B=new T.Vector3(q[0],q[1],q[2]),d=B.clone().sub(A),o=new T.Mesh(new T.CylinderGeometry(rad,rad,d.length(),6),m||GY);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());tag(o,Math.max(p[1],q[1]))};
+  const ring=(n,rad,fn,off)=>{for(let i=0;i<n;i++){const a=(off||0)+i*2*Math.PI/n;fn(Math.cos(a)*rad,Math.sin(a)*rad,a)}};
   let y=0;
-  if(id==='saturn5'){ noz(.19,.15); for(let i=0;i<4;i++) noz(.19,.15,Math.cos(i*1.571+.785)*.3,Math.sin(i*1.571+.785)*.3); fins(.5,.15,.55,.34);
-    y=seg(.5,.5,1.4,Wt,.15); y=seg(.5,.5,.6,K,y); y=seg(.5,.5,2.2,Wt,y); y=seg(.5,.5,.25,K,y); y=seg(.5,.5,2.2,Wt,y); y=seg(.5,.33,.55,Wt,y); y=seg(.33,.33,1.2,Wt,y); y=seg(.33,.33,.1,K,y); y=seg(.33,.195,.85,Wt,y); y=seg(.195,.195,.4,SV,y); y=seg(.195,.04,.33,SV,y); y=seg(.028,.028,.6,Wt,y); y=seg(.06,.01,.2,Wt,y);
-  } else if(id==='molniya'){ for(let i=0;i<4;i++){const a=i*1.571+.785,x=Math.cos(a)*.24,z=Math.sin(a)*.24; seg(.135,.03,1.95,GY,.12,x,z); noz(.06,.12,x,z)} noz(.07,.12);
-    y=seg(.105,.15,1.2,GY,.12); y=seg(.15,.13,1.5,GY,y); y=seg(.13,.13,.12,DK,y); y=seg(.133,.133,.67,GY,y); y=seg(.135,.135,.5,Wt,y); y=seg(.135,.02,.35,Wt,y);
-  } else if(id==='atlas'){ noz(.07,.12); noz(.08,.12,.11); noz(.08,.12,-.11); y=seg(.19,.152,.35,SV,.12); y=seg(.152,.152,1.5,SV,y); y=seg(.152,.152,.3,Wt,y); y=seg(.152,.152,.6,SV,y); y=seg(.152,.152,.2,Wt,y); y=seg(.152,.02,.45,Wt,y);
-  } else if(id==='cz3b'){ for(let i=0;i<4;i++){const a=i*1.571,x=Math.cos(a)*.29,z=Math.sin(a)*.29; seg(.113,.113,1.3,Wt,.1,x,z); seg(.113,.02,.25,Wt,1.4,x,z); noz(.06,.1,x,z)} for(let i=0;i<4;i++) noz(.06,.1,Math.cos(i*1.571+.785)*.09,Math.sin(i*1.571+.785)*.09);
-    y=seg(.168,.168,2.3,Wt,.1); seg(.17,.17,.07,BL,1.9); y=seg(.168,.168,.15,DK,y); y=seg(.168,.168,1,Wt,y); y=seg(.168,.15,.15,Wt,y); y=seg(.15,.15,.75,Wt,y); y=seg(.15,.2,.15,Wt,y); y=seg(.2,.2,.45,Wt,y); y=seg(.2,.03,.45,Wt,y);
-  } else if(id==='lvm3'){ for(const x of [-.37,.37]){seg(.16,.16,2.2,Wt,.1,x); seg(.16,.03,.4,Wt,2.3,x); noz(.11,.1,x); seg(.165,.165,.08,DK,1.2,x)} noz(.08,.1,0,.08); noz(.08,.1,0,-.08);
-    y=seg(.2,.2,2.1,Wt,.1); y=seg(.2,.2,.1,DK,y); y=seg(.2,.2,1.25,Wt,y); y=seg(.2,.25,.1,Wt,y); y=seg(.25,.25,.3,Wt,y); y=seg(.25,.03,.45,Wt,y);
-  } else if(id==='h2a'){ for(const x of [-.33,.33]){seg(.125,.125,1.35,Wt,.1,x); seg(.125,.03,.2,Wt,1.45,x); noz(.08,.1,x)} noz(.1,.1);
-    y=seg(.2,.2,3.5,O,.1); y=seg(.2,.2,.08,DK,y); y=seg(.2,.2,.55,O,y); y=seg(.2,.2,.7,Wt,y); y=seg(.2,.03,.5,Wt,y);
-  } else if(id==='falcon9'){ for(let i=0;i<8;i++) noz(.045,.12,Math.cos(i*.785)*.13,Math.sin(i*.785)*.13); noz(.045,.12); fins(.183,.14,1.05,.07,4,K);
-    y=seg(.183,.183,4.1,Wt,.12); y=seg(.183,.183,.45,K,y); for(let i=0;i<4;i++){const a=i*1.571,o=new T.Mesh(new T.BoxGeometry(.2,.03,.14),GY);o.position.set(Math.cos(a)*.28,4.5,Math.sin(a)*.28);o.rotation.y=-a;o.userData.top=4.5;g.add(o)}
-    y=seg(.183,.183,1.2,Wt,y); y=seg(.183,.26,.15,Wt,y); y=seg(.26,.26,.65,Wt,y); y=seg(.26,.03,.5,Wt,y);
-  } else { for(const x of [-.62,.62]){seg(.24,.185,.3,Wt,.05,x); seg(.185,.185,4.6,Wt,.35,x); seg(.185,.03,.5,Wt,4.95,x); noz(.13,.05,x); seg(.19,.19,.07,K,2.6,x)} for(let i=0;i<4;i++) noz(.11,.15,Math.cos(i*1.571+.785)*.22,Math.sin(i*1.571+.785)*.22);
-    y=seg(.42,.42,6.4,O,.15); y=seg(.42,.26,.85,O,y); y=seg(.26,.26,.5,Wt,y); y=seg(.25,.25,.4,Wt,y); y=seg(.26,.06,.75,Wt,y); y=seg(.045,.045,.55,Wt,y); }
+  if(id==='saturn5'){            // S-IC with five F-1s, fins and engine fairings; S-II; S-IVB; adapter, service and command module under the escape tower
+    const b=.34; bell(.2,.34,b); ring(4,.31,(x,z)=>bell(.2,.34,b,x,z),.785); ring(4,.47,(x,z,a)=>{seg(.17,.02,.75,Wt,b-.05,x,z); fin(.03,b-.02,.5,.34,a,K,x,z)},.785);
+    y=seg(.5,.5,4,Wt,b); quads(.5,1.25,b,K,.39); band(.5,.08,b+1.25,K); ribs(.508,.55,b+1.75,56,DG); quads(.5,.55,b+1.75,K,1.18); band(.5,.06,b+3.92,K); tunnel(.5,b+.3,b+3.8,0); tunnel(.5,b+.3,b+3.8,Math.PI);
+    ribs(.508,.3,y,56,DG); y=seg(.5,.5,.3,Wt,y); const s2=y; y=seg(.5,.5,2.2,Wt,y); band(.5,.1,s2,K); ribs(.508,.35,y-.4,56,DG); quads(.5,.3,y-.38,K,.39); ring(4,.52,(x,z)=>seg(.035,.02,.2,Wt,s2+.05,x,z),.4);
+    y=seg(.5,.33,.58,Wt,y); quads(.42,.2,y-.5,K,.39); y=seg(.33,.33,1.15,Wt,y); band(.33,.07,y-1.15,K); tunnel(.33,y-1,y-.1,.6); y=seg(.33,.33,.1,K,y);
+    y=seg(.33,.2,.85,Wt,y); y=seg(.195,.195,.42,SV,y); ring(4,.2,(x,z,a)=>{const o=new T.Mesh(new T.BoxGeometry(.05,.07,.05),DG);o.position.set(x,y-.2,z);tag(o,y)},.3); band(.195,.03,y-.42,K);
+    y=seg(.195,.05,.33,Wt,y); ring(3,.05,(x,z)=>strut([x*1.6,y-.02,z*1.6],[x*.7,y+.36,z*.7],.008,DG)); y=seg(.04,.04,.45,Wt,y+.34); y=ogive(.04,.16,y,Wt); ring(4,.045,(x,z)=>seg(.012,.018,.06,DG,y-.66,x,z));
+  } else if(id==='molniya'){     // R-7 family: tapered core, four conical strap-on boosters, lattice interstage, upper stages and fairing
+    const b=.3; ring(4,.25,(x,z,a)=>{seg(.135,.135,.35,GY,b,x,z); seg(.135,.035,1.6,GY,b+.35,x,z); ring(4,.06,(u,w)=>bell(.045,.16,b,x+u,z+w),.785); band(.135,.03,b+.3,DG,x,z); fin(.11,b,.3,.12,a,DG,x,z); strut([x*.6,b+1.2,z*.6],[x*.9,b+1.25,z*.9],.012,DG)},.785);
+    ring(4,.055,(x,z)=>bell(.045,.16,b,x,z),.785);
+    y=seg(.105,.15,1.3,GY,b); y=seg(.15,.15,.35,GY,y); band(.15,.03,y-.2,DG); y=seg(.15,.133,1.15,GY,y); const li=y; ring(8,.12,(x,z,a)=>{strut([x,li,z],[Math.cos(a+.39)*.12,li+.14,Math.sin(a+.39)*.12],.007,DG); strut([x,li+.14,z],[Math.cos(a+.39)*.12,li,Math.sin(a+.39)*.12],.007,DG)}); y=li+.14;
+    y=seg(.133,.133,.67,GY,y); band(.133,.025,y-.67,DG); band(.133,.025,y-.02,DG); y=seg(.135,.135,.42,Wt,y); y=ogive(.135,.42,y,Wt);
+  } else if(id==='atlas'){       // bare stainless "balloon" tank, jettisonable booster engines in the skirt, Centaur upper stage
+    const b=.28; bell(.07,.2,b); bell(.085,.24,b,.115); bell(.085,.24,b,-.115); bell(.025,.08,b+.2,0,.17); bell(.025,.08,b+.2,0,-.17);
+    y=seg(.2,.152,.36,SV,b); for(const sx of [1,-1]){const o=new T.Mesh(new T.BoxGeometry(.1,.42,.16),SV);o.position.set(sx*.16,b+.2,0);tag(o,b+.42)} band(.152,.02,y,DG);
+    y=seg(.152,.152,1.45,SV,y); band(.152,.015,y-.75,DG); tunnel(.152,b+.4,y-.05,HP,SV); tunnel(.152,b+.4,y-.05,-HP,SV); y=seg(.152,.152,.28,Wt,y); ribs(.155,.28,y-.28,30,GY);
+    y=seg(.152,.152,.6,Wt,y); band(.152,.02,y-.6,DG); y=seg(.152,.152,.2,Wt,y); band(.152,.012,y-.2,DG); y=ogive(.152,.5,y,Wt);
+  } else if(id==='cz3b'){        // core with four liquid strap-ons (each with a fin), lattice interstages, hydrogen third stage, wide fairing
+    const b=.28; ring(4,.29,(x,z,a)=>{seg(.113,.113,1.3,Wt,b,x,z); const o=ogive(.113,.3,b+1.3,Wt,x,z,1.5); bell(.06,.2,b,x,z); band(.113,.03,b+.9,RD,x,z); fin(.11,b,.42,.16,a,Wt,x,z); strut([x*.55,b+.2,z*.55],[x*.65,b+.25,z*.65],.012,DG); strut([x*.55,b+1.2,z*.55],[x*.65,b+1.15,z*.65],.012,DG)});
+    ring(4,.09,(x,z)=>bell(.055,.2,b,x,z),.785);
+    y=seg(.168,.168,2.3,Wt,b); band(.168,.06,b+1.75,BL); band(.168,.03,b+1.68,RD); tunnel(.168,b+.2,y,.785); tunnel(.168,b+.2,y,.785+Math.PI); const li=y; ring(12,.16,(x,z,a)=>strut([x,li,z],[Math.cos(a+.26)*.16,li+.16,Math.sin(a+.26)*.16],.008,DG)); y=li+.16;
+    y=seg(.168,.168,.95,Wt,y); band(.168,.03,y-.1,DG); y=seg(.168,.15,.16,DG,y); y=seg(.15,.15,.75,Wt,y); band(.15,.04,y-.4,BL); y=seg(.15,.2,.16,Wt,y); y=seg(.2,.2,.42,Wt,y); band(.2,.012,y-.42,DG); y=ogive(.2,.5,y,Wt);
+  } else if(id==='lvm3'){        // two segmented solid boosters beside a liquid core, cryogenic upper stage, ogive fairing
+    const b=.3; for(const x of [-.37,.37]){seg(.16,.16,2.2,Wt,b,x); ogive(.16,.42,b+2.2,Wt,x,0,1.4); bell(.13,.26,b,x); seg(.19,.16,.22,DG,b-.02,x); for(const yy of [.55,1.1,1.65]) band(.16,.025,b+yy,DG,x); strut([x*.55,b+.3,0],[x*.62,b+.3,0],.02,DG); strut([x*.55,b+1.9,0],[x*.62,b+1.9,0],.02,DG)}
+    bell(.085,.24,b,0,.09); bell(.085,.24,b,0,-.09);
+    y=seg(.2,.2,2.1,Wt,b); band(.2,.05,b+1.0,DG); ribs(.203,.3,b+1.75,36,GY); tunnel(.2,b+.1,y,HP); y=seg(.2,.2,.12,DG,y); y=seg(.2,.2,1.2,Wt,y); band(.2,.04,y-.55,RD); y=seg(.2,.25,.12,Wt,y); y=seg(.25,.25,.28,Wt,y); band(.25,.012,y-.28,DG); y=ogive(.25,.55,y,Wt);
+  } else if(id==='h2a'){         // foam-orange hydrogen/oxygen core, two solid boosters on struts, white fairing
+    const b=.32; for(const x of [-.335,.335]){seg(.125,.125,1.35,Wt,b,x); ogive(.125,.24,b+1.35,Wt,x,0,1.4); bell(.1,.24,b,x); seg(.15,.125,.16,DG,b-.02,x); band(.125,.03,b+.45,K,x); band(.125,.03,b+.9,K,x); strut([x*.58,b+.25,0],[x*.64,b+.25,0],.018,DG); strut([x*.58,b+1.15,0],[x*.64,b+1.2,0],.018,DG)}
+    bell(.12,.34,b); seg(.2,.2,.3,Wt,b);
+    y=seg(.2,.2,3.2,O,b+.3); ribs(.203,.32,b+1.25,40,O2); band(.2,.03,b+1.2,O2); band(.2,.03,b+1.6,O2); tunnel(.2,b+.35,y,HP,DG); tunnel(.2,b+.35,y,2.2,DG); y=seg(.2,.2,.3,Wt,y); ribs(.203,.3,y-.3,40,GY); y=seg(.2,.2,.45,O,y); y=seg(.2,.2,.72,Wt,y); band(.2,.012,y-.72,DG); band(.2,.012,y-.2,DG); y=ogive(.2,.55,y,Wt);
+  } else if(id==='falcon9'){     // nine engines in an octagon, four folded landing legs, grid fins on the black interstage, bulged fairing
+    const b=.3; bell(.05,.16,b); ring(8,.13,(x,z)=>bell(.05,.16,b,x,z)); seg(.2,.183,.14,K,b-.02);
+    y=seg(.183,.183,4.1,Wt,b); ring(4,.19,(x,z,a)=>{const sh=new T.Shape();sh.moveTo(-.09,0);sh.lineTo(.09,0);sh.lineTo(.035,1.1);sh.lineTo(-.035,1.1);sh.lineTo(-.09,0);const o=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.035,bevelEnabled:false}),K);o.position.set(x,b+.02,z);o.rotation.y=HP-a;tag(o,b+1.12)},.785);
+    tunnel(.183,b+.2,y,0,DG); band(.183,.02,b+2.0,GY); band(.183,.5,y-.5,GY);
+    y=seg(.183,.183,.45,K,y); ring(4,.21,(x,z,a)=>{const o=new T.Mesh(new T.BoxGeometry(.2,.02,.13),GY);o.position.set(x*1.25,y-.1,z*1.25);o.rotation.y=-a;tag(o,y-.1)},.785);
+    y=seg(.183,.183,1.15,Wt,y); band(.183,.02,y-1.15,DG); y=seg(.183,.26,.16,Wt,y); y=seg(.26,.26,.62,Wt,y); band(.26,.012,y-.62,DG); y=ogive(.26,.6,y,Wt,0,0,2.1);
+  } else {                       // SLS: foam-orange core with four RS-25s, two five-segment boosters, Orion under its launch-abort tower
+    const b=.34; for(const x of [-.62,.62]){seg(.26,.185,.34,Wt,b-.1,x); seg(.185,.185,4.5,Wt,b+.24,x); seg(.185,.12,.3,Wt,b+4.74,x); ogive(.12,.28,b+5.04,Wt,x); bell(.15,.3,b-.1,x); for(const yy of [.9,1.8,2.7,3.6]) band(.185,.03,b+.24+yy,K,x); band(.185,.07,b+4.5,K,x); strut([x*.68,b+.5,0],[x*.72,b+.5,0],.03,DG); strut([x*.68,b+4.4,0],[x*.72,b+4.45,0],.03,DG)}
+    ring(4,.22,(x,z)=>bell(.115,.3,b,x,z),.785); seg(.42,.42,.35,O2,b);
+    y=seg(.42,.42,6.05,O,b+.35); ribs(.425,.55,b+2.0,64,O2); band(.42,.03,b+1.98,O2); band(.42,.03,b+2.55,O2); ribs(.425,.3,y-.32,64,O2); for(const a of [.5,Math.PI-.5]){tunnel(.42,b+.5,y-.4,a,O2)} strut([.3,b+.6,.31],[.3,y-.5,.31],.022,O2); strut([-.3,b+.6,.31],[-.3,y-.5,.31],.022,O2);
+    y=seg(.42,.26,.85,O,y); y=seg(.26,.26,.5,Wt,y); band(.26,.02,y-.5,DG); y=seg(.25,.25,.4,Wt,y); band(.25,.03,y-.22,DG); const lasY=y; y=ogive(.26,.75,y,Wt,0,0,1.6); y=seg(.045,.045,.5,Wt,y-.06); ring(4,.05,(x,z)=>seg(.014,.022,.07,DG,lasY+.86,x,z)); y=ogive(.045,.14,y,Wt);
+  }
   g.userData.h=y; return g;
 }
 function siteInit(){
@@ -1018,7 +1057,7 @@ function siteSet(id){
   while(s.tower.children.length) s.tower.remove(s.tower.children[0]);
   const G_=new T.MeshLambertMaterial({color:0x8a8f98}), R_=new T.MeshLambertMaterial({color:0xb5483a}), box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);s.tower.add(o)};
   const th=H0*1.04+.6; box(1.1,th,1.1,rk.who.indexOf('アメリカ')===0?G_:R_,-2.6,th/2,-.4); for(let i=1;i<=4;i++) box(1.7,.12,.3,G_,-1.6,th*i/4.4,-.4); for(let i=0;i<Math.floor(th);i++) box(1.16,.05,1.16,new T.MeshLambertMaterial({color:0x5c6068}),-2.6,i+.5,-.4);
-  box(3.4,.5,3.4,G_,0,.5,0); if(rk.lat>28&&rk.lat<29&&rk.lon<0) for(let i=0;i<3;i++){const a=i*2.094+.5; box(.16,th*1.45,.16,G_,Math.cos(a)*10,th*.72,Math.sin(a)*10)}
+  box(3.6,.5,3.6,G_,0,.5,0); box(.3,th*.22,.3,G_,-2.6,th*1.13,-.4); if(rk.lat>28&&rk.lat<29&&rk.lon<0) for(let i=0;i<3;i++){const a=i*2.094+.5; box(.16,th*1.45,.16,G_,Math.cos(a)*10,th*.72,Math.sin(a)*10)}
   s.model.traverse(o=>{if(o.isMesh) o.position.y+=0}); s.padLift=.75; s.model.position.y=-H0/2;
   const la=rk.lat*Math.PI/180, lo=rk.lon*Math.PI/180; s.q.setFromUnitVectors(new T.Vector3(Math.cos(lo)*Math.cos(la),Math.sin(la),-Math.sin(lo)*Math.cos(la)),new T.Vector3(0,1,0));
 }
@@ -1035,7 +1074,7 @@ function siteRender(h,pitch,t,v){
   if(s.dropped){s.dropT+=.016; s.drop.position.y=-s.dropT*s.dropT*9-s.dropT*3; s.drop.position.x=-s.dropT*4; s.drop.rotation.z+=.004; s.drop.visible=s.dropT<5}
   const pa=s.smoke.geometry.attributes.position, lift=v?clamp((v.t-2.6)/7,0,1):0; for(let i=0;i<120;i++){const a=i*2.4, q=((i*.37+t*.25)%1), rad=(2+q*26)*lift; pa.setXYZ(i,Math.cos(a)*rad,.6+q*q*9*lift+Math.sin(i)*1.2,Math.sin(a)*rad*.8)} pa.needsUpdate=true; s.smoke.visible=!!v&&lift>0;
   cam.aspect=W/H; cam.far=30000; cam.updateProjectionMatrix();
-  if(v){const d=H0*1.7+9, up=clamp(h/60e3,0,1); cam.position.set(-d*.3,d*(.05+up*.45),d); cam.lookAt(0,-H0*.1-up*d*.25,0); if(burning&&h<3000&&!reduced){cam.position.x+=(Math.random()-.5)*.12;cam.position.y+=(Math.random()-.5)*.12}}
+  if(v){const d=H0*2.2+10, up=clamp(h/60e3,0,1); cam.position.set(-d*.3,d*(.1+up*.5),d); cam.lookAt(0,d*(.21-.1*up),0); if(burning&&h<3000&&!reduced){cam.position.x+=(Math.random()-.5)*.12;cam.position.y+=(Math.random()-.5)*.12}}
   else {const rad=H0*1.25+8, a=t*.28; cam.position.set(Math.sin(a)*rad,H0*.08+1.5,Math.cos(a)*rad); cam.lookAt(0,-rad*.27,0); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H)}
   G3.r.render(s.sc,cam); cam.far=4000;
 }
@@ -1087,38 +1126,75 @@ function reDraw(){
   g.restore();
   if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
 }
+// 軌道ってなに?: Newton's cannon. One slider (speed), one button (fire); too slow falls, fast enough keeps missing the ground
+const CR0=1.18, CF=7.9/Math.sqrt(1/CR0);
+function startCannon(){V={kind:'cannon',t:0,spd:4,shot:null,trails:[],msg:'',won:null,done:null,endT:0,pressed:false,step:canStep,draw:canDraw}; miniShow('発射',true)}
+function canStep(rdt){
+  const v=V; if(v.done){v.endT+=rdt; if(v.endT>1.2&&screen==='mini') showVres(); return}
+  const press=input.thrust&&!v.pressed; v.pressed=input.thrust; v.t+=rdt;
+  if(src.padTilt!==null) v.spd=Math.round((7.5+src.padRaw*4.5)*10)/10; const half=pad.getBoundingClientRect().width/2-36; knob.style.transform='translateX('+clamp((v.spd-7.5)/4.5,-1,1)*half+'px)';
+  if(press&&!v.shot){v.shot={p:[0,CR0],v:[v.spd/CF,0],sw:0,la:Math.PI/2,pts:[0,CR0],spd:v.spd,t:0}; v.msg=''; tone(180,.25,'sawtooth',.14,0,60)}
+  const s=v.shot; if(s){ const r0=Math.hypot(s.p[0],s.p[1]), sim=rdt*(r0>2.5?7:2.3), n=Math.max(1,Math.ceil(sim/.004)), dt=sim/n;
+    for(let i=0;i<n&&v.shot;i++){const r=Math.hypot(s.p[0],s.p[1]); s.v[0]-=s.p[0]/(r*r*r)*dt; s.v[1]-=s.p[1]/(r*r*r)*dt; s.p[0]+=s.v[0]*dt; s.p[1]+=s.v[1]*dt; s.t+=dt;
+      const a=Math.atan2(s.p[1],s.p[0]); let da=s.la-a; if(da>Math.PI) da-=2*Math.PI; if(da<-Math.PI) da+=2*Math.PI; s.sw+=da; s.la=a; if(i%6===0) s.pts.push(s.p[0],s.p[1]);
+      const end=(msg,win)=>{v.trails.push({pts:s.pts,win}); if(v.trails.length>7) v.trails.shift(); v.msg=msg; v.shot=null; if(win) v.won=win};
+      if(r<1) end('秒速'+s.spd.toFixed(1)+'km: 約'+Math.round(s.sw*6371/100)*100+'km先に落ちた。もっと速く',0);
+      else if(r>8.5) end('秒速'+s.spd.toFixed(1)+'km: 速すぎて、地球をはなれて飛び去った',0);
+      else if(s.sw>=2*Math.PI) end('秒速'+s.spd.toFixed(1)+'km: 地球を一周してもどってきた!',{spd:s.spd}); } }
+  if(v.won&&!v.shot){const e=Math.abs(v.won.spd-7.9); vEnd(true,'軌道に乗った','大砲の弾が地球を一周して、もどってきました。これが「軌道」です。弾はずっと落ちつづけていますが、横に速く進むので、落ちる分だけ丸い地面も下がっていき、いつまでも地面に届きません。ロケットが上ではなく横に速く飛ぶのは、このためです。',e<=.2?3:e<=.9?2:1,'発射の速さ 秒速'+v.won.spd.toFixed(1)+'km  ・  まんまるの軌道は秒速7.9km')}
+  prompt(v.shot?'':'つまみで速さを決めて「発射」。地球を一周できる速さは?');
+}
+function canDraw(){
+  const v=V, cx=W/2, cy=H*.6, R=Math.min(W,H)*.19, X=x=>cx+x*R, Y=y=>cy-y*R;
+  g.setTransform(dpr,0,0,dpr,0,0); g.fillStyle='#030407'; g.fillRect(0,0,W,H); const r=rng(41); g.fillStyle='#fff'; for(let i=0;i<120;i++){g.globalAlpha=.25+.6*r();g.fillRect(r()*W,r()*H,1.3,1.3)} g.globalAlpha=1;
+  const ag=g.createRadialGradient(cx,cy,R,cx,cy,R*1.12); ag.addColorStop(0,'rgba(120,190,255,.55)'); ag.addColorStop(1,'rgba(120,190,255,0)'); g.fillStyle=ag; g.beginPath(); g.arc(cx,cy,R*1.12,0,6.3); g.fill();
+  const eg=g.createRadialGradient(cx-R*.35,cy-R*.35,R*.1,cx,cy,R); eg.addColorStop(0,'#7cc4ff'); eg.addColorStop(.6,'#2a6fd6'); eg.addColorStop(1,'#0b2a66'); g.fillStyle=eg; g.beginPath(); g.arc(cx,cy,R,0,6.3); g.fill();
+  g.fillStyle='rgba(70,150,90,.85)'; for(const c of [[-.35,.25,.32,.2],[.3,-.1,.26,.34],[-.1,-.5,.3,.16]]){g.beginPath();g.ellipse(cx+c[0]*R,cy+c[1]*R,c[2]*R,c[3]*R,.5,0,6.3);g.fill()}
+  g.fillStyle='#8a8f98'; g.beginPath(); g.moveTo(X(-.09),Y(.99)); g.lineTo(X(0),Y(CR0-.02)); g.lineTo(X(.09),Y(.99)); g.fill(); g.fillStyle='#d9dadd'; g.fillRect(X(0)-2,Y(CR0)-4,16,7);
+  const path=(pts,col,w)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();for(let i=0;i<pts.length;i+=2){i?g.lineTo(X(pts[i]),Y(pts[i+1])):g.moveTo(X(pts[i]),Y(pts[i+1]))}g.stroke()};
+  for(const t of v.trails) path(t.pts,t.win?'rgba(111,208,140,.75)':'rgba(255,255,255,.28)',t.win?2.5:1.5);
+  if(v.shot){path(v.shot.pts.concat(v.shot.p),C.foil,2.5); g.fillStyle='#fff'; g.beginPath(); g.arc(X(v.shot.p[0]),Y(v.shot.p[1]),4,0,6.3); g.fill()}
+  g.save(); g.translate(0,74); g.textAlign='left'; g.fillStyle=C.soft; g.font=`700 11px ${BODY}`; g.fillText('発射の速さ',14,24); g.fillStyle=C.ink; g.font=`700 26px ${MONO}`; g.fillText('秒速 '+v.spd.toFixed(1)+' km',14,52);
+  g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(14,62,W-28,6); g.fillStyle=C.foil; g.fillRect(14,62,(W-28)*clamp((v.spd-3)/9,0,1),6); g.restore();
+  if(v.msg){g.fillStyle='rgba(6,7,11,.7)'; g.beginPath(); g.roundRect(14,H-50,W-28,34,8); g.fill(); label(v.msg,W/2,H-28,13,v.won?C.ok:C.ink)}
+  if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
+}
 const VB={
+ cannon:['軌道ってなに?',['高い山の上の大砲から、弾を真横にうちます。ニュートンが考えた実験です。','左下のつまみで速さを決めて、右下の「発射」をおします。','おそいと地面に落ち、速すぎると飛び去ります。地球をぐるりと一周する速さをさがしましょう。何度でも試せます。'],()=>startCannon()],
  launch:['打ち上げ',['目標は「地球を回る軌道」に乗ること。高度100km以上で、横向きの速さを秒速7.8kmにします。左上に2つの目標と達成度が出ます。','発射したら、左下のつまみを少しずつ右へ。右下の丸い計器で、白い針(今のかたむき)を金色の目もり(おすすめ)に合わせつづけます。','1段目の燃料がなくなったら、右下の「分離」をおして切りはなします。右上の小さな図は、ここまでの飛んだ道すじです。'],()=>startLaunch()],
- trans:['月へ向かう',['上から見た地図です。宇宙船は地球のまわりを回っています。','宇宙船が「ここで噴射」の印に来たら、右下の「噴射」を長おし。点線の先の◎が月の輪に入ったら、はなします。','月に着いたら「逆噴射」を長おし。減速して、月を回る軌道に入ります。'],()=>startTransfer()],
+ trans:['月へ向かう',['上から見た地図です。宇宙船は、地球を回る軌道にいます。ここから、月を回る軌道へ乗りかえます。','点線は「いま出発したら通る道」。月は動いているので、点線の先が「月の来る場所」に重なって緑になったら、右下の「噴射」を1回おします。','月に着いたら「逆噴射」を長おし。速さの針が緑に入ると、月の重力につかまって、月を回る軌道に入れます。'],()=>startTransfer()],
  re:['地球へ帰る',['月からの帰りは秒速約11km。エンジンではなく、地球の大気で減速します。','まず、つまみで突入の角度を緑の範囲に合わせます。浅いと大気にはじかれ、急だと強すぎる減速になります。','突入中は、つまみで機体の浮き沈みを調整します。右で浮き、左で沈みます。Gの針を赤に入れないように。','最後に、高度の針が緑に入ったら「パラシュート」をおします。'],()=>startRe()],
 };
 let vbKind='launch';
 function showVb(kind){vbKind=kind; const b=VB[kind]; $('vbEyebrow').textContent='月への旅'; $('vbName').textContent=b[0]; const ol=$('vbSteps'); ol.innerHTML=''; for(const t of b[1]){const li=document.createElement('li'); li.textContent=t; ol.appendChild(li)} show('vbrief')}
+const DVT=.265;   // the one departure burn: enough to stretch the orbit out to the Moon's distance
 const MU=.02, MR=12, MOONR=.3, OM=Math.sqrt(1/(MR*MR*MR)), TLEAD=1.34;
 const moonAt=(v,t)=>[MR*Math.cos(v.ma+OM*t),MR*Math.sin(v.ma+OM*t)];
 function tAcc(p,m){const r=Math.hypot(p[0],p[1]), dx=p[0]-m[0], dy=p[1]-m[1], d=Math.hypot(dx,dy); return [-p[0]/(r*r*r)-MU*dx/(d*d*d),-p[1]/(r*r*r)-MU*dy/(d*d*d)]}
-function startTransfer(){V={kind:'trans',t:0,p:[1.6,0],v:[0,Math.sqrt(1/1.6)],ma:2.6,fuel:.44,burned:false,tb:0,was:false,capT:0,done:null,endT:0,zoom:0,pred:null,near:false,step:transStep,draw:transDraw}; miniShow('噴射',false)}
+function startTransfer(){V={kind:'trans',t:0,p:[1.6,0],v:[0,Math.sqrt(1/1.6)],ma:2.6,fuel:.52,burned:false,tb:0,was:false,capT:0,done:null,endT:0,zoom:0,pred:null,near:false,step:transStep,draw:transDraw}; miniShow('噴射',false)}
 function transStep(rdt){
   const v=V; if(v.done){v.endT+=rdt; sfx.engine(false); if(v.endT>1.6&&screen==='mini') showVres(); return}
-  let m=moonAt(v,v.t), d=Math.hypot(v.p[0]-m[0],v.p[1]-m[1]); v.near=d<2.3; const burning=input.thrust&&v.fuel>0, r0=Math.hypot(v.p[0],v.p[1]);
-  $('burn').textContent=v.near?'逆噴射':'噴射'; sfx.engine(burning); v.burning=burning;
-  const sim=rdt*(burning?(v.near?.55:.12):v.near?1.4:v.burned&&r0>3?9:3), n=Math.max(1,Math.ceil(sim/.01)), dt=sim/n;
+  let m=moonAt(v,v.t), d=Math.hypot(v.p[0]-m[0],v.p[1]-m[1]); v.near=d<2.3; const burning=v.near&&input.thrust&&v.fuel>0, r0=Math.hypot(v.p[0],v.p[1]);
+  const press=input.thrust&&!v.pressed; v.pressed=input.thrust; v.kick=Math.max(0,(v.kick||0)-rdt);
+  if(press&&!v.burned&&!v.near){const sp=Math.hypot(v.v[0],v.v[1]); v.v[0]+=v.v[0]/sp*DVT; v.v[1]+=v.v[1]/sp*DVT; v.burned=true; v.tb=v.t; v.fuel-=DVT; v.kick=.9; sfx.alarm()}
+  $('burn').textContent=v.near?'逆噴射':'噴射'; sfx.engine(burning||v.kick>0); v.burning=burning||v.kick>0;
+  const sim=rdt*(burning?.55:v.kick>0?.25:v.near?1.4:v.burned?(r0>3?9:3):(v.pred&&(v.pred.ok||v.pred.best<4)?.45:1.5)), n=Math.max(1,Math.ceil(sim/.01)), dt=sim/n;
   for(let i=0;i<n&&!v.done;i++){
     m=moonAt(v,v.t); const mv=[-MR*OM*Math.sin(v.ma+OM*v.t),MR*OM*Math.cos(v.ma+OM*v.t)], rel=[v.v[0]-mv[0],v.v[1]-mv[1]], rs=Math.hypot(rel[0],rel[1]); d=Math.hypot(v.p[0]-m[0],v.p[1]-m[1]);
-    if(burning&&v.fuel>0){const near=d<2.3, th=near?.13:.5, sp=Math.hypot(v.v[0],v.v[1]), dir=near?[-rel[0]/rs,-rel[1]/rs]:[v.v[0]/sp,v.v[1]/sp]; v.v[0]+=dir[0]*th*dt; v.v[1]+=dir[1]*th*dt; v.fuel-=th*dt; if(!near&&!v.burned){v.burned=true;v.tb=v.t}}
+    if(burning&&d<2.3){v.v[0]-=rel[0]/rs*.13*dt; v.v[1]-=rel[1]/rs*.13*dt; v.fuel-=.13*dt} v.rs=rs; v.vcap=Math.sqrt(2*MU/d);
     const a=tAcc(v.p,m); v.v[0]+=a[0]*dt; v.v[1]+=a[1]*dt; v.p[0]+=v.v[0]*dt; v.p[1]+=v.v[1]*dt; v.t+=dt;
-    const r=Math.hypot(v.p[0],v.p[1]), left=Math.round(clamp(v.fuel/.44,0,1)*100), days=((v.t-v.tb)*.054).toFixed(1);
+    const r=Math.hypot(v.p[0],v.p[1]), left=Math.round(clamp(v.fuel/.52,0,1)*100), days=((v.t-v.tb)*.1).toFixed(1);
     if(r<1) vEnd(false,'地球に落ちた','地球の大気圏に落ちました。噴射は進む向きへの加速です。回りながら、印の場所で長おしします。');
     else if(d<MOONR) vEnd(false,'月にぶつかった','月にぶつかりました。◎が月のど真ん中ではなく、少し外側にくるところで噴射を止めましょう。');
-    else if(d<2.3){v.was=true; if(rs*rs/2-MU/d<0){v.capT+=dt; if(v.capT>2.2) vEnd(true,'月を回る軌道に入った','月を回る軌道に入りました。月は動いているので、今いる場所ではなく、着くころに月が来る場所をねらって出発します。着いたら逆噴射で減速しないと、通りすぎてしまいます。',left>=32?3:left>=26?2:1,'残り燃料 '+left+'%  ・  出発から約'+days+'日')} else v.capT=0}
+    else if(d<2.3){v.was=true; if(rs*rs/2-MU/d<0){v.capT+=dt; if(v.capT>2.2) vEnd(true,'月を回る軌道に入った','月を回る軌道に入りました。月は動いているので、今いる場所ではなく、着くころに月が来る場所をねらって出発します。着いたら逆噴射で減速しないと、通りすぎてしまいます。',left>=27?3:left>=20?2:1,'残り燃料 '+left+'%  ・  出発から約'+days+'日')} else v.capT=0}
     else if(v.was&&d>3.2) vEnd(false,'月を通りすぎた','月を通りすぎました。減速しなければ、月の重力で向きを変えて地球の方へもどります。アポロ13号やアルテミスIIは、この「自由帰還軌道」を使って帰りました。',0,'出発から約'+days+'日');
     else if(v.burned&&!v.was&&v.t-v.tb>80) vEnd(false,'月と出会えなかった','月と出会えませんでした。月は動いています。「ここで噴射」の印で出発すると、着くころにちょうど月が来ます。');
   }
-  if(!v.near&&!v.done){const p=[v.p[0],v.p[1]], q=[v.v[0],v.v[1]], pts=[]; let t=v.t, best=99, cp=null, cm=null;   // where the present path leads
+  if(!v.near&&!v.done){const p=[v.p[0],v.p[1]], q=[v.v[0],v.v[1]], pts=[]; let t=v.t, best=99, cp=null, cm=null, hit=false; if(!v.burned){const sp=Math.hypot(q[0],q[1]); q[0]+=q[0]/sp*DVT; q[1]+=q[1]/sp*DVT}   // where the path leads (before departure: where it would lead if you left now)
     for(let i=0;i<1500;i++){const mm=moonAt(v,t), a=tAcc(p,mm); q[0]+=a[0]*.05; q[1]+=a[1]*.05; p[0]+=q[0]*.05; p[1]+=q[1]*.05; t+=.05; const dd=Math.hypot(p[0]-mm[0],p[1]-mm[1]);
-      if(i%4===0) pts.push(p[0],p[1]); if(dd<best){best=dd;cp=[p[0],p[1]];cm=mm} if(Math.hypot(p[0],p[1])<1||dd<MOONR||(dd<1.2&&i>40)) break}
-    v.pred={pts,best,cp,cm}}
-  prompt(v.near?(v.capT>0?'つかまった! そのまま':'月のそばで「逆噴射」を長おし。減速して月につかまる'):!v.burned?'ロケットが「ここで噴射」に来たら、「噴射」を長おし':v.pred&&v.pred.best>1.3&&v.fuel>.14?'点線の先の◎が月の丸に重なるまで、噴射をつづける':'あとは月まで飛ぶだけ。着いたら逆噴射');
+      if(i%4===0) pts.push(p[0],p[1]); if(dd<best){best=dd;cp=[p[0],p[1]];cm=mm} if(dd<MOONR){hit=true;break} if(Math.hypot(p[0],p[1])<1||(dd>best+1&&best<2.3)) break}
+    v.pred={pts,best,cp,cm,ok:best<1.9&&best>.42&&!hit,hit:hit||best<=.42}}
+  prompt(v.near?(v.capT>0?'つかまった! 指をはなして待つ':'「逆噴射」を長おし。速さの針が緑に入るまで減速'):!v.burned?(v.pred&&v.pred.ok?'いまだ! 点線が緑のうちに「噴射」を1回おす':'点線の先が、月の来る場所(点線の丸)に重なるまで待つ'):'あとは月まで約3日。着いたら「逆噴射」を長おし');
 }
 function transDraw(){
   const v=V, m=moonAt(v,v.t); v.zoom+=((v.near?1:0)-v.zoom)*.06; const z=v.zoom, sc=(Math.min(W,H*.8)/30)*(1-z)+(W/6.5)*z, ox=m[0]*z, oy=m[1]*z, X=x=>W/2+(x-ox)*sc, Y=y=>H*.48-(y-oy)*sc;
@@ -1127,18 +1203,20 @@ function transDraw(){
   const er=Math.max(9,sc), eg=g.createRadialGradient(X(0)-er*.3,Y(0)-er*.3,1,X(0),Y(0),er); eg.addColorStop(0,'#8fd0ff'); eg.addColorStop(.6,'#2a6fd6'); eg.addColorStop(1,'#0b2a66'); g.fillStyle=eg; g.beginPath(); g.arc(X(0),Y(0),er,0,6.3); g.fill(); label('地球',X(0),Y(0)+er+15,11,C.soft);
   g.strokeStyle='rgba(255,255,255,.12)'; g.beginPath(); g.arc(X(m[0]),Y(m[1]),2.3*sc,0,6.3); g.stroke();
   const mr=Math.max(5,MOONR*sc); g.fillStyle='#b9b7b0'; g.beginPath(); g.arc(X(m[0]),Y(m[1]),mr,0,6.3); g.fill(); g.fillStyle='#8e8c86'; for(const c of [[-.3,-.2,.22],[.25,.3,.16],[.2,-.35,.12]]){g.beginPath();g.arc(X(m[0])+c[0]*mr,Y(m[1])+c[1]*mr,c[2]*mr,0,6.3);g.fill()} label('月',X(m[0]),Y(m[1])-mr-8,11,C.soft);
-  if(!v.burned){const a=v.ma+OM*v.t+TLEAD-Math.PI, bx=X(1.6*Math.cos(a)), by=Y(1.6*Math.sin(a)); g.fillStyle=C.foil; g.beginPath(); g.arc(bx,by,5,0,6.3); g.fill(); label('ここで噴射',bx+Math.cos(a)*46,by-Math.sin(a)*24+4,12,C.foil)}
-  if(v.pred&&!v.near){const P=v.pred, ok=P.best<1.3; g.fillStyle=ok?C.ok:C.foil; for(let i=0;i<P.pts.length;i+=2){g.beginPath();g.arc(X(P.pts[i]),Y(P.pts[i+1]),1.4,0,6.3);g.fill()}
-    if(v.burned&&P.cp){g.strokeStyle=ok?C.ok:C.foil; g.lineWidth=2; g.beginPath(); g.arc(X(P.cp[0]),Y(P.cp[1]),6,0,6.3); g.stroke(); g.beginPath(); g.arc(X(P.cp[0]),Y(P.cp[1]),2,0,6.3); g.stroke(); g.setLineDash([3,3]); g.beginPath(); g.arc(X(P.cm[0]),Y(P.cm[1]),mr+3,0,6.3); g.stroke(); g.setLineDash([])}}
+  if(!v.burned){const a0=v.ma+OM*v.t-Math.PI, a=a0+1.5; g.strokeStyle=C.foil; g.lineWidth=5; g.beginPath(); g.arc(X(0),Y(0),1.6*sc,-(a0+1.7),-(a0+1.3)); g.stroke(); label('出発はここ',X(1.6*Math.cos(a))+Math.cos(a)*44,Y(1.6*Math.sin(a))-Math.sin(a)*22+4,12,C.foil)}
+  if(v.pred&&!v.near){const P=v.pred, ok=P.ok; g.fillStyle=ok?C.ok:v.burned?C.foil:'rgba(240,86,74,.8)'; for(let i=0;i<P.pts.length;i+=2){g.beginPath();g.arc(X(P.pts[i]),Y(P.pts[i+1]),1.4,0,6.3);g.fill()}
+    if(P.cp&&P.best<6){g.strokeStyle=ok?C.ok:'rgba(240,86,74,.9)'; if(!v.burned) label(ok?'月と出会える':P.hit?'月にぶつかる':'月とすれちがう',X(P.cm[0]),Y(P.cm[1])+mr+22,11,ok?C.ok:C.bad); g.lineWidth=2; g.beginPath(); g.arc(X(P.cp[0]),Y(P.cp[1]),6,0,6.3); g.stroke(); g.beginPath(); g.arc(X(P.cp[0]),Y(P.cp[1]),2,0,6.3); g.stroke(); g.setLineDash([3,3]); g.beginPath(); g.arc(X(P.cm[0]),Y(P.cm[1]),mr+3,0,6.3); g.stroke(); g.setLineDash([])}}
   const sp=Math.hypot(v.v[0],v.v[1]), a=Math.atan2(-v.v[1],v.v[0]); g.save(); g.translate(X(v.p[0]),Y(v.p[1])); g.rotate(a);
   if(v.burning){g.fillStyle='#ffb050'; g.beginPath(); const s=v.near?1:-1; g.moveTo(s*6,-3); g.lineTo(s*(16+Math.random()*6),0); g.lineTo(s*6,3); g.fill()}
   g.fillStyle='#fff'; g.beginPath(); g.moveTo(9,0); g.lineTo(-6,-5); g.lineTo(-6,5); g.closePath(); g.fill(); g.restore();
   g.save(); g.translate(0,74); g.textAlign='left'; g.fillStyle=C.soft; g.font=`700 11px ${BODY}`; g.fillText(v.near?'月の近く':'月へ向かう',14,24); g.fillText('燃料',W-124,24);
-  g.fillStyle=C.ink; g.font=`700 22px ${MONO}`; g.fillText(v.burned?'出発から '+((v.t-v.tb)*.054).toFixed(1)+' 日':'地球を回っている',14,48);
-  g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(W-124,32,110,8); g.fillStyle=v.fuel<.08?C.bad:C.foil; g.fillRect(W-124,32,110*clamp(v.fuel/.44,0,1),8); g.restore();
+  g.fillStyle=C.ink; g.font=`700 22px ${MONO}`; g.fillText(v.burned?'出発から '+((v.t-v.tb)*.1).toFixed(1)+' 日':'地球を回っている',14,48);
+  g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(W-124,32,110,8); g.fillStyle=v.fuel<.08?C.bad:C.foil; g.fillRect(W-124,32,110*clamp(v.fuel/.52,0,1),8);
+  if(v.near&&v.rs){const bw=W-28, fr=clamp(v.rs/.4,0,1), cf=clamp(v.vcap/.4,0,1); g.fillStyle=C.soft; g.font=`700 11px ${BODY}`; g.fillText('月から見た速さ  (緑まで落とすと、月につかまる)',14,78); g.fillStyle='rgba(240,86,74,.5)'; g.fillRect(14,84,bw,10); g.fillStyle='rgba(111,208,140,.8)'; g.fillRect(14,84,bw*cf,10); g.fillStyle='#fff'; g.fillRect(14+bw*fr-2,80,4,18)}
+  g.restore();
   if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
 }
-const VOY=[{id:'launch',name:'打ち上げ',sub:'地球を回る軌道に乗せる',go:()=>showVb('launch')},{id:'trans',name:'月へ向かう',sub:'月の先回りをして出発し、着いたら逆噴射',go:()=>showVb('trans')},{id:'land',name:'月面に降りる',sub:'年表の9つの任務へ',go:()=>showHome()},{id:'re',name:'地球へ帰る',sub:'大気圏に突入し、パラシュートで着水',go:()=>showVb('re')}];
+const VOY=[{id:'cannon',name:'軌道ってなに?',sub:'大砲の実験で、地球を一周する速さをさがす',go:()=>showVb('cannon')},{id:'launch',name:'打ち上げ',sub:'地球を回る軌道に乗せる',go:()=>showVb('launch')},{id:'trans',name:'月へ向かう',sub:'月の先回りをして出発し、着いたら逆噴射',go:()=>showVb('trans')},{id:'land',name:'月面に降りる',sub:'年表の9つの任務へ',go:()=>showHome()},{id:'re',name:'地球へ帰る',sub:'大気圏に突入し、パラシュートで着水',go:()=>showVb('re')}];
 function showVoy(){ save.voy=save.voy||{}; const ul=$('voyList'); ul.innerHTML='';
   VOY.forEach((s,i)=>{const li=document.createElement('li'), b=document.createElement('button'); b.className='row'; b.type='button';
     b.innerHTML=`<span class="yr">${i+1}</span><span class="nm">${s.name}<small>${s.sub}</small></span><span class="st">${s.id==='land'?'年表へ':starStr(save.voy[s.id]||0)}</span>`; b.addEventListener('click',()=>{wake();s.go()}); li.appendChild(b); ul.appendChild(li)});
@@ -1146,11 +1224,11 @@ function showVoy(){ save.voy=save.voy||{}; const ul=$('voyList'); ul.innerHTML='
 }
 function showVres(){ const d=V.done, k=V.kind; save.voy=save.voy||{}; if(d.ok){save.voy[k]=Math.max(save.voy[k]||0,d.stars);store()}
   $('vres').classList.toggle('fail',!d.ok); $('vEyebrow').textContent='月への旅  ・  '+VB[k][0]; $('vTitle').textContent=d.title; $('vStars').hidden=!d.ok; $('vStars').innerHTML=starStr(d.stars); $('vText').textContent=d.text; $('vStat').textContent=d.stat;
-  $('vNext').hidden=!d.ok||k==='re'; $('vNext').textContent=k==='launch'?'つぎへ: 月へ向かう':'つぎへ: 月面に降りる'; show('vres'); }
+  $('vNext').hidden=!d.ok||k==='re'; $('vNext').textContent=k==='cannon'?'つぎへ: 打ち上げ':k==='launch'?'つぎへ: 月へ向かう':'つぎへ: 月面に降りる'; show('vres'); }
 $('voyBtn').addEventListener('click',()=>{wake();showVoy()}); $('voyHome').addEventListener('click',showHome); $('vBack').addEventListener('click',showVoy);
 $('vRetry').addEventListener('click',()=>{wake(); VB[V.kind][2]()});
 $('vbGo').addEventListener('click',()=>{wake(); VB[vbKind][2]()}); $('vbBack').addEventListener('click',showVoy);
-$('rzBtn').addEventListener('click',()=>{wake();showRz(rzi)}); $('rzPrev').addEventListener('click',()=>showRz(rzi-1)); $('rzNext').addEventListener('click',()=>showRz(rzi+1)); $('rzHome').addEventListener('click',showHome); $('rzFly').addEventListener('click',()=>{wake(); save.rocket=RIDS[rzi]; store(); showVb('launch')}); $('vNext').addEventListener('click',()=>{wake(); V.kind==='launch'?showVb('trans'):showHome()});
+$('rzBtn').addEventListener('click',()=>{wake();showRz(rzi)}); $('rzPrev').addEventListener('click',()=>showRz(rzi-1)); $('rzNext').addEventListener('click',()=>showRz(rzi+1)); $('rzHome').addEventListener('click',showHome); $('rzFly').addEventListener('click',()=>{wake(); save.rocket=RIDS[rzi]; store(); showVb('launch')}); $('vNext').addEventListener('click',()=>{wake(); V.kind==='cannon'?showVb('launch'):V.kind==='launch'?showVb('trans'):showHome()});
 
 /* ---------- boot ---------- */
 function resize(){const r=cv.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(240,r.height); dpr=Math.min(window.devicePixelRatio||1,3); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); if(G3){G3.r.setPixelRatio(Math.min(dpr,2));G3.r.setSize(W,H,false)}}
@@ -1159,6 +1237,6 @@ function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(V){V.st
 init3d(); showHome(); if(!save.seenHow) show('how'); resize(); addEventListener('resize',resize);
 if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
 requestAnimationFrame(frame);
-window.__tsuki={get V(){return V},startLaunch,startTransfer,startRe,showRz,guideP,src,M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
+window.__tsuki={get V(){return V},startLaunch,startTransfer,startRe,startCannon,showRz,guideP,src,M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
 })();
 </script>
