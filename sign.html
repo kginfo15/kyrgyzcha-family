@@ -310,6 +310,18 @@
   nav.tabs button svg{box-sizing:content-box;padding:4px 14px;border-radius:99px}
   nav.tabs button.on svg{background:var(--tint)}
   .swatches{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .busy{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:90;background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:700;display:none;box-shadow:0 8px 20px rgba(18,20,43,.25)}
+  .busy.show{display:block}
+  .prow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;background:#fff;border-radius:18px;padding:13px 14px;margin-bottom:8px;font-family:inherit;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(18,20,43,.05),0 6px 18px rgba(18,20,43,.05)}
+  .prow[disabled]{opacity:.45}
+  .prow .pt{flex:1;min-width:0} .prow .pt b{display:block;font-size:15px} .prow .pt span{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+  .prow .pn{flex:none;min-width:38px;text-align:center;font-weight:800;font-size:17px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--g2));border-radius:99px;padding:5px 10px}
+  .result{padding:26px 18px;text-align:center;border-radius:24px;margin-top:10px}
+  .result .rt{font-size:24px;font-weight:800;margin-bottom:4px}
+  .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0}
+  .rgrid>div{border-radius:18px;padding:12px 4px}
+  .rgrid b{display:block;font-size:26px} .rgrid span{font-size:12px;font-weight:700}
+  .rok{background:#D3F9D8;color:#1B6B2F} .rmb{background:#FFF3BF;color:#7A5B00} .rno{background:#FFE3D3;color:#A53E00}
 </style>
 </head>
 <body>
@@ -335,6 +347,7 @@
 <main id="main"></main>
 <div id="modal"></div>
 <div id="toast" class="toast"></div>
+<div id="busy" class="busy" data-notr="1"></div>
 
 <script>
 "use strict";
@@ -879,7 +892,7 @@ rebuildMap();
 
 /* ===== 保存 ===== */
 var K={cats:"signApp_v1_cats",meta:"signApp_v1_meta",custom:"signApp_v1_custom",prog:"signApp_v1_progress",notes:"signApp_v1_notes",set:"signApp_v1_settings",hist:"signApp_v1_history",sess:"signApp_v1_session"};
-var APP_VERSION="3.2";
+var APP_VERSION="3.4";
 var LADDER_DAYS=[1,3,7,14,30,60];
 var memStore={};
 function lget(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return (k in memStore)?memStore[k]:d;}}
@@ -917,7 +930,7 @@ var RU={
 "レッスンで習った動きを入れる":"Добавить жест с урока","収録を追加・差し替え":"Добавить или заменить запись",
 "動画からアニメを作る":"Сделать анимацию из видео","動画からアニメを作る（差し替え）":"Сделать анимацию из видео (заменить)",
 "動画のまま保存":"Сохранить как видео","動画のまま保存（差し替え）":"Сохранить как видео (заменить)",
-"動画を送る":"Отправить видео","動画を取り出す（保存・送る）":"Сохранить / отправить видео","動画はどこにある？":"Где хранятся видео?","アニメ削除":"Удалить анимацию","動画削除":"Удалить видео",
+"動画を送る":"Отправить видео","動画を取り出す（保存・送る）":"Сохранить / отправить видео","動画はどこにある？":"Где хранятся видео?","動画を小さくして保存":"Сжимать видео при сохранении","アニメ削除":"Удалить анимацию","動画削除":"Удалить видео",
 "習った日":"Дата урока","まだ収録していません":"Пока не записано","まだ例文がありません。":"Примеров пока нет.","＋ 例文を追加する":"＋ Добавить пример",
 "ロシア語の文（例：Сегодня понедельник.）":"Фраза по-русски (например: Сегодня понедельник.)",
 "日本語の意味（例：今日は月曜日です。）":"Перевод на японский (необязательно)","英語の意味（なくてもOK）":"Перевод на английский (необязательно)",
@@ -990,10 +1003,18 @@ var RU={
 "動画を保存しました":"Видео сохранено","復元しました":"Восстановлено","日本語かロシア語を入れてください":"Введите слово","準備できました。もう一度押してください":"Готово. Нажмите ещё раз",
 "読み込めませんでした":"Не удалось загрузить","送れるアニメがありません":"Нет анимаций для отправки","対象のカードがありません":"Нет карточек","今日の新しいカードは上限に達しました":"Лимит новых карточек на сегодня исчерпан",
 "元の動画も端末に残す（表情や口の形を見返したい時）":"Сохранить и исходное видео (чтобы видеть мимику и губы)","この動画は読み込めませんでした":"Не удалось открыть это видео","動画の読み込みに時間がかかりすぎました":"Видео загружается слишком долго",
+"練習のしかた":"Как тренироваться","思い出してから答えを見る":"Сначала вспомнить","見本を見てまねる":"Смотреть и повторять","1回の数":"Сколько за раз","ぜんぶ":"Все",
+"何を練習する？":"Что повторяем?","おまかせ":"На выбор приложения","今日習ったもの → 復習の時期のもの → 最近のもの、の順にまぜます":"Сегодняшние → пора повторить → недавние",
+"今日習った手話":"Жесты с сегодняшнего урока","習った日が今日のカード":"Карточки с сегодняшней датой урока","復習の時期が来た手話":"Пора повторить","忘れかけるころに出します":"Показываем, когда начинаете забывать",
+"最近のレッスン":"Последние уроки","直近3回分のレッスンで習ったもの":"Жесты с трёх последних уроков","苦手な手話":"Трудные жесты","何度か「できない」を押したもの":"Где вы несколько раз нажимали «Не могу»",
+"はじめに見本（自分のアニメ・動画）が出ます。同じように手を動かしてから、できたかどうかを押します。習ったばかりの時におすすめ。":"Сначала показывается образец (ваша анимация или видео). Повторите жест и отметьте, получилось ли. Удобно сразу после урока.",
+"先に単語だけが出ます。手話を思い出して手を動かしてから、答えを見ます。覚えたかどうかの確認におすすめ。":"Сначала показывается только слово. Вспомните жест, покажите его и посмотрите ответ. Удобно для проверки.",
+"見本を見て、同じように手を動かしてみよう":"Посмотрите образец и повторите жест","おつかれさま！":"Отлично!","ぜんぶできました！":"Всё получилось!","ホームへ戻る":"На главную",
 "今日の分は終わりました":"На сегодня всё","まず「レッスンで習った手話を追加」から始めよう":"Сначала запишите жест с урока","今日の練習":"Тренировка","一覧へ戻る":"К списку"
 };
 function ruLabel(x){return RU[x]||x;}
 var RU_RX=[
+[/^できなかった (\d+)枚をもう一度$/,"Повторить то, что не получилось ($1)"],[/^・(\d+)枚$/," · $1"],
 [/^収録したものを全部まとめる（(\d+)件）$/,"Собрать всё записанное ($1)"],[/^を追加（(\d+)本はすでに入っているのでそのまま）$/," добавлено ($1 уже были — оставлены)"],
 [/^(\d+)件$/,"$1"],[/^(\d+)本$/,"$1"],[/^(\d+)枚$/,"$1"],
 [/^(.+) の分だけ（(\d+)件）$/,"Только за $1 ($2)"],[/^(.+)　(\d+)件$/,"$1 · $2"],[/^(.+) の分：$/,"За $1: "],
@@ -1032,6 +1053,7 @@ var RU_BLOCK={
  "Записей пока нет. <b>Снимите на видео</b> жест с урока (или выберите видео преподавателя) — записи появятся здесь по датам уроков. Видео превращается в <b>анимацию</b> из линий рук и тела, которую можно отправить другим."
 };
 var RU_BPRE=[
+["ONにすると、保存する時に動画を小さくします","При сохранении видео сжимается (качество чуть ниже, без звука) — занимает примерно в 10 раз меньше места. Исходное видео не меняется."],
 ["動画とアニメは、このアプリ（ブラウザ）の中に入っています。","Видео и анимации хранятся <b>внутри этого приложения (в браузере)</b>, а не в «Фото» или «Файлах».<br>Как достать: <b>①</b> на карточке «Сохранить / отправить видео» — по одному; <b>②</b> «Создать копию» — всё в одном zip (видео в папке videos); <b>③</b> «Поделиться» — отправить ученикам."],
 ["収録したアニメと動画を1つのファイルにまとめて","Записанные <b>анимации и видео</b> собираются в один файл — его можно отправить через WhatsApp, Telegram, AirDrop и т. д. Получателю достаточно нажать «Загрузить файл обмена»."],
 ["合言葉を入れると、共有ファイルにかぎがかかります。","С паролем файл <b>шифруется</b>: открыть его смогут только те, у кого введён тот же пароль. Даже если файл попадёт к посторонним, содержимое они не увидят. Пароль сообщайте ученикам лично."],
@@ -1213,13 +1235,53 @@ function buildQueue(scope){
   else ids=[];
   return ids;
 }
-function startSession(scope,label){
-  var list=buildQueue(scope);
+function startSession(scope,label,opts){
+  var list=buildQueue(scope);opts=opts||{};
+  if(opts.size&&list.length>opts.size)list=list.slice(0,opts.size);
   if(!list.length){toast(scope.type==="new"?"今日の新しいカードは上限に達しました":"対象のカードがありません");return;}
-  ui.session={list:list,pos:0,revealed:false,label:label||"",back:ui.view};
+  ui.session={list:list,pos:0,revealed:false,label:label||"",back:ui.view,watch:!!opts.watch,n0:list.length,res:{ok:0,maybe:0,no:0},miss:[]};
   saveUI();render();window.scrollTo(0,0);
 }
 function endSession(){ui.session=null;saveUI();render();}
+/* ===== 今日の練習モード ===== */
+function practiceSets(){
+  var today=todayKey(),ld=lessonDates();
+  var tdy=CARDS.filter(function(c){return learnedOf(c)===today;}).map(function(c){return c.id;});
+  var due=dueIds();
+  var rec=[];ld.slice(0,3).forEach(function(g){g.cards.forEach(function(c){rec.push(c.id);});});
+  var own=CARDS.filter(hasOwn).map(function(c){return c.id;});
+  var mix=[],seen={};
+  function add(a){a.forEach(function(id){if(!seen[id]){seen[id]=1;mix.push(id);}});}
+  add(tdy);add(due);add(rec);
+  add(own.slice().sort(function(a,b){return ((progress[a]||{}).lastReviewed||0)-((progress[b]||{}).lastReviewed||0);}));
+  add(newCandidates());
+  return {today:tdy,due:due,recent:rec,mix:mix,weak:CARDS.map(function(c){return c.id;}).filter(isWeak)};
+}
+function practiceSheet(){
+  var ps=practiceSets(),size=ui.pSize||10,style=settings.pStyle||"recall";
+  function row(key,title,sub,n){return '<button class="prow" data-act="pstart" data-val="'+key+'"'+(n?'':' disabled')+'><span class="pt"><b>'+title+'</b><span>'+sub+'</span></span><span class="pn">'+n+'</span></button>';}
+  var h='<h3>今日の練習</h3>';
+  h+='<div class="setrow"><div class="lab">練習のしかた</div><div class="seg">'+
+     '<button class="'+(style==="recall"?"on":"")+'" data-act="pstyle" data-val="recall">思い出してから答えを見る</button>'+
+     '<button class="'+(style==="watch"?"on":"")+'" data-act="pstyle" data-val="watch">見本を見てまねる</button></div>'+
+     '<div class="small muted" style="margin-top:-6px">'+(style==="watch"?'はじめに見本（自分のアニメ・動画）が出ます。同じように手を動かしてから、できたかどうかを押します。習ったばかりの時におすすめ。':'先に単語だけが出ます。手話を思い出して手を動かしてから、答えを見ます。覚えたかどうかの確認におすすめ。')+'</div></div>';
+  h+='<div class="setrow"><div class="lab">1回の数</div><div class="seg">'+[5,10,20,999].map(function(n){
+       return '<button class="'+(size===n?"on":"")+'" data-act="psize" data-val="'+n+'">'+(n===999?"ぜんぶ":n)+'</button>';}).join("")+'</div></div>';
+  h+='<div class="setrow"><div class="lab">何を練習する？</div>'+
+     row("mix","おまかせ","今日習ったもの → 復習の時期のもの → 最近のもの、の順にまぜます",Math.min(size,ps.mix.length))+
+     row("today","今日習った手話","習った日が今日のカード",ps.today.length)+
+     row("due","復習の時期が来た手話","忘れかけるころに出します",ps.due.length)+
+     row("recent","最近のレッスン","直近3回分のレッスンで習ったもの",ps.recent.length)+
+     row("weak","苦手な手話","何度か「できない」を押したもの",ps.weak.length)+'</div>';
+  h+='<button class="btn dark full" data-act="closesheet">閉じる</button>';
+  openSheet(h);
+}
+function practiceStart(key){
+  var ps=practiceSets(),ids=ps[key]||[],size=ui.pSize||10;
+  if(!ids.length){toast("対象のカードがありません");return;}
+  closeSheet();
+  startSession({type:"ids",ids:ids},{mix:"おまかせ",today:"今日習った手話",due:"今日の復習",recent:"最近のレッスン",weak:"苦手"}[key],{size:size,watch:(settings.pStyle==="watch")});
+}
 
 /* ===== 自分の動画（IndexedDB・端末内のみ） ===== */
 var dbP=null, urlCache={};
@@ -1247,13 +1309,49 @@ function fillOwnVideos(root){
       .catch(function(){});
   });
 }
+/* ----- 動画を小さくして保存（長辺640px・約0.9Mbps・音なし）。うまくいかない時は元の動画をそのまま使う ----- */
+function busy(msg){var b=document.getElementById("busy");if(!b)return;if(msg){b.textContent=msg;b.className="busy show";}else b.className="busy";}
+function compressVideo(file,onProg){
+  return new Promise(function(resolve){
+    if(settings.shrink===false||!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){resolve(file);return;}
+    var done=false,v=document.createElement("video"),url=URL.createObjectURL(file),timer=null;
+    function fin(b){
+      if(done)return;done=true;clearTimeout(timer);
+      try{v.pause();}catch(e){} URL.revokeObjectURL(url);v.remove();
+      resolve(b&&b.size>1000&&b.size<file.size*0.85?b:file);
+    }
+    v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.preload="auto";
+    v.style.cssText="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none";
+    document.body.appendChild(v);
+    v.onerror=function(){fin(null);};
+    timer=setTimeout(function(){fin(null);},20000);
+    v.onloadedmetadata=function(){
+      try{
+        var vw=v.videoWidth,vh=v.videoHeight,dur=v.duration;
+        if(!vw||!vh||!isFinite(dur)||dur<=0||dur>90){fin(null);return;}
+        var sc=Math.min(1,640/Math.max(vw,vh)),w=Math.round(vw*sc/2)*2,h=Math.round(vh*sc/2)*2;
+        var cv=document.createElement("canvas");cv.width=w;cv.height=h;var ctx=cv.getContext("2d");
+        var mime=["video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].filter(function(m){return MediaRecorder.isTypeSupported(m);})[0];
+        if(!mime){fin(null);return;}
+        var rec=new MediaRecorder(cv.captureStream(24),{mimeType:mime,videoBitsPerSecond:900000}),chunks=[];
+        rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+        rec.onstop=function(){fin(new Blob(chunks,{type:mime.split(";")[0]}));};
+        rec.onerror=function(){fin(null);};
+        function draw(){if(done)return;ctx.drawImage(v,0,0,w,h);if(onProg)onProg(Math.min(1,v.currentTime/dur));if(!v.ended)requestAnimationFrame(draw);}
+        v.onended=function(){ctx.drawImage(v,0,0,w,h);setTimeout(function(){try{rec.stop();}catch(e){fin(null);}},200);};
+        clearTimeout(timer);timer=setTimeout(function(){fin(null);},(dur*2+20)*1000);
+        ctx.drawImage(v,0,0,w,h);rec.start();
+        v.play().then(draw).catch(function(){fin(null);});
+      }catch(e){fin(null);}
+    };
+    v.src=url;
+  });
+}
 function recordVideo(id){
   var inp=document.createElement("input");inp.type="file";inp.accept="video/*";
   inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;
-    if(f.size>80*1024*1024&&!confirm("動画が大きめです（"+Math.round(f.size/1048576)+"MB）。保存しますか？"))return;
-    vidPut(id,f).then(function(){
-      if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id];}
-      N(id).hasVideo=true;N(id).addedAt=now();markLearned(id);delete blobCache[id];saveAll();toast("動画を保存しました");refresh();
+    saveOwnVideo(id,f).then(function(r){
+      toast(r&&r.after<r.before?L("動画を小さくして保存しました（","Видео сжато и сохранено (")+fmtSize(r.before)+" → "+fmtSize(r.after)+L("）",")"):L("動画を保存しました","Видео сохранено"));refresh();
     }).catch(function(){toast("保存できませんでした（容量不足の可能性）");});
   };
   inp.click();
@@ -1684,10 +1782,15 @@ function animFailSheet(id,e){
     '<button class="btn ghost full" data-act="animcancel" style="margin-top:8px">やめる</button>');
 }
 function saveOwnVideo(id,file){
-  return vidPut(id,file).then(function(){
-    if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id];}
-    var n=N(id);n.hasVideo=true;n.addedAt=now();markLearned(id);delete blobCache[id];saveAll();
-  });
+  busy(L("動画を小さくしています…","Сжимаем видео…"));
+  return compressVideo(file,function(r){busy(L("動画を小さくしています… ","Сжимаем видео… ")+Math.round(r*100)+"%");}).then(function(out){
+    return vidPut(id,out).then(function(){
+      busy("");
+      if(urlCache[id]){URL.revokeObjectURL(urlCache[id]);delete urlCache[id];}
+      var n=N(id);n.hasVideo=true;n.addedAt=now();markLearned(id);delete blobCache[id];saveAll();
+      return {before:file.size,after:out.size};
+    });
+  }).catch(function(e){busy("");throw e;});
 }
 function animSave(){
   var j=animJob;if(!j||!j.anim)return;
@@ -1765,11 +1868,15 @@ function renderLearn(){
 function renderStudy(){
   var s=ui.session;
   if(s.pos>=s.list.length){
-    return '<div class="empty">おつかれさま！\n'+esc(s.label)+' / '+s.list.length+'枚\n\n実際に手を動かして練習できましたか？\n'+
-      '<button class="btn full" data-act="endsession" style="margin-top:14px">戻る</button></div>';
+    var r=s.res||{ok:0,maybe:0,no:0},miss=(s.miss||[]).filter(function(x){return CMAP[x];});
+    return '<div class="card result"><div class="rt">おつかれさま！</div><div class="small muted"><span>'+esc(s.label)+'</span>・'+(s.n0||s.list.length)+'枚</div>'+
+      '<div class="rgrid"><div class="rok"><b>'+r.ok+'</b><span>できた</span></div><div class="rmb"><b>'+r.maybe+'</b><span>迷った</span></div><div class="rno"><b>'+r.no+'</b><span>できない</span></div></div>'+
+      (miss.length?'<button class="btn pri full" data-act="retrymiss">できなかった '+miss.length+'枚をもう一度</button>':'<div class="small muted" style="margin:6px 0 10px">ぜんぶできました！</div>')+
+      '<button class="btn full" data-act="endsession" style="margin-top:8px">ホームへ戻る</button></div>';
   }
   var id=s.list[s.pos],c=CMAP[id],p=P(id),cat=CATMAP[c.cat]||CATS[0];
   var dir=settings.direction;
+  if(s.watch){s.revealed=true;dir="ja2sign";}
   if(dir==="random")dir=["ja2sign","ru2sign","sign2ja"][s.pos%3];
   if(dir==="sign2ja"&&!cardHasVideo(c))dir="ja2sign";
   if(RUm()&&dir==="ja2sign")dir="ru2sign";
@@ -1792,12 +1899,13 @@ function renderStudy(){
     h+='</div><button class="btn full" data-act="reveal" style="margin-top:14px;background:var(--gold);border-color:var(--gold);color:var(--ink)">答えを見る</button>';
   }else{
     h+=(RUm()?'':'<div class="jp" style="font-size:20px;margin-top:4px">'+esc(c.ja)+'</div>')+'<div style="margin-top:6px">'+wordBlock(c,true)+'</div>';
-    var kids=childrenOf(id);if(kids.length)h+='<div style="margin-top:10px;text-align:left"><div class="small muted" style="font-weight:800;margin-bottom:4px">例文</div>'+kids.map(cardRow).join("")+'</div>';
     if(dir==="sign2ja")h+=(hasOwn(c)?"":descBlock(c,true));
     else h+=ownBlock(c)+videoBox(c)+(hasOwn(c)?"":descBlock(c,true))+videoBlock(c,{skipOwn:true});
+    var kids=childrenOf(id);if(kids.length)h+='<div style="margin-top:10px;text-align:left"><div class="small muted" style="font-weight:800;margin-bottom:4px">例文</div>'+kids.map(cardRow).join("")+'</div>';
     h+=memoPreview(c);
     if(c.note&&!RUm())h+='<div class="note">'+esc(c.note)+'</div>';
     h+='<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" style="flex:1" data-act="opencard" data-val="'+id+'">'+(hasOwn(c)?"メモ・収録を編集":"＋ 動画を入れる・メモ")+'</button></div></div>';
+    if(s.watch)h+='<div class="small muted" style="text-align:center;margin-top:10px">見本を見て、同じように手を動かしてみよう</div>';
     h+='<div class="ans3"><button class="a-no" data-act="grade" data-val="no">できない</button>'+
        '<button class="a-mb" data-act="grade" data-val="maybe">迷った</button>'+
        '<button class="a-ok" data-act="grade" data-val="ok">できた</button></div>';
@@ -2150,6 +2258,8 @@ function settingsSheet(){
   h+='<div class="setrow"><div class="lab">1日の新しいカード数</div>'+seg("daily",[[5,"5"],[10,"10"],[15,"15"],[20,"20"]],settings.dailyNew)+'</div>';
   h+='<div class="setrow"><div class="lab">新しいカードに出すもの</div>'+seg("newscope",[["ready","見本があるカードだけ"],["all","すべて"]],settings.newScope)+
      '<div class="small muted" style="margin-top:-6px">「見本があるカードだけ」は、自分のアニメ・動画か、短い見本動画・解説があるカードだけを出します（収録したものが優先）。</div></div>';
+  h+='<div class="setrow"><div class="lab">動画を小さくして保存</div>'+seg("shrink",[["true","ON"],["false","OFF"]],settings.shrink!==false)+
+     '<div class="small muted" style="margin-top:-6px">ONにすると、保存する時に動画を小さくします（画質を少し落とし、音は入りません）。容量が約10分の1になります。元の動画は変わりません。</div></div>';
   h+='<div class="setrow"><div class="lab">YouTubeの見本動画を自動で表示</div>'+seg("auto",[["true","ON"],["false","OFF"]],settings.autoVideo)+'</div>';
   h+='<div class="setrow"><div class="lab">ロシア語の読み（カタカナ）</div>'+seg("kana",[["true","表示"],["false","非表示"]],settings.showKana)+'</div>';
   h+='<div class="setrow"><div class="lab">データ管理</div>'+
@@ -2397,6 +2507,7 @@ document.body.addEventListener("click",function(e){
   if(a==="dir"){settings.direction=V("data-val");saveAll();settingsSheet();return;}
   if(a==="daily"){settings.dailyNew=+V("data-val");saveAll();settingsSheet();return;}
   if(a==="newscope"){settings.newScope=V("data-val");saveAll();settingsSheet();return;}
+  if(a==="shrink"){settings.shrink=(V("data-val")==="true");saveAll();settingsSheet();return;}
   if(a==="auto"){settings.autoVideo=(V("data-val")==="true");saveAll();settingsSheet();return;}
   if(a==="kana"){settings.showKana=(V("data-val")==="true");saveAll();settingsSheet();return;}
   if(a==="export"||a==="backupsheet"){backupSheet();return;}
@@ -2406,9 +2517,11 @@ document.body.addEventListener("click",function(e){
   if(a==="import"){importData();return;}
   if(a==="reset"){resetData();return;}
 
-  if(a==="starttoday"){
-    if(!buildQueue({type:"today"}).length){toast(CARDS.some(hasOwn)?"今日の分は終わりました":"まず「レッスンで習った手話を追加」から始めよう");return;}
-    startSession({type:"today"},"今日の練習");return;}
+  if(a==="starttoday"){practiceSheet();return;}
+  if(a==="pstart"){practiceStart(V("data-val"));return;}
+  if(a==="pstyle"){settings.pStyle=V("data-val");lset(K.set,settings);practiceSheet();return;}
+  if(a==="psize"){ui.pSize=+V("data-val");saveUI();practiceSheet();return;}
+  if(a==="retrymiss"){var ms=ui.session,mi=(ms.miss||[]).slice(),ml=ms.label,mw=ms.watch;ui.session=null;startSession({type:"ids",ids:mi},ml,{watch:mw});return;}
   if(a==="startscope"){var ty=V("data-type");startSession({type:ty},{review:"今日の復習",weak:"苦手",fav:"お気に入り",own:"収録済み"}[ty]);return;}
   if(a==="startlist"){startSession({type:"ids",ids:listCards().map(function(c){return c.id;})},"カード練習");return;}
   if(a==="startsub"){var sc=V("data-cat"),ss=V("data-sub");
@@ -2418,6 +2531,7 @@ document.body.addEventListener("click",function(e){
   if(a==="reveal"){ui.session.revealed=true;saveUI();render();return;}
   if(a==="fav"){var p=P(V("data-val"));p.favorite=!p.favorite;saveAll();render();return;}
   if(a==="grade"){var s=ui.session,id=s.list[s.pos],k=V("data-val");answer(id,k);
+    if(s.res&&s.pos<(s.n0||0)){s.res[k]=(s.res[k]||0)+1;if(k!=="ok"&&s.miss.indexOf(id)<0)s.miss.push(id);}
     if(k==="no"&&s.list.length<300)s.list.push(id);
     s.pos++;s.revealed=false;saveUI();render();window.scrollTo(0,0);return;}
 
