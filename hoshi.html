@@ -1,0 +1,324 @@
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ホシメグリ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* Layout: the sky fills the screen; a breadcrumb and clock float on top, a fact sheet docks at the bottom. Single dark look. */
+:root{
+  --space:#04050A; --panel:rgba(16,18,26,.9); --panel-2:#1B1E2A; --edge:rgba(236,234,226,.15);
+  --ink:#ECEAE2; --soft:#8E93A0; --sun:#F5B94A; --sky:#7FB6FF;
+  --body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  --mono:"B612 Mono","SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--space);color:var(--ink);font-family:var(--body);font-weight:700;overflow:hidden;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.app{position:relative;height:100%;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#gl{pointer-events:none}
+.top{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.crumbs{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto;min-width:0}
+.chip{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.chip.now{border-color:var(--sun);color:var(--sun)}
+.chip:focus-visible,.speed button:focus-visible,.handle:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.clock{pointer-events:auto;text-align:right;flex:none}
+.clock b{display:block;font-family:var(--mono);font-size:12px;color:var(--soft);font-weight:400;margin-bottom:6px;white-space:nowrap}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:46%;overflow:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border-top:1px solid var(--edge);border-radius:18px 18px 0 0;
+  padding:6px max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet.min{max-height:64px;overflow:hidden}
+.handle{appearance:none;display:block;width:100%;border:0;background:none;padding:6px 0 8px;cursor:pointer}
+.handle::before{content:"";display:block;width:44px;height:4px;border-radius:2px;background:var(--edge);margin:0 auto}
+.inner{max-width:560px;margin:0 auto}
+.kind{font-family:var(--mono);font-size:11px;color:var(--sun);letter-spacing:.14em;margin:0 0 2px;font-weight:400}
+h1{font-size:24px;font-weight:900;line-height:1.2;margin:0 0 8px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:6px;margin:0 0 10px}
+.facts div{background:var(--panel-2);border-radius:10px;padding:7px 10px;min-width:0}
+.facts span{display:block;font-size:10px;color:var(--soft);font-weight:500}
+.facts b{font-family:var(--mono);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+p{font-size:14px;line-height:1.75;font-weight:500;margin:0 0 10px}
+h2{font-size:11px;color:var(--soft);letter-spacing:.12em;margin:12px 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:11px;color:var(--soft);font-weight:500;margin:10px 0 0}
+.load{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:12px;color:var(--soft);pointer-events:none}
+</style>
+
+<div class="app">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="ov" tabindex="0" aria-label="太陽系の立体表示。ドラッグで回す、ピンチまたはホイールで拡大、星をタップするとそこへ移動します。"></canvas>
+  <div class="load" id="load">星を描いています…</div>
+  <div class="top">
+    <nav class="crumbs" id="crumbs" aria-label="現在地"></nav>
+    <div class="clock"><b id="date"></b><button class="chip" id="speed" type="button">1秒 = 1日</button></div>
+  </div>
+  <section class="sheet" id="sheet">
+    <button class="handle" id="handle" type="button" aria-label="説明を開く・たたむ"></button>
+    <div class="inner">
+      <p class="kind" id="kind"></p>
+      <h1 id="name"></h1>
+      <div class="facts" id="facts"></div>
+      <p id="text"></p>
+      <h2 id="listLabel"></h2>
+      <div class="row" id="list"></div>
+      <p class="note">大きさとへだたりは、見やすいように縮めてあります。数値は実際の値です。模様は実物をもとにした描画で、写真ではありません。</p>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), T=window.THREE;
+if(!T){$('load').textContent='3D表示の部品を読みこめませんでした。通信を確かめて、もう一度ひらいてください。';return}
+const LAND='-90,-156,-88,-157,-87,-160,-101,-162,-108,-161,-97,-156,-90,-156;-137,-142,-138,-144,-142,-145,-150,-144,-148,-143,-144,-142,-143,-139,-141,-138,-137,-142;-360,-169,-340,-168,-316,-171,-286,-170,-307,-167,-306,-164,-314,-162,-301,-163,-293,-161,-311,-158,-316,-156,-317,-154,-303,-155,-292,-153,-292,-151,-290,-150,-228,-147,-225,-149,-201,-151,-200,-150,-205,-148,-207,-145,-193,-147,-180,-147,-178,-145,-152,-148,-138,-146,-134,-144,-137,-139,-135,-134,-126,-129,-116,-127,-115,-128,-124,-130,-125,-131,-124,-132,-131,-136,-124,-141,-122,-147,-141,-153,-154,-153,-147,-156,-156,-157,-156,-158,-153,-160,-119,-165,-116,-166,-100,-163,-86,-164,-57,-161,-59,-159,-71,-159,-72,-157,-40,-151,-31,-149,-32,-147,-21,-143,0,-143,15,-140,22,-142,27,-140,54,-141,64,-139,68,-137,77,-140,109,-132,123,-136,138,-136,139,-138,136,-141,138,-141,136,-144,140,-145,148,-140,155,-139,166,-134,174,-134,176,-132,179,-134,192,-135,199,-134,206,-131,212,-134,227,-132,240,-135,270,-132,270,-131,275,-134,291,-134,298,-137,309,-137,323,-141,342,-143,339,-147,332,-149,327,-152,329,-156,334,-158,324,-158,320,-162,339,-168,357,-169,-360,-169;-136,-108,-130,-109,-136,-111,-145,-109,-149,-106,-142,-108,-139,-105,-136,-108;291,-82,297,-82,295,-86,292,-87,289,-82,291,-82;346,-82,348,-83,346,-88,337,-93,333,-92,334,-90,346,-82;349,-72,354,-76,357,-75,352,-83,350,-83,350,-80,348,-79,349,-75,345,-69,349,-72;-360,-33,357,-34,359,-33,-360,-33;100,-27,101,-31,99,-31,94,-50,91,-51,88,-50,87,-43,89,-40,89,-32,95,-29,98,-24,100,-27;287,-28,291,-30,293,-38,298,-41,306,-52,306,-63,299,-76,293,-78,290,-76,287,-78,281,-76,279,-72,276,-71,276,-69,274,-71,276,-66,272,-70,269,-65,263,-63,233,-70,230,-68,232,-64,229,-57,227,-52,228,-53,227,-49,228,-44,228,-45,233,-41,242,-39,246,-33,248,-34,247,-33,251,-28,254,-28,259,-30,261,-25,265,-24,264,-23,265,-22,271,-24,273,-24,274,-25,271,-30,280,-35,283,-30,284,-22,287,-28;249,-20,247,-20,248,-19,252,-17,255,-17,249,-20;217,-14,222,-13,231,-17,221,-16,211,-14,212,-12,217,-14;304,-11,299,-13,297,-11,300,-10,302,-11,304,-8,304,-11;268,-2,269,-6,271,-7,277,-3,289,-8,295,-12,294,-15,297,-18,302,-21,296,-20,289,-15,285,-19,278,-16,275,-17,277,-15,276,-11,267,-7,266,-8,264,-6,267,-4,261,-2,265,-1,268,-2;250,3,247,0,240,0,242,-3,247,-1,243,-4,246,-11,244,-11,245,-9,243,-9,242,-5,241,-6,241,-11,239,-11,239,-7,238,-6,240,1,242,3,250,3;212,-12,205,-8,197,4,191,10,195,10,208,0,207,-1,212,-6,212,-12;236,4,238,2,236,2,232,-8,230,-8,227,-6,220,-6,218,1,219,4,221,3,226,6,233,14,238,11,235,6,236,4;253,17,251,11,248,12,247,16,246,15,244,14,245,16,251,18,251,20,253,17;162,12,160,14,160,20,162,19,164,15,162,12;237,19,234,17,238,21,239,23,239,21,237,19;243,37,244,37,245,34,243,29,248,28,248,25,247,26,241,28,242,29,240,30,240,33,243,37;-145,40,-137,37,-142,37,-143,35,-149,37,-145,37,-147,39,-145,40;-159,46,-148,41,-156,40,-154,41,-159,43,-164,45,-170,44,-165,46,-159,46;282,74,281,70,274,69,272,67,270,69,262,68,264,66,261,62,259,67,265,71,271,71,273,75,275,74,279,76,281,82,283,83,284,80,282,74;288,88,291,89,291,87,286,84,283,85,282,83,280,83,280,85,283,87,284,91,288,88;-247,97,-251,98,-257,102,-252,101,-247,97;-112,101,-114,100,-106,97,-106,93,-108,94,-108,96,-111,94,-113,95,-119,95,-115,101,-112,103,-112,101;287,101,289,98,286,99,285,96,287,92,285,93,284,92,284,99,283,104,284,108,287,101;-14,105,-20,104,-18,106,-19,108,-15,110,-11,109,-14,105;-6,117,-8,115,-4,115,-6,112,3,105,3,103,-12,100,-7,103,-11,104,-8,105,-9,107,-6,108,-10,110,-10,112,-11,111,-12,114,-10,117,-6,117;-170,131,-160,127,-165,127,-174,127,-172,131,-170,131;-29,133,-29,132,-27,130,-37,127,-46,128,-44,129,-48,130,-44,130,-49,131,-47,133,-41,131,-29,133;-360,138,-349,133,-349,134,-344,134,-340,132,-345,131,-346,129,-357,131,-357,132,-360,132,-360,130,360,130,355,129,358,125,347,123,341,120,338,121,327,120,324,116,326,115,324,110,321,109,320,106,317,106,314,102,311,111,312,114,327,122,329,125,320,121,319,124,313,123,308,120,310,118,303,118,303,119,300,119,284,118,270,109,276,108,280,108,283,104,280,97,276,93,270,87,265,87,255,80,259,74,258,70,253,69,252,73,254,74,249,76,251,79,242,78,244,81,243,82,236,78,235,77,238,75,245,75,238,70,244,63,243,61,244,60,243,56,237,49,232,46,222,43,221,41,217,43,212,40,219,27,218,23,210,17,210,20,200,27,198,18,206,11,208,3,203,6,200,13,197,17,197,16,198,23,194,34,191,31,188,32,189,36,183,46,181,46,181,44,174,43,173,40,161,32,160,21,155,16,147,32,145,43,141,42,133,51,115,51,113,54,109,53,103,56,100,60,96,60,102,50,102,52,103,52,104,48,108,48,113,53,114,48,120,45,116,40,115,38,111,34,97,28,87,25,85,34,78,43,77,47,69,56,70,59,68,55,65,60,71,46,74,44,75,37,87,25,85,23,89,21,102,24,102,21,95,8,81,-5,78,-9,78,-17,81,-22,82,-29,80,-32,70,-40,71,-48,65,-51,65,-57,60,-62,52,-68,39,-70,36,-68,36,-63,30,-54,29,-44,24,-36,24,-29,27,-24,26,-17,24,-10,18,-2,20,6,17,10,14,9,12,9,9,13,5,13,-4,9,-9,10,-16,9,-25,15,-33,24,-35,29,-32,36,-34,44,-29,53,-19,60,-19,65,-12,72,-4,70,3,73,19,75,22,74,21,68,38,61,40,64,43,66,58,62,62,63,68,62,72,69,72,73,55,73,52,79,58,82,67,84,77,82,83,84,73,90,78,95,70,93,73,90,68,89,65,91,67,92,61,93,55,85,58,82,53,80,50,82,47,81,48,80,45,81,48,75,46,76,46,73,45,73,39,81,39,83,26,91,25,91,25,88,37,80,34,81,34,78,32,76,31,80,18,89,13,86,6,86,6,84,2,82,0,77,-4,73,-11,72,-13,74,-18,74,-19,86,-3,88,-2,92,-9,97,-3,97,-4,100,3,100,9,106,16,107,18,108,16,111,17,114,21,115,22,113,19,111,22,108,39,109,43,110,43,115,48,114,49,117,47,118,58,120,46,120,43,121,43,126,51,130,48,132,44,131,43,129,36,125,34,123,38,120,34,117,32,112,26,111,21,119,17,117,11,117,10,124,38,140,56,142,63,141,60,140,62,139,81,136,82,134,80,133,66,133,70,132,70,129,74,128,73,130,74,130,79,129,81,130,80,131,84,133,88,132,89,134,87,137,93,136,94,135,91,134,93,133,107,138,109,138,107,136,118,138,120,137,122,138,120,139,121,140,137,136,138,137,134,139,133,142,140,146,146,144,144,143,146,141,145,138,147,137,143,133,145,132,150,136,150,138,147,139,149,141,146,143,150,144,149,146,151,145,151,143,153,142,152,144,155,145,163,143,161,147,174,148,172,149,174,150,202,153,209,155,214,153,222,153,228,152,219,148,246,146,247,147,254,147,263,142,265,144,280,143,278,145,281,146,299,144,306,142,318,142,322,139,336,139,339,137,342,138,340,139,341,140,357,139,-360,138;-181,139,-181,137,-178,139,-175,134,-171,138,-171,140,-165,139,-163,138,-164,136,-163,135,-167,133,-172,133,-175,130,-186,124,-189,118,-186,118,-185,114,-165,110,-164,107,-160,102,-157,105,-160,109,-153,113,-157,118,-155,120,-156,125,-148,125,-139,122,-139,118,-135,116,-129,121,-123,114,-124,113,-115,109,-112,107,-111,104,-120,100,-133,100,-142,94,-130,98,-128,97,-130,96,-129,92,-123,92,-121,94,-120,92,-131,87,-132,89,-129,91,-134,90,-141,86,-140,83,-147,82,-144,82,-148,82,-150,78,-151,79,-150,77,-152,74,-153,78,-153,76,-154,76,-151,71,-163,63,-160,54,-161,50,-163,52,-168,60,-178,61,-178,59,-180,58,-188,59,-193,57,-195,55,-196,45,-193,39,-189,36,-184,37,-182,39,-181,42,-174,43,-178,32,-167,31,-168,22,-163,18,-159,19,-154,17,-150,22,-144,25,-142,24,-144,23,-143,18,-143,22,-140,24,-136,21,-130,20,-124,21,-125,20,-114,12,-108,12,-103,8,-100,3,-101,0,-97,0,-97,-2,-96,-1,-90,-3,-89,-5,-80,-6,-71,-10,-69,-15,-70,-18,-77,-26,-79,-36,-82,-44,-95,-50,-98,-57,-108,-69,-112,-70,-117,-68,-114,-74,-118,-77,-125,-78,-125,-82,-130,-82,-130,-84,-127,-85,-130,-87,-131,-90,-135,-91,-135,-93,-131,-94,-138,-101,-136,-105,-142,-106,-143,-108,-151,-103,-151,-97,-148,-94,-151,-93,-149,-88,-146,-89,-145,-85,-149,-86,-146,-79,-147,-74,-143,-65,-140,-40,-143,-35,-152,-29,-160,-14,-163,-12,-163,-9,-160,-5,-162,-4,-162,-2,-154,8,-156,17,-159,18,-162,14,-171,20,-175,27,-182,28,-189,32,-193,31,-207,37,-211,40,-212,46,-228,63,-230,64,-229,60,-219,47,-220,46,-224,49,-225,52,-230,55,-228,57,-235,66,-241,69,-249,81,-248,91,-249,96,-246,96,-245,94,-246,98,-255,102,-256,105,-258,106,-268,116,-294,122,-303,118,-301,123,-308,119,-307,118,-308,116,-317,112,-330,109,-315,115,-314,118,-324,117,-324,119,-328,120,-332,123,-329,126,-322,128,-323,129,-322,130,-330,129,-336,131,-329,133,-323,132,-334,137,-313,143,-273,138,-256,141,-252,139,-249,140,-249,139,-243,140,-230,138,-228,137,-231,136,-218,135,-216,136,-218,137,-216,137,-212,138,-203,135,-197,136,-195,137,-192,136,-192,135,-188,138,-193,140,-193,142,-190,144,-186,143,-183,140,-185,139,-181,139;-228,146,-229,145,-222,145,-220,146,-216,143,-215,144,-217,146,-211,145,-209,142,-202,139,-205,139,-205,138,-214,138,-227,137,-232,138,-235,140,-225,141,-236,141,-232,143,-239,143,-236,145,-228,146;-173,146,-172,145,-165,148,-161,145,-162,144,-156,146,-148,143,-144,143,-136,140,-134,138,-138,137,-124,134,-128,130,-136,133,-129,127,-130,125,-138,127,-132,124,-150,129,-157,129,-156,131,-148,131,-146,135,-158,140,-177,141,-179,142,-177,142,-180,142,-180,144,-177,147,-172,148,-173,146;-201,148,-194,147,-196,146,-193,145,-193,143,-197,143,-205,145,-201,145,-203,147,-201,148;-186,146,-191,144,-192,146,-191,148,-181,148,-186,146;-241,143,-246,142,-252,144,-248,147,-250,149,-243,149,-231,147,-238,145,-241,143;290,151,289,150,278,149,274,151,278,152,290,151;-197,153,-195,153,-196,150,-202,150,-202,151,-205,151,-205,153,-197,153;-216,152,-212,152,-213,150,-227,149,-224,150,-233,150,-235,150,-231,153,-218,151,-221,153,-216,152;115,141,107,142,103,144,111,150,122,153,138,153,117,149,111,145,115,141;-189,154,-178,151,-162,151,-160,151,-161,149,-185,150,-188,153,-194,154,-189,154;-232,155,-234,153,-243,152,-246,152,-242,154,-232,155;210,157,199,156,204,159,210,157;37,159,43,158,38,157,34,154,26,156,21,159,37,159;51,161,55,160,52,159,37,160,35,161,41,161,51,161;200,158,190,158,182,161,192,163,200,160,200,158;-174,159,-172,159,-182,156,-192,159,-193,160,-189,162,-185,163,-174,159;-137,166,-124,165,-135,163,-131,163,-142,160,-154,159,-151,157,-160,154,-156,154,-179,153,-176,154,-177,156,-170,155,-176,157,-170,159,-174,161,-164,161,-175,161,-183,164,-159,166,-137,166;-54,167,-42,165,-63,164,-46,164,-44,163,-46,162,-32,164,-24,163,-40,160,-35,160,-39,158,-39,155,-37,154,-43,153,-40,152,-39,150,-41,150,-39,149,-47,147,-45,144,-50,145,-44,141,-51,143,-50,142,-53,140,-45,140,-80,131,-86,125,-85,124,-87,120,-93,122,-98,123,-107,132,-108,134,-102,140,-109,139,-109,142,-103,141,-112,143,-109,145,-115,149,-123,152,-137,152,-143,154,-134,155,-146,157,-131,159,-136,160,-121,164,-101,165,-89,163,-94,165,-87,166,-54,167';
+const D2R=Math.PI/180, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+/* ---------- the bodies: published values (radius km, orbit, period, spin). Moons list the larger, well-known ones. ---------- */
+const B={
+ sun:{name:'太陽',kind:'恒星',R:695700,rot:609,tilt:7.25,facts:[['直径','約139万 km(地球の109倍)'],['表面の温度','約5,500 ℃'],['自転','約25日(赤道)'],['太陽系の質量にしめる割合','99.8 %']],
+  text:'太陽系の中心にある、自分で光る星です。中心では水素がヘリウムに変わる核融合がおき、その光が約8分20秒かけて地球に届きます。'},
+ mercury:{name:'水星',kind:'惑星 ・ 岩石',R:2440,a:.387,P:87.97,L0:252.25,rot:1407.6,tilt:.03,facts:[['直径','4,879 km'],['太陽から','0.39 天文単位'],['1年','88日'],['1日(自転)','約59日'],['衛星','なし']],
+  text:'太陽にいちばん近く、いちばん小さな惑星です。大気がほとんどないため、昼は約430℃、夜は約−180℃と、温度の差がとても大きくなります。'},
+ venus:{name:'金星',kind:'惑星 ・ 岩石',R:6052,a:.723,P:224.7,L0:181.98,rot:-5832.5,tilt:177.4,facts:[['直径','12,104 km'],['太陽から','0.72 天文単位'],['1年','225日'],['1日(自転)','243日(逆回り)'],['衛星','なし']],
+  text:'地球とほぼ同じ大きさですが、厚い二酸化炭素の大気におおわれ、表面は約460℃。太陽系でいちばん熱い惑星です。ほかの惑星と逆向きに、とてもゆっくり自転しています。'},
+ earth:{name:'地球',kind:'惑星 ・ 岩石',R:6371,a:1,P:365.256,L0:100.46,rot:23.934,tilt:23.44,facts:[['直径','12,742 km'],['太陽から','1 天文単位(約1億5千万 km)'],['1年','365.26日'],['1日(自転)','23時間56分'],['衛星','1(月)']],
+  text:'表面の約7割が海でおおわれた、液体の水をもつ惑星です。自転の軸が約23.4度かたむいているため、季節がうまれます。',moons:['moon']},
+ mars:{name:'火星',kind:'惑星 ・ 岩石',R:3390,a:1.524,P:686.98,L0:355.45,rot:24.623,tilt:25.19,facts:[['直径','6,779 km'],['太陽から','1.52 天文単位'],['1年','687日'],['1日(自転)','24時間37分'],['衛星','2']],
+  text:'赤く見えるのは、表面の岩や砂にふくまれる鉄がさびているためです。太陽系最大の火山オリンポス山(高さ約22km)と、長さ約4,000kmのマリネリス峡谷があります。',moons:['phobos','deimos']},
+ jupiter:{name:'木星',kind:'惑星 ・ ガス',R:69911,a:5.203,P:4332.6,L0:34.4,rot:9.925,tilt:3.13,facts:[['直径','139,820 km(地球の約11倍)'],['太陽から','5.2 天文単位'],['1年','11.9年'],['1日(自転)','9時間56分'],['衛星','95以上']],
+  text:'太陽系でいちばん大きな惑星で、おもに水素とヘリウムでできています。しま模様は雲の帯、赤いだ円は「大赤斑」とよばれる、地球が入るほど大きな嵐です。',moons:['io','europa','ganymede','callisto']},
+ saturn:{name:'土星',kind:'惑星 ・ ガス',R:58232,a:9.537,P:10759,L0:49.94,rot:10.66,tilt:26.73,ring:[1.24,2.27],facts:[['直径','116,460 km'],['太陽から','9.5 天文単位'],['1年','29.5年'],['1日(自転)','約10時間40分'],['衛星','270以上']],
+  text:'大きな環をもつ惑星です。環は氷のつぶや岩のかけらが集まったもので、はばは数十万kmあるのに、厚さはおおむね数十mほどしかありません。水にうくほど密度が小さい惑星です。',moons:['mimas','enceladus','tethys','dione','rhea','titan','iapetus']},
+ uranus:{name:'天王星',kind:'惑星 ・ 氷',R:25362,a:19.19,P:30687,L0:313.23,rot:-17.24,tilt:97.77,ring:[1.64,2.0],facts:[['直径','50,724 km'],['太陽から','19.2 天文単位'],['1年','84年'],['1日(自転)','約17時間14分'],['衛星','28以上']],
+  text:'自転の軸が約98度かたむき、横だおしのまま太陽を回っています。大気のメタンが赤い光を吸収するため、青緑色に見えます。',moons:['miranda','ariel','umbriel','titania','oberon']},
+ neptune:{name:'海王星',kind:'惑星 ・ 氷',R:24622,a:30.07,P:60190,L0:304.88,rot:16.11,tilt:28.32,facts:[['直径','49,244 km'],['太陽から','30.1 天文単位'],['1年','165年'],['1日(自転)','約16時間'],['衛星','16']],
+  text:'太陽からいちばん遠い惑星です。太陽系でもっとも速い風がふき、その速さは時速2,000kmにもなります。',moons:['triton']},
+ pluto:{name:'冥王星',kind:'準惑星',R:1188,a:39.48,P:90560,L0:238.93,rot:-153.3,tilt:122.5,facts:[['直径','2,377 km'],['太陽から','約39.5 天文単位'],['1年','248年'],['1日(自転)','6.4日(逆回り)'],['衛星','5']],
+  text:'2006年に「準惑星」に分類されました。2015年に探査機ニューホライズンズが近づき、ハート形の明るい氷の平原が見つかりました。',moons:['charon']},
+ moon:{name:'月',kind:'地球の衛星',R:1737,am:384.4,P:27.32,facts:[['直径','3,475 km'],['地球から','約38万 km'],['ひとまわり','27.3日'],['重力','地球の約6分の1']],
+  text:'いつも同じ面を地球に向けています。暗く見える部分は「海」とよばれ、大昔に溶岩が広がってできた平原です。明るい部分はクレーターの多い高地です。'},
+ phobos:{name:'フォボス',kind:'火星の衛星',R:11.3,am:9.38,P:.319,shape:[1,.82,.7],facts:[['大きさ','約27 × 22 × 18 km'],['火星から','約9,400 km'],['ひとまわり','7時間39分']],
+  text:'火星の自転より速く回るため、火星の地上からは西からのぼって東にしずみます。大きなくぼみはスティックニー・クレーターです。'},
+ deimos:{name:'ダイモス',kind:'火星の衛星',R:6.2,am:23.46,P:1.263,shape:[1,.8,.7],facts:[['大きさ','約15 × 12 × 11 km'],['火星から','約23,500 km'],['ひとまわり','30.3時間']],
+  text:'火星の2つの衛星のうち、外側を回る小さいほうです。表面は細かい砂におおわれて、なめらかに見えます。'},
+ io:{name:'イオ',kind:'木星の衛星',R:1822,am:421.7,P:1.769,facts:[['直径','3,643 km'],['木星から','約42万 km'],['ひとまわり','1.77日']],
+  text:'太陽系でもっとも火山活動がはげしい天体です。木星の強い重力でもまれて内部が熱くなり、数百の火山が硫黄をふき出しています。黄色やだいだい色は硫黄の色です。'},
+ europa:{name:'エウロパ',kind:'木星の衛星',R:1561,am:671,P:3.551,facts:[['直径','3,122 km'],['木星から','約67万 km'],['ひとまわり','3.55日']],
+  text:'表面は氷でおおわれ、すじ模様は氷のひび割れです。氷の下には、地球の海より多い水をたたえた海があると考えられています。'},
+ ganymede:{name:'ガニメデ',kind:'木星の衛星',R:2634,am:1070,P:7.155,facts:[['直径','5,268 km'],['木星から','約107万 km'],['ひとまわり','7.15日']],
+  text:'太陽系でいちばん大きな衛星で、惑星の水星より大きい天体です。衛星としてはただ一つ、自分の磁場をもっています。'},
+ callisto:{name:'カリスト',kind:'木星の衛星',R:2410,am:1883,P:16.69,facts:[['直径','4,821 km'],['木星から','約188万 km'],['ひとまわり','16.7日']],
+  text:'太陽系でもっともクレーターが多い天体の一つです。表面は約40億年のあいだ、ほとんど変わっていないと考えられています。'},
+ mimas:{name:'ミマス',kind:'土星の衛星',R:198,am:185.5,P:.942,facts:[['直径','396 km'],['土星から','約18.6万 km'],['ひとまわり','22.6時間']],
+  text:'直径の約3分の1もある巨大なハーシェル・クレーターが目印です。'},
+ enceladus:{name:'エンケラドス',kind:'土星の衛星',R:252,am:238,P:1.37,facts:[['直径','504 km'],['土星から','約23.8万 km'],['ひとまわり','1.37日']],
+  text:'太陽系でもっとも白く、光をよく反射する天体です。南極の「タイガーストライプ」とよばれる割れ目から、水の氷のつぶがふき出しています。氷の下に海があります。'},
+ tethys:{name:'テティス',kind:'土星の衛星',R:531,am:294.6,P:1.888,facts:[['直径','1,062 km'],['土星から','約29.5万 km'],['ひとまわり','1.89日']],text:'ほとんどが水の氷でできた衛星です。'},
+ dione:{name:'ディオネ',kind:'土星の衛星',R:561,am:377.4,P:2.737,facts:[['直径','1,123 km'],['土星から','約37.7万 km'],['ひとまわり','2.74日']],text:'氷のがけが、白いすじとなって見える衛星です。'},
+ rhea:{name:'レア',kind:'土星の衛星',R:764,am:527,P:4.518,facts:[['直径','1,527 km'],['土星から','約52.7万 km'],['ひとまわり','4.52日']],text:'土星で2番目に大きな衛星で、クレーターにおおわれています。'},
+ titan:{name:'タイタン',kind:'土星の衛星',R:2575,am:1222,P:15.95,facts:[['直径','5,150 km'],['土星から','約122万 km'],['ひとまわり','15.9日']],
+  text:'厚い大気をもつ、ただ一つの衛星です。だいだい色のもやで地表は見えません。地表にはメタンやエタンの湖や川があり、雨もふります。'},
+ iapetus:{name:'イアペトゥス',kind:'土星の衛星',R:735,am:3561,P:79.3,facts:[['直径','1,469 km'],['土星から','約356万 km'],['ひとまわり','79日']],text:'進む向きの半球はまっ黒、反対側はまっ白という、2色にぬり分けられた衛星です。'},
+ miranda:{name:'ミランダ',kind:'天王星の衛星',R:236,am:129.4,P:1.413,facts:[['直径','472 km'],['天王星から','約12.9万 km'],['ひとまわり','1.41日']],text:'つぎはぎのような複雑な地形をもち、高さ20kmにもなるがけがあります。'},
+ ariel:{name:'アリエル',kind:'天王星の衛星',R:579,am:191,P:2.52,facts:[['直径','1,158 km'],['天王星から','約19.1万 km'],['ひとまわり','2.52日']],text:'天王星の大きな衛星のなかで、いちばん明るい表面をもちます。'},
+ umbriel:{name:'ウンブリエル',kind:'天王星の衛星',R:585,am:266,P:4.144,facts:[['直径','1,169 km'],['天王星から','約26.6万 km'],['ひとまわり','4.14日']],text:'天王星の大きな衛星のなかで、いちばん暗い表面をもちます。'},
+ titania:{name:'チタニア',kind:'天王星の衛星',R:789,am:436,P:8.706,facts:[['直径','1,577 km'],['天王星から','約43.6万 km'],['ひとまわり','8.71日']],text:'天王星でいちばん大きな衛星です。'},
+ oberon:{name:'オベロン',kind:'天王星の衛星',R:761,am:583.5,P:13.46,facts:[['直径','1,523 km'],['天王星から','約58.4万 km'],['ひとまわり','13.5日']],text:'天王星の大きな衛星のうち、いちばん外側を回っています。'},
+ triton:{name:'トリトン',kind:'海王星の衛星',R:1353,am:354.8,P:-5.877,facts:[['直径','2,707 km'],['海王星から','約35.5万 km'],['ひとまわり','5.88日(逆回り)']],
+  text:'海王星の自転と逆向きに回る、大きな衛星です。もとは別の場所にあった天体が、海王星の重力につかまったと考えられています。表面は約−235℃で、窒素をふき上げる間欠泉があります。'},
+ charon:{name:'カロン',kind:'冥王星の衛星',R:606,am:19.6,P:6.387,facts:[['直径','1,212 km'],['冥王星から','約1.96万 km'],['ひとまわり','6.39日']],
+  text:'冥王星の半分ほどの大きさがある衛星です。冥王星とカロンは、たがいにいつも同じ面を向け合っています。北極は赤茶色です。'},
+};
+const PLANETS=['mercury','venus','earth','mars','jupiter','saturn','uranus','neptune','pluto'];
+
+/* ---------- surface painting (equirectangular canvases; fbm on the sphere so there is no seam) ---------- */
+const hs=(a,b,c)=>{let v=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return v-Math.floor(v)}, sm=t=>t*t*(3-2*t), lp=(a,b,t)=>a+(b-a)*t;
+function n3(x,y,z){const xi=Math.floor(x),yi=Math.floor(y),zi=Math.floor(z),fx=sm(x-xi),fy=sm(y-yi),fz=sm(z-zi);
+  return lp(lp(lp(hs(xi,yi,zi),hs(xi+1,yi,zi),fx),lp(hs(xi,yi+1,zi),hs(xi+1,yi+1,zi),fx),fy),lp(lp(hs(xi,yi,zi+1),hs(xi+1,yi,zi+1),fx),lp(hs(xi,yi+1,zi+1),hs(xi+1,yi+1,zi+1),fx),fy),fz)}
+const fbm=(x,y,z)=>n3(x,y,z)*.5+n3(x*2.1,y*2.1,z*2.1)*.26+n3(x*4.3,y*4.3,z*4.3)*.15+n3(x*8.7,y*8.7,z*8.7)*.09;
+const mixc=(a,b,t)=>[lp(a[0],b[0],t),lp(a[1],b[1],t),lp(a[2],b[2],t)];
+function paint(w,fn,after){
+  const h=w/2, c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'), im=x.createImageData(w,h);
+  for(let j=0;j<h;j++){const lat=(.5-j/h)*Math.PI, cl=Math.cos(lat), sl=Math.sin(lat); for(let i=0;i<w;i++){const lon=i/w*2*Math.PI-Math.PI, col=fn(lat/D2R,lon/D2R,Math.cos(lon)*cl,sl,Math.sin(lon)*cl), o=(j*w+i)*4; im.data[o]=col[0]; im.data[o+1]=col[1]; im.data[o+2]=col[2]; im.data[o+3]=255}}
+  x.putImageData(im,0,0); const X=lon=>(lon+180)/360*w, Y=lat=>(90-lat)/180*h;
+  const blob=(lon,lat,rx,ry,col,soft)=>{x.save();x.translate(X(lon),Y(lat));x.scale(rx/360*w,ry/180*h);const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,col);g.addColorStop(soft===undefined?.65:soft,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,1,0,6.3);x.fill();x.restore()};
+  const craters=(n,seed,lo,hi,alpha)=>{const r=rng(seed);for(let i=0;i<n;i++){const lon=r()*360-180, lat=Math.asin(r()*2-1)/D2R, s=lo+r()*r()*(hi-lo), st=1/Math.max(.2,Math.cos(lat*D2R));
+      x.fillStyle=`rgba(0,0,0,${alpha*.38})`;x.beginPath();x.ellipse(X(lon),Y(lat),s*st/360*w,s/180*h,0,0,6.3);x.fill(); x.strokeStyle=`rgba(255,255,255,${alpha})`;x.lineWidth=Math.max(.6,s*.12/180*h);x.beginPath();x.ellipse(X(lon),Y(lat),s*st/360*w,s/180*h,0,3.6,5.9);x.stroke()}};
+  if(after) after({x,w,h,X,Y,blob,craters}); const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; t.anisotropy=4; return t;
+}
+const grey=(base,amp,sc,tint)=>(la,lo,x,y,z)=>{const v=base+(fbm(x*sc,y*sc,z*sc)-.5)*amp*2; return [v*(tint?tint[0]:1),v*(tint?tint[1]:1),v*(tint?tint[2]:1)]};
+const PAINT={
+ sun:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*5,y*5,z*5), m=fbm(x*14+3,y*14,z*14); return mixc([255,150,30],[255,232,150],clamp(n*1.3+m*.5-.35,0,1))}),
+ mercury:()=>paint(1024,grey(128,34,3,[1,.97,.93]),p=>{p.craters(420,11,.5,5,.22); p.blob(-170,30,14,12,'rgba(210,205,195,.35)')}),
+ venus:()=>paint(1024,(la,lo,x,y,z)=>{const w=fbm(x*1.5+2,y*3,z*1.5), n=fbm(x*2+w*1.6,y*5+w,z*2); return mixc([198,160,96],[244,226,178],clamp(n*1.4-.2,0,1))}),
+ mars:()=>paint(1024,(la,lo,x,y,z)=>{const n=fbm(x*2.4,y*2.4,z*2.4), d=fbm(x*1.6+5,y*1.6,z*1.6); let c=mixc([168,82,44],[214,138,88],n); if(d>.56) c=mixc(c,[98,58,46],clamp((d-.56)*6,0,.8));
+   const cap=la>0?clamp((la-76-n*8)/5,0,1):clamp((-la-80-n*6)/4,0,1); return mixc(c,[244,240,236],cap)},
+  p=>{p.blob(70,10,9,13,'rgba(84,52,44,.75)'); p.blob(-30,45,22,12,'rgba(90,56,46,.6)'); p.blob(70,-42,13,9,'rgba(226,170,120,.7)'); p.blob(-110,3,24,22,'rgba(226,160,110,.35)');
+     p.x.strokeStyle='rgba(84,44,34,.6)'; p.x.lineWidth=p.h*.005; p.x.lineCap='round'; p.x.beginPath(); p.x.moveTo(p.X(-92),p.Y(-6)); p.x.quadraticCurveTo(p.X(-65),p.Y(-13),p.X(-42),p.Y(-10)); p.x.stroke();
+     for(const v of [[-134,18,3.2],[-113,1,1.6],[-120,-9,1.6],[-105,10,1.6]]){p.blob(v[0],v[1],v[2],v[2],'rgba(236,188,150,.8)',.5); p.blob(v[0],v[1],v[2]*.3,v[2]*.3,'rgba(120,70,50,.8)')} p.craters(160,5,.4,2.4,.1)}),
+ jupiter:()=>{const bands=[[-90,[150,140,130]],[-62,[176,160,140]],[-46,[226,214,190]],[-36,[168,116,82]],[-26,[232,220,198]],[-14,[190,128,86]],[-4,[240,230,210]],[6,[236,222,196]],[14,[176,112,74]],[24,[230,216,190]],[36,[184,150,120]],[48,[214,200,176]],[64,[160,150,138]],[90,[140,134,128]]];
+   return paint(1024,(la,lo,x,y,z)=>{const t=fbm(x*3,y*9,z*3)-.5, l=la+t*7+Math.sin(lo*D2R*9+la*.3)*.9; let i=0; while(i<bands.length-2&&bands[i+1][0]<l) i++; const c=mixc(bands[i][1],bands[i+1][1],sm(clamp((l-bands[i][0])/(bands[i+1][0]-bands[i][0]),0,1))), s=fbm(x*9,y*30,z*9); return [c[0]*(.9+s*.2),c[1]*(.9+s*.2),c[2]*(.9+s*.2)]},
+    p=>{p.blob(-40,-22,11,6.5,'rgba(188,84,52,.9)',.55); p.blob(-40,-22,6,3.4,'rgba(214,112,72,.9)'); for(const s of [[20,-33],[75,-33],[130,-33]]) p.blob(s[0],s[1],3,2.2,'rgba(244,238,224,.8)')})},
+ saturn:()=>paint(1024,(la,lo,x,y,z)=>{const t=fbm(x*3,y*8,z*3)-.5, l=la+t*4, b=.5+.5*Math.sin(l*.21)+.22*Math.sin(l*.63+1); let c=mixc([198,170,116],[238,220,172],clamp(b*.6+.2,0,1)); if(Math.abs(la)>62) c=mixc(c,[150,150,130],clamp((Math.abs(la)-62)/20,0,.7)); return c}),
+ uranus:()=>paint(512,(la,lo,x,y,z)=>mixc([150,214,222],[190,236,238],clamp(.5+.5*Math.sin(la*.05)+(fbm(x*2,y*6,z*2)-.5)*.3,0,1))),
+ neptune:()=>paint(1024,(la,lo,x,y,z)=>{const t=fbm(x*3,y*10,z*3)-.5; return mixc([40,74,190],[92,140,236],clamp(.5+.4*Math.sin((la+t*8)*.16)+t*.5,0,1))},p=>{p.blob(-30,-20,9,5,'rgba(24,40,120,.75)'); p.blob(-22,-27,4,1.4,'rgba(240,246,255,.8)'); p.blob(60,30,10,1.2,'rgba(236,244,255,.6)')}),
+ pluto:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*3,y*3,z*3); let c=mixc([120,84,60],[206,176,140],n); if(la>55) c=mixc(c,[214,196,170],clamp((la-55)/20,0,.7)); if(Math.abs(la+8)<16&&lo<-20&&lo>-150) c=mixc(c,[64,40,30],.7*clamp(1-Math.abs(la+8)/16,0,1)); return c},
+  p=>{p.blob(-5,22,13,15,'rgba(240,228,206,.95)'); p.blob(12,6,11,13,'rgba(232,218,196,.9)'); p.craters(120,8,.5,3,.12)}),
+ moon:()=>paint(1024,(la,lo,x,y,z)=>{const v=158+(fbm(x*4,y*4,z*4)-.5)*46+(fbm(x*16,y*16,z*16)-.5)*18; return [v,v*.985,v*.96]},
+  p=>{const m='rgba(74,76,84,.82)'; for(const a of [[-16,33,17,13],[18,27,10,9],[31,8,12,9],[59,17,7,6],[51,-8,8,10],[35,-15,6,5],[-57,18,21,27],[-17,-21,11,9],[-39,-24,7,6],[0,56,30,5],[-8,12,10,8],[-93,-19,5,5],[147,27,6,4],[164,-36,7,6]]) p.blob(a[0],a[1],a[2],a[3],m,.7);
+     p.craters(620,3,.25,3.2,.2); const ray=(lo,la,n,len)=>{p.x.strokeStyle='rgba(236,236,230,.3)';p.x.lineWidth=1.2;for(let i=0;i<n;i++){const a=i*6.283/n+.3;p.x.beginPath();p.x.moveTo(p.X(lo),p.Y(la));p.x.lineTo(p.X(lo+Math.cos(a)*len*1.3),p.Y(la+Math.sin(a)*len));p.x.stroke()} p.blob(lo,la,1.6,1.6,'rgba(244,244,238,.95)',.5)};
+     ray(-11,-43,14,26); ray(-20,10,10,9); ray(-38,8,8,6); p.blob(-47,24,1.2,1.2,'rgba(250,250,244,.95)',.5)}),
+ io:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*3,y*3,z*3), m=fbm(x*7+4,y*7,z*7); let c=mixc([196,150,60],[236,222,120],n); if(m>.58) c=mixc(c,[240,238,220],clamp((m-.58)*5,0,.8)); if(Math.abs(la)>55) c=mixc(c,[150,96,52],clamp((Math.abs(la)-55)/25,0,.7)); return c},
+  p=>{const r=rng(7); for(let i=0;i<70;i++){const lo=r()*360-180, la=Math.asin(r()*2-1)/D2R; p.blob(lo,la,1.6+r()*2,1.4+r()*1.6,i%4?'rgba(40,30,22,.85)':'rgba(206,74,34,.8)',.5)} p.x.strokeStyle='rgba(206,70,40,.8)'; p.x.lineWidth=p.h*.018; p.x.beginPath(); p.x.ellipse(p.X(-105),p.Y(-18),p.w*.035,p.h*.06,0,0,6.3); p.x.stroke(); p.blob(-105,-18,2,2,'rgba(30,24,20,.9)')}),
+ europa:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*2.5,y*2.5,z*2.5); return mixc([226,214,196],[166,128,96],clamp((n-.5)*2.2,0,.7))},
+  p=>{const r=rng(9); p.x.lineCap='round'; for(let i=0;i<90;i++){const lo=r()*360-180, la=r()*140-70; p.x.strokeStyle=`rgba(134,78,54,${.25+r()*.4})`; p.x.lineWidth=.6+r()*1.6; p.x.beginPath(); p.x.moveTo(p.X(lo),p.Y(la)); p.x.quadraticCurveTo(p.X(lo+r()*60-30),p.Y(la+r()*40-20),p.X(lo+r()*120-60),p.Y(la+r()*50-25)); p.x.stroke()}}),
+ ganymede:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*2.2,y*2.2,z*2.2), g=fbm(x*9,y*9,z*9); return n>.5?mixc([150,144,134],[186,182,172],g):mixc([84,74,66],[112,100,90],g)},p=>{p.craters(160,13,.4,2.2,.3); const r=rng(14); for(let i=0;i<26;i++) p.blob(r()*360-180,r()*150-75,1.4,1.4,'rgba(236,236,230,.8)',.4)}),
+ callisto:()=>paint(512,grey(70,22,4,[1,.92,.84]),p=>{const r=rng(15); for(let i=0;i<520;i++) p.blob(r()*360-180,Math.asin(r()*2-1)/D2R,.5+r()*1.3,.5+r()*1.3,'rgba(214,206,196,.7)',.4); p.blob(-56,15,9,9,'rgba(170,160,150,.45)',.3)}),
+ titan:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*1.5,y*4,z*1.5); let c=mixc([196,130,48],[226,164,72],n); if(la>52) c=mixc(c,[150,96,50],clamp((la-52)/22,0,.6)); return c}),
+ enceladus:()=>paint(512,grey(238,10,5,[.985,1,1.02]),p=>{p.craters(90,17,.3,2,.1); p.x.strokeStyle='rgba(96,160,214,.85)'; p.x.lineWidth=p.h*.008; for(let i=0;i<4;i++){p.x.beginPath(); p.x.moveTo(p.X(-150+i*24),p.Y(-76)); p.x.lineTo(p.X(40+i*30),p.Y(-80)); p.x.stroke()}}),
+ mimas:()=>paint(512,grey(176,20,5),p=>{p.craters(260,19,.5,3.4,.25); p.blob(-110,0,17,17,'rgba(110,110,112,.8)',.75); p.blob(-110,0,3,3,'rgba(220,220,218,.9)',.5)}),
+ iapetus:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*3,y*3,z*3), d=clamp((Math.cos((lo+90)*D2R)*Math.cos(la*D2R)+.1+(n-.5)*.4)*4,0,1); return mixc([222,216,206],[40,34,28],d)},p=>p.craters(150,21,.5,3,.18)),
+ triton:()=>paint(512,(la,lo,x,y,z)=>{const n=fbm(x*4,y*4,z*4), g=fbm(x*12,y*12,z*12); return la<-5+n*20?mixc([226,196,186],[240,222,212],g):mixc([150,160,170],[190,196,200],g)},p=>{const r=rng(23); for(let i=0;i<40;i++){const lo=r()*360-180, la=-20-r()*55; p.x.strokeStyle='rgba(50,44,44,.5)'; p.x.lineWidth=1.4; p.x.beginPath(); p.x.moveTo(p.X(lo),p.Y(la)); p.x.lineTo(p.X(lo+8+r()*10),p.Y(la+r()*3)); p.x.stroke()}}),
+ charon:()=>paint(512,(la,lo,x,y,z)=>{const v=150+(fbm(x*4,y*4,z*4)-.5)*40; return la>62?mixc([v,v,v],[120,70,54],clamp((la-62)/14,0,.85)):[v,v*.99,v*.97]},p=>p.craters(160,25,.5,3,.2)),
+ phobos:()=>paint(256,grey(104,22,5,[1,.95,.9]),p=>{p.craters(120,27,1,5,.25); p.blob(-50,0,24,22,'rgba(60,56,52,.8)',.75)}),
+ deimos:()=>paint(256,grey(128,14,4,[1,.96,.9]),p=>p.craters(40,29,1,4,.12)),
+};
+const ICY={tethys:[210,31],dione:[200,33],rhea:[196,35],miranda:[170,37],ariel:[190,39],umbriel:[110,41],titania:[160,43],oberon:[150,45]};
+for(const k in ICY) PAINT[k]=()=>paint(512,grey(ICY[k][0],22,5,k==='titania'||k==='oberon'?[1,.96,.93]:[.99,1,1.01]),p=>{p.craters(240,ICY[k][1],.4,3,.2); if(k==='dione'||k==='rhea'){const r=rng(ICY[k][1]); p.x.strokeStyle='rgba(250,250,250,.6)'; p.x.lineWidth=1.5; for(let i=0;i<14;i++){const lo=60+r()*90, la=r()*100-50; p.x.beginPath(); p.x.moveTo(p.X(lo),p.Y(la)); p.x.lineTo(p.X(lo+r()*30),p.Y(la+r()*30-15)); p.x.stroke()}} if(k==='miranda'){p.blob(20,-20,22,14,'rgba(120,120,124,.6)',.8); p.blob(-110,10,18,16,'rgba(210,210,210,.5)',.8)}});
+function earthMaps(){
+  const EW=2048, EH=1024, mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c}, c=mk(EW,EH), x=c.getContext('2d'), Y=lat=>(90-lat)/180*EH, Xl=lon=>(lon+180)/360*EW;
+  const og=x.createLinearGradient(0,0,0,EH); og.addColorStop(0,'#08204a'); og.addColorStop(.5,'#0e4494'); og.addColorStop(1,'#08204a'); x.fillStyle=og; x.fillRect(0,0,EW,EH);
+  const path=new Path2D(); for(const ring of LAND.split(';')){const v=ring.split(',').map(Number); for(let i=0;i<v.length;i+=2){const px=Xl(v[i]/2), py=Y(v[i+1]/2); i?path.lineTo(px,py):path.moveTo(px,py)} path.closePath()}
+  x.save(); x.clip(path); const lg=x.createLinearGradient(0,0,0,EH); [[90,'#f4f6f8'],[73,'#e6eaee'],[66,'#6d7b5c'],[55,'#3d5d39'],[41,'#5d7844'],[31,'#8a8754'],[13,'#3d783b'],[-5,'#2d6934'],[-18,'#788748'],[-35,'#688044'],[-55,'#586d48'],[-62,'#eef1f4'],[-90,'#ffffff']].forEach(([la,col])=>lg.addColorStop((90-la)/180,col)); x.fillStyle=lg; x.fillRect(0,0,EW,EH);
+  const blob=(lon,lat,rx,ry,col)=>{x.save();x.translate(Xl(lon),Y(lat));x.scale(rx/360*EW,ry/180*EH);const g2=x.createRadialGradient(0,0,0,0,0,1);g2.addColorStop(0,col);g2.addColorStop(.35,col);g2.addColorStop(1,col.length===7?col+'00':'rgba(0,0,0,0)');x.fillStyle=g2;x.beginPath();x.arc(0,0,1,0,6.3);x.fill();x.restore()};
+  [[8,23,30,9],[30,22,14,8],[47,24,11,9],[60,36,14,7],[100,42,15,5],[133,-25,17,9],[20,-24,8,6],[-110,31,9,6],[-69,-30,4,13]].forEach(d=>blob(d[0],d[1],d[2],d[3],'#c8a868')); blob(88,33,12,4,'#8d7d5c'); blob(-41,74,16,10,'#f4f6f8');
+  const rr=rng(99); for(let i=0;i<30000;i++){x.fillStyle=rr()<.5?'rgba(0,0,0,.07)':'rgba(255,255,255,.06)';x.fillRect(rr()*EW,rr()*EH,2,2)} x.restore();
+  const ice=x.createLinearGradient(0,0,0,Y(74)); ice.addColorStop(0,'rgba(244,246,248,1)'); ice.addColorStop(.6,'rgba(244,246,248,.85)'); ice.addColorStop(1,'rgba(244,246,248,0)'); x.fillStyle=ice; x.fillRect(0,0,EW,Y(74));
+  const sp=mk(1024,512), s2=sp.getContext('2d'); s2.fillStyle='#777'; s2.fillRect(0,0,1024,512); s2.scale(.5,.5); s2.fillStyle='#000'; s2.fill(path);
+  const CW=1024, CH=512, cc=mk(CW,CH), c2=cc.getContext('2d'), im=c2.createImageData(CW,CH);
+  for(let j=0;j<CH;j++){const lat=(.5-j/CH)*Math.PI, cl=Math.cos(lat), band=.8+.2*Math.cos(lat*6)+.12*Math.abs(Math.sin(lat)); for(let i=0;i<CW;i++){const lon=i/CW*6.2832, px=Math.cos(lon)*cl*2.6, pz=Math.sin(lon)*cl*2.6, py=Math.sin(lat)*5.2, w=n3(px*1.3+7,py*1.3,pz*1.3)*1.6, n=fbm(px+w,py,pz);
+      const a=clamp((n*band-.47)/.2,0,1), o=(j*CW+i)*4; im.data[o]=im.data[o+1]=im.data[o+2]=255; im.data[o+3]=sm(a)*235}} c2.putImageData(im,0,0);
+  const map=new T.CanvasTexture(c); map.encoding=T.sRGBEncoding; map.anisotropy=4; return {map,spec:new T.CanvasTexture(sp),clouds:new T.CanvasTexture(cc)};
+}
+
+/* ---------- scene ---------- */
+const gl=$('gl'), ov=$('ov'), g=ov.getContext('2d'); let W=300,H=500,dpr=1;
+const R=new T.WebGLRenderer({canvas:gl,antialias:true}); R.outputEncoding=T.sRGBEncoding;
+const scene=new T.Scene(); scene.background=new T.Color(0x020308);
+const cam=new T.PerspectiveCamera(45,1,.01,4000);
+scene.add(new T.AmbientLight(0x8090b8,.09)); const sunLight=new T.PointLight(0xfff3df,1.75,0,0); scene.add(sunLight);
+{const r=rng(1), n=3200, p=new Float32Array(n*3), c=new Float32Array(n*3); for(let i=0;i<n;i++){const a=r()*6.283, band=i<1300, b=band?Math.PI/2+(r()+r()+r()-1.5)*.22:Math.acos(r()*2-1), q=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];
+    const tl=.9, y=q[1]*Math.cos(tl)-q[2]*Math.sin(tl), z=q[1]*Math.sin(tl)+q[2]*Math.cos(tl); p.set([q[0]*1800,y*1800,z*1800],i*3); const k=band?.25+r()*.45:.35+r()*.65, w=r(); c.set([k*(w>.8?1:.9),k*.95,k*(w<.2?1:.88)],i*3)}
+  const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.BufferAttribute(p,3)); sg.setAttribute('color',new T.BufferAttribute(c,3)); scene.add(new T.Points(sg,new T.PointsMaterial({size:1.5,sizeAttenuation:false,vertexColors:true})))}
+const dispR=km=>.5*Math.pow(km/6371,.45), orbitR=a=>6+9*Math.pow(a,.55);
+const O={};   // runtime objects by id
+function ringTex(kind){const c=document.createElement('canvas'); c.width=512; c.height=4; const x=c.getContext('2d'), r=rng(kind==='saturn'?51:53);
+  for(let i=0;i<512;i++){const t=i/512; let a, v; if(kind==='saturn'){a=t<.08?.15:t<.3?.35+r()*.2:t<.62?.75+r()*.2:t<.67?.04:t<.95?.55+r()*.2:.1; if(Math.abs(t-.86)<.008) a=.08; v=200+r()*40; x.fillStyle=`rgba(${v},${v*.92},${v*.76},${a})`} else {a=(Math.abs(t-.85)<.03||Math.abs(t-.4)<.01||Math.abs(t-.6)<.01)?.5:0; x.fillStyle=`rgba(190,210,220,${a})`} x.fillRect(i,0,1,4)}
+  const t=new T.CanvasTexture(c); t.encoding=T.sRGBEncoding; return t}
+function makeBody(id,parent){
+  const d=B[id], o={id,d,parent,moons:[],painted:false}; O[id]=o; o.r=id==='sun'?3:parent?O[parent].r*clamp(Math.pow(d.R/B[parent].R,.75),.035,.5):dispR(d.R);
+  o.pivot=new T.Group(); o.tilt=new T.Group(); o.tilt.rotation.z=(d.tilt||0)*D2R; o.pivot.add(o.tilt);
+  const geo=new T.SphereGeometry(o.r,64,48); o.mesh=new T.Mesh(geo,id==='sun'?new T.MeshBasicMaterial({color:0xffc060}):new T.MeshLambertMaterial({color:0x888888})); if(d.shape) o.mesh.scale.set(d.shape[0],d.shape[1],d.shape[2]); o.tilt.add(o.mesh);
+  if(d.ring){const rg=new T.RingGeometry(o.r*d.ring[0],o.r*d.ring[1],128,1), pos=rg.attributes.position, uv=rg.attributes.uv; for(let i=0;i<pos.count;i++){const rad=Math.hypot(pos.getX(i),pos.getY(i)); uv.setXY(i,(rad-o.r*d.ring[0])/(o.r*(d.ring[1]-d.ring[0])),.5)}
+    const ring=new T.Mesh(rg,new T.MeshBasicMaterial({map:ringTex(id),transparent:true,side:T.DoubleSide,depthWrite:false,opacity:id==='saturn'?.95:.6})); ring.rotation.x=-Math.PI/2; o.tilt.add(ring)}
+  if(parent){const P=O[parent], idx=P.moons.length, n=B[parent].moons.length; o.dist=P.r*((B[parent].ring?B[parent].ring[1]*1.14:2.5)+idx*(n>5?.8:1.1))+(d.am>3000?P.r*1.4:0); P.moons.push(o); (id==='moon'?P.pivot:P.tilt).add(o.pivot); o.phase=hs(d.R,d.am,1)*6.283}
+  else if(d.a){o.dist=orbitR(d.a); scene.add(o.pivot)} else scene.add(o.pivot);
+  const seg=160, pts=[]; if(o.dist){for(let i=0;i<=seg;i++){const a=i/seg*6.283; pts.push(new T.Vector3(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist))} o.orbit=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:parent?0x8fa4c8:0x6f7c98,transparent:true,opacity:parent?.4:.35})); (parent?(id==='moon'?O[parent].pivot:O[parent].tilt):scene).add(o.orbit); if(parent) o.orbit.visible=false}
+  if(parent) o.pivot.visible=false;
+  for(const m of d.moons||[]) makeBody(m,id);
+  return o;
+}
+function dress(o){ if(o.painted) return; o.painted=true; const id=o.id;
+  if(id==='earth'){const m=earthMaps(); o.mesh.material=new T.MeshPhongMaterial({map:m.map,specularMap:m.spec,specular:0x555555,shininess:26});
+    o.clouds=new T.Mesh(new T.SphereGeometry(o.r*1.012,64,48),new T.MeshLambertMaterial({map:m.clouds,transparent:true,depthWrite:false})); o.tilt.add(o.clouds); atmosphere(o,[.32,.58,1]); return}
+  const tex=PAINT[id]?PAINT[id]():null; if(id==='sun'){o.mesh.material=new T.MeshBasicMaterial({map:tex}); const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), gr=x.createRadialGradient(128,128,20,128,128,128); gr.addColorStop(0,'rgba(255,220,140,1)'); gr.addColorStop(.25,'rgba(255,170,60,.55)'); gr.addColorStop(1,'rgba(255,120,20,0)'); x.fillStyle=gr; x.fillRect(0,0,256,256);
+    const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false})); sp.scale.set(o.r*7,o.r*7,1); o.pivot.add(sp); return}
+  o.mesh.material=new T.MeshLambertMaterial({map:tex});
+  if(id==='venus') atmosphere(o,[1,.86,.55]); if(id==='mars') atmosphere(o,[1,.6,.4],.5); if(id==='titan') atmosphere(o,[1,.66,.3]); if(id==='neptune'||id==='uranus') atmosphere(o,[.5,.75,1],.6); if(id==='jupiter'||id==='saturn') atmosphere(o,[1,.9,.7],.35);
+}
+function atmosphere(o,c,k){ o.atm=new T.Mesh(new T.SphereGeometry(o.r*1.07,48,32),new T.ShaderMaterial({uniforms:{sun:{value:new T.Vector3(1,0,0)},col:{value:new T.Vector3(c[0],c[1],c[2])},k:{value:k||1}},transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.BackSide,
+  vertexShader:'varying vec3 vN;varying vec3 vP;void main(){vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:'uniform vec3 sun;uniform vec3 col;uniform float k;varying vec3 vN;varying vec3 vP;void main(){vec3 v=normalize(cameraPosition-vP);float d=abs(dot(normalize(vN),v));float glow=pow(smoothstep(0.,.37,d),1.6);float lit=clamp(dot(normalize(vN),sun)*1.6+.3,0.,1.);gl_FragColor=vec4(col*glow*lit*1.3*k,1.);}'})); o.pivot.add(o.atm) }
+makeBody('sun'); for(const p of PLANETS) makeBody(p);
+
+/* ---------- time ---------- */
+const SPEEDS=[[0,'とめる'],[1/24,'1秒 = 1時間'],[1,'1秒 = 1日'],[10,'1秒 = 10日'],[100,'1秒 = 100日']]; let si=2;
+let days=Date.now()/864e5+2440587.5-2451545;   // days since J2000; mean longitudes then give roughly today's positions
+function place(){
+  for(const id in O){const o=O[id], d=o.d; if(o.dist){const a=o.parent?o.phase+2*Math.PI*days/d.P:(d.L0*D2R+2*Math.PI*days/d.P); o.pivot.position.set(Math.cos(a)*o.dist,0,-Math.sin(a)*o.dist); if(o.parent) o.mesh.rotation.y=a+Math.PI}
+    if(!o.parent){o.mesh.rotation.y=2*Math.PI*((days*24/d.rot)%1); if(o.clouds) o.clouds.rotation.y=o.mesh.rotation.y*1.02+days*.02}}
+}
+const wp=new T.Vector3(), worldPos=o=>o.pivot.getWorldPosition(new T.Vector3());
+
+/* ---------- camera: orbit with inertia around a focus that we follow ---------- */
+const C={th:.5,ph:1.05,dist:95,want:95,vth:0,vph:0,t:new T.Vector3(),focus:'sun',lo:4,hi:260};
+function focusOn(id,quiet){
+  const o=O[id]; C.focus=id; dress(o); for(const m of o.moons) dress(m);
+  const sys=o.parent?O[o.parent]:o; for(const k in O){const q=O[k]; if(q.parent){const on=q.parent===sys.id; q.pivot.visible=on; q.orbit.visible=on}}
+  if(id==='sun'){C.want=95; C.lo=5; C.hi=260} else {const span=o.moons.length?o.moons[o.moons.length-1].dist*1.25:0; const fit=1/Math.min(1,W/H*1.15); C.lo=o.r*1.5; C.hi=Math.max(o.r*16,span*2.4)*fit; C.want=o.r*(o.d.ring?4.6:2.9)*fit; if(o.parent&&si>1){si=1;$('speed').textContent=SPEEDS[si][1]}}
+  if(id!=='sun'){const p=worldPos(o), q=worldPos(O.sun).sub(p); C.th=Math.atan2(q.x,q.z)+.55; C.ph=1.25; C.vth=C.vph=0}
+  if(!quiet) sheet(id);
+}
+function camUpdate(dt){
+  C.th+=C.vth; C.ph=clamp(C.ph+C.vph,.08,Math.PI-.08); C.vth*=.93; C.vph*=.93; C.want=clamp(C.want,C.lo,C.hi); C.dist+=(C.want-C.dist)*Math.min(1,dt*4.5);
+  const tp=worldPos(O[C.focus]); if(C.prev&&C.pf===C.focus) C.t.add(tp.clone().sub(C.prev)); C.prev=tp.clone(); C.pf=C.focus; C.t.lerp(tp,Math.min(1,dt*5));
+  cam.position.set(C.t.x+C.dist*Math.sin(C.ph)*Math.sin(C.th),C.t.y+C.dist*Math.cos(C.ph),C.t.z+C.dist*Math.sin(C.ph)*Math.cos(C.th)); cam.lookAt(C.t);
+  const sh=$('sheet').getBoundingClientRect().height; cam.aspect=W/H; cam.near=Math.max(.005,C.dist*.02); cam.setViewOffset(W,H,0,Math.round(sh*.42),W,H); cam.updateProjectionMatrix();
+}
+
+/* ---------- labels and picking (2D layer over the 3D view) ---------- */
+let marks=[];
+function overlay(){
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); marks=[]; const f=O[C.focus], sys=f.parent?O[f.parent]:f;
+  for(const id in O){const o=O[id]; if(o.parent&&o.parent!==sys.id) continue; const p=worldPos(o), dcam=p.distanceTo(cam.position), v=p.clone().project(cam); if(v.z>1||v.z<-1) continue;
+    const x=(v.x+1)/2*W, y=(1-v.y)/2*H, pr=o.r/dcam/Math.tan(cam.fov*D2R/2)*H/2; marks.push({id,x,y,pr});
+    const show=id===C.focus?pr<H*.3:o.parent?true:(C.focus==='sun'||id===sys.id||pr>3); if(!show) continue;
+    g.font='700 12px "Zen Kaku Gothic New",sans-serif'; g.textAlign='center'; const ty=y-Math.max(pr,3)-8; g.lineWidth=3; g.strokeStyle='rgba(4,5,10,.8)'; g.strokeText(o.d.name,x,ty); g.fillStyle=id===C.focus?'#F5B94A':o.parent?'#B9C6E0':'#ECEAE2'; g.fillText(o.d.name,x,ty);
+    if(pr<3){g.strokeStyle=g.fillStyle; g.lineWidth=1; g.beginPath(); g.arc(x,y,5,0,6.3); g.stroke()} }
+}
+function pick(x,y){let best=null, bd=1e9; for(const m of marks){const d=Math.hypot(m.x-x,m.y-y)-Math.max(m.pr,0), lim=m.pr>24?0:26; if(d<lim&&d<bd){bd=d;best=m.id}} return best}
+
+/* ---------- touch: drag to turn, pinch or wheel to zoom, tap to travel ---------- */
+const P=new Map(); let moved=0, t0=0, pinch=0;
+ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===1){moved=0;t0=performance.now()} C.vth=C.vph=0; if(P.size===2){const a=[...P.values()]; pinch=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}});
+ov.addEventListener('pointermove',e=>{const p=P.get(e.pointerId); if(!p) return; const dx=e.clientX-p[0], dy=e.clientY-p[1]; P.set(e.pointerId,[e.clientX,e.clientY]); moved+=Math.abs(dx)+Math.abs(dy);
+  if(P.size===1){C.vth=-dx*.0055; C.vph=-dy*.0055; C.th+=C.vth; C.ph=clamp(C.ph+C.vph,.08,Math.PI-.08)} else if(P.size===2){const a=[...P.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(pinch>0) C.want=clamp(C.want*pinch/d,C.lo,C.hi); pinch=d}});
+const lift=e=>{const had=P.size; P.delete(e.pointerId); if(had===1&&moved<8&&performance.now()-t0<400){const r=ov.getBoundingClientRect(), id=pick(e.clientX-r.left,e.clientY-r.top); if(id&&id!==C.focus) focusOn(id)} if(P.size<2) pinch=0};
+ov.addEventListener('pointerup',lift); ov.addEventListener('pointercancel',e=>{P.delete(e.pointerId);pinch=0});
+ov.addEventListener('wheel',e=>{e.preventDefault(); C.want=clamp(C.want*Math.exp(e.deltaY*.0012),C.lo,C.hi)},{passive:false});
+ov.addEventListener('keydown',e=>{const k=e.key; if(k==='ArrowLeft') C.vth=-.03; else if(k==='ArrowRight') C.vth=.03; else if(k==='ArrowUp') C.vph=-.03; else if(k==='ArrowDown') C.vph=.03; else if(k==='+'||k==='=') C.want*=.85; else if(k==='-') C.want*=1.18; else return; e.preventDefault()});
+
+/* ---------- sheet ---------- */
+function chip(id,now){const b=document.createElement('button'); b.className='chip'+(now?' now':''); b.type='button'; b.textContent=B[id].name; b.addEventListener('click',()=>focusOn(id)); return b}
+function sheet(id){
+  const d=B[id], o=O[id]; $('kind').textContent=d.kind; $('name').textContent=d.name; $('text').textContent=d.text;
+  const f=$('facts'); f.innerHTML=''; for(const [k,v] of d.facts){const e=document.createElement('div'), s=document.createElement('span'), b=document.createElement('b'); s.textContent=k; b.textContent=v; e.appendChild(s); e.appendChild(b); f.appendChild(e)}
+  const list=$('list'); list.innerHTML=''; const kids=id==='sun'?PLANETS:(d.moons||[]); $('listLabel').textContent=id==='sun'?'惑星と準惑星':kids.length?'おもな衛星':''; for(const k of kids) list.appendChild(chip(k));
+  const cr=$('crumbs'); cr.innerHTML=''; const path=[id]; let q=o; while(q.parent){path.unshift(q.parent); q=O[q.parent]} if(id!=='sun') path.unshift('sun'); path.forEach((k,i)=>{const c=chip(k,i===path.length-1); if(k==='sun') c.textContent='太陽系'; cr.appendChild(c)});
+  $('sheet').scrollTop=0; $('sheet').classList.remove('min');
+}
+$('handle').addEventListener('click',()=>$('sheet').classList.toggle('min'));
+$('speed').addEventListener('click',()=>{si=(si+1)%SPEEDS.length; $('speed').textContent=SPEEDS[si][1]});
+
+/* ---------- loop ---------- */
+function resize(){const r=ov.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(200,r.height); dpr=Math.min(window.devicePixelRatio||1,2); ov.width=Math.round(W*dpr); ov.height=Math.round(H*dpr); R.setPixelRatio(dpr); R.setSize(W,H,false)}
+let last=0, dateT=0;
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; days+=dt*SPEEDS[si][0]; place(); scene.updateMatrixWorld(); camUpdate(dt);
+  const sp=worldPos(O.sun); for(const id in O){const o=O[id]; if(o.atm){const p=worldPos(o); o.atm.material.uniforms.sun.value.copy(sp).sub(p).normalize()}}
+  R.render(scene,cam); overlay();
+  if((dateT-=dt)<0){dateT=.25; const d=new Date((days+2451545-2440587.5)*864e5); $('date').textContent=d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日'}
+  requestAnimationFrame(frame)}
+resize(); addEventListener('resize',resize); if(window.ResizeObserver) new ResizeObserver(resize).observe(ov);
+requestAnimationFrame(()=>{ dress(O.sun); place(); scene.updateMatrixWorld(); C.t.copy(worldPos(O.sun)); focusOn('sun'); requestAnimationFrame(frame);
+  const todo=PLANETS.slice(), next=()=>{const id=todo.shift(); if(!id){$('load').hidden=true;return} dress(O[id]); setTimeout(next,30)}; setTimeout(next,60) });
+window.__hoshi={O,C,focusOn,B};
+})();
+</script>
