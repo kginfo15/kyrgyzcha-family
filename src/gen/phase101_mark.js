@@ -4,7 +4,7 @@
    ・マークした言葉は、アプリのどの画面に出てきても、蛍光ペンの色（文字の下半分）で目立つ。変化した形（книгу など）も、辞書の変化形の表から見つける。
    ・一覧：「このあと」シートの「マークした言葉」から。押すと辞書のページ、「外す」で外せる。
    ・保存：progress[単語id].hl＝マークした時刻（ミリ秒）。単語の記録と一緒にこの端末とクラウドに保存される（お気に入りと同じ場所）。
-   ・出題への反映（マークした語を早めに出すなど）は、まだしていない。表示だけ。
+   ・出題への反映：下の「出題への反映」を参照（練習ボタンと、早めの復習）。
    しくみ：画面が書きかわるたびに（MutationObserver：画面の変化を知らせてくれるブラウザの機能）、増えた部分の文字を見て、マークした語に色をつける。
    マークが1つもないときは何もしないので、重くならない。 */
 var P101={tok:{},q:[],raf:0,obs:null};
@@ -99,7 +99,7 @@ if(typeof p71Render==="function"){var _p101R71=p71Render;p71Render=function(){
 function p101ListHtml(){
   var ids=Object.keys(p101Set()).filter(function(k){return k!=="_n";}).sort(function(a,b){return (progress[b].hl||0)-(progress[a].hl||0);});
   if(!ids.length)return '<div class="p101-list"><p class="p101-empty">まだありません。単語を押して出る小窓や、辞書の単語のページの「🖍 覚えにくい言葉にマーク」でつけられます。</p></div>';
-  return '<div class="p101-list"><p class="p101-lead">'+ids.length+'語。アプリのどこに出てきても、<mark class="p101-hl">この色</mark>で目立ちます。覚えたら「外す」を押してください。</p>'+ids.map(function(id){var w=WMAP[id],d=new Date(progress[id].hl);
+  return '<div class="p101-list"><button type="button" class="p47-btn primary p101-go" data-act="p101go">マークした言葉を練習する（'+Math.min(15,ids.length)+'語）</button><p class="p101-lead">'+ids.length+'語。アプリのどこに出てきても、<mark class="p101-hl">この色</mark>で目立ちます。覚えたら「外す」を押してください。</p>'+ids.map(function(id){var w=WMAP[id],d=new Date(progress[id].hl);
     return '<div class="p101-li"><button type="button" class="p101-lw" data-act="p101dict" data-val="'+id+'"><b>'+esc(w.accent||w.word)+'</b><span>'+esc(w.meaning||"")+'</span></button><small>'+(d.getMonth()+1)+'/'+d.getDate()+'</small><button type="button" class="p101-lx" data-act="p101hl" data-val="'+id+'">外す</button></div>';}).join("")+'</div>';
 }
 function p101Open(){if(typeof p85Sheet==="function")p85Sheet("マークした言葉",p101ListHtml());}
@@ -113,6 +113,7 @@ window.addEventListener("click",function(e){
   if(a==="p101hl"){e.stopImmediatePropagation();e.preventDefault();p101Toggle(v);return;}
   if(a==="p101dict"){e.stopImmediatePropagation();e.preventDefault();try{if(typeof p85CloseExam==="function")p85CloseExam();}catch(_){}
     document.body.classList.add("p72-dictup");ui.searchDetailId=v;ui.sheet="worddetail";try{saveUI();}catch(_){}renderSheetHost();return;}
+  if(a==="p101go"){e.stopImmediatePropagation();e.preventDefault();p101Start();return;}
   if(a==="p101list"){e.stopImmediatePropagation();e.preventDefault();p101Open();return;}
 },true);
 
@@ -131,8 +132,35 @@ window.addEventListener("click",function(e){
     '.p101-lw b{font-size:16px;background:linear-gradient(transparent 52%,rgba(255,92,170,.42) 52%)}.p101-lw span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}'+
     '.p101-li small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}'+
     '.p101-lx{min-height:36px;min-width:52px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}'+
-    '.p101-ric{font-size:18px;line-height:1}';
+    '.p101-ric{font-size:18px;line-height:1}.p101-go{width:100%;min-height:46px;margin:0 0 8px}';
   var s=document.createElement("style");s.textContent=css;document.head.appendChild(s);
   if(document.body)p101Watch();else document.addEventListener("DOMContentLoaded",p101Watch);
   setTimeout(p101PaintAll,800);
 })();
+
+/* ===== 出題への反映（2026-12-02 Yuta：決定カードで「練習ボタン＋早めに復習」を選択） =====
+   ① マークした言葉だけの練習：一覧の上のボタンから。お気に入りの練習と同じ形（意味で選ぶ・穴埋め）で、最大15語。
+      答えは記録（復習の間隔）にも入る。
+   ② 早めに復習：マークした語は、正解したあとの次の復習までの日数を 0.6倍（最低1日）にする。
+      まちがえたときは、もともとすぐに出し直すので変えない。マークを外すと元の間隔の計算にもどる。 */
+var P101_SOON=0.6;
+if(typeof p88Apply==="function"){var _p101Apply=p88Apply;p88Apply=function(p,g,prevLast){
+  var d=_p101Apply.apply(this,arguments);
+  try{if(p&&p.hl&&d>1){var nd=Math.max(1,Math.round(d*P101_SOON));p.intervalDays=nd;p.nextReview=now()+nd*P88_DAY;d=nd;}}catch(_){}
+  return d;};}
+function p101Start(){
+  var ids=Object.keys(p101Set()).filter(function(k){return k!=="_n";});
+  if(!ids.length){toast("マークした言葉がまだありません");return;}
+  ids=shuffle(ids).slice(0,15);var steps=[];ids.forEach(function(id){try{var s=p72FavStep({id:id});if(s)steps.push(s);}catch(_){}});
+  if(!steps.length){toast("練習の問題を作れませんでした");return;}
+  try{if(typeof p85CloseExam==="function")p85CloseExam();}catch(_){}try{p70ClosePage();}catch(_){}try{p72GuideClose();}catch(_){}
+  P71={fav:1,p101:1,ti:-1,li:0,n:1,ids:steps.map(function(s){return s.id;}),steps:steps,pos:0,stage:0,picked:null,picked2:null,mist:{},retried:{},ok:0,ng:0,rv:[],before:p47DoneToday(),confirm:false};
+  p71Render();
+}
+/* 結果画面の「もう一度」は、お気に入りの練習ではなくマークの練習をやり直す */
+if(typeof p71Render==="function"){var _p101R2=p71Render;p71Render=function(){var r=_p101R2.apply(this,arguments);
+  try{var S=P71;if(S&&S.p101&&!S.steps[S.pos]){var mb=document.querySelector('#p71 .p71-main[data-act="p72fav"]');if(mb)mb.setAttribute("data-act","p101go");}}catch(_){}return r;};}
+/* 見出しと結果の文字を「マークした言葉の練習」に */
+if(typeof p71Head==="function"){var _p101Head=p71Head;p71Head=function(){var h=_p101Head.apply(this,arguments);return (P71&&P71.p101)?String(h).replace("お気に入りの練習","マークした言葉の練習"):h;};}
+if(typeof p71Result==="function"){var _p101Res=p71Result;p71Result=function(){var h=String(_p101Res.apply(this,arguments));if(!(P71&&P71.p101))return h;
+  return h.replace("お気に入りの練習 完了","マークした言葉の練習 完了").replace("お気に入りは、外すまで何度でも練習できます。","覚えたと思ったら、「このあと」→「マークした言葉」で外してください。マークしている間は、復習も早めに出ます。");};}
