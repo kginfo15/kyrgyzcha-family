@@ -274,6 +274,42 @@
   .addtile .ic{background:var(--tint);color:var(--accentDeep);font-size:18px}
   html[lang=ru] .row3 .btn{font-size:12px}
   html[lang=ru] nav.tabs button{font-size:10px}
+  /* ===== v3 ポップなデザイン ===== */
+  body{background:var(--paper)}
+  header.app{background:linear-gradient(120deg,var(--accent),var(--g2));border-radius:0 0 26px 26px;padding-bottom:18px;box-shadow:0 8px 24px rgba(18,20,43,.10)}
+  header.app p{opacity:.92}
+  .gear{background:rgba(255,255,255,.26);border-radius:99px;font-weight:800}
+  main{padding-top:16px}
+  .hero{background:#fff;color:var(--ink);border-radius:24px;box-shadow:0 8px 24px rgba(18,20,43,.07);padding:16px 6px}
+  .hero>div{border-right:1.5px dashed var(--line)}
+  .hero b{font-size:27px;background:linear-gradient(135deg,var(--accent),var(--g2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--accent)}
+  .hero span{color:var(--muted);font-weight:700}
+  .btn{border-radius:18px}
+  .btn.rec,.btn.pri{background:linear-gradient(120deg,var(--accent),var(--g2));border-color:transparent;color:#fff;box-shadow:0 10px 22px rgba(18,20,43,.16)}
+  .btn.big{font-size:18px;padding:18px 14px;border-radius:22px}
+  .row3 .btn{border-radius:18px;font-weight:800;padding:12px 4px 11px;line-height:1.3;box-shadow:none}
+  .row3 .btn i{display:block;font-style:normal;font-size:17px;line-height:1.2}
+  .row3 .q1{background:#FFF3BF;color:#7A5B00} .row3 .q2{background:#D3F9D8;color:#1B6B2F} .row3 .q3{background:#D0EBFF;color:#155A94}
+  .h2{font-size:14.5px;color:var(--ink);letter-spacing:0;font-weight:800;margin:24px 2px 10px}
+  .tile{border-radius:22px;box-shadow:none;padding:14px}
+  .tile .ic{width:42px;height:42px;border-radius:14px;box-shadow:0 3px 10px rgba(18,20,43,.08);font-size:15px}
+  .tile .nm{font-size:15.5px}
+  .tile .bar{background:rgba(255,255,255,.75)}
+  .addtile{background:transparent!important}
+  .lesson{border-radius:22px} .lrow{border-radius:18px} .sheet{border-radius:28px 28px 0 0} .notice,.recbox{border-radius:20px}
+  .search{border-radius:18px;padding:13px 14px}
+  .seg button{border-radius:99px;font-weight:800}
+  .seg button.on,.chips.cat button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chips button{border-radius:16px;background:var(--tint)}
+  .chips.cat button{border-radius:99px}
+  .ans3 button{border-radius:18px;font-size:15px}
+  .qcard{border-radius:24px}
+  .vbox{border-radius:22px;border-color:var(--tint2);background:#fff}
+  nav.tabs{border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(18,20,43,.06);border-top:none}
+  nav.tabs button{font-weight:800}
+  nav.tabs button svg{box-sizing:content-box;padding:4px 14px;border-radius:99px}
+  nav.tabs button.on svg{background:var(--tint)}
+  .swatches{grid-template-columns:repeat(2,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -843,7 +879,7 @@ rebuildMap();
 
 /* ===== 保存 ===== */
 var K={cats:"signApp_v1_cats",meta:"signApp_v1_meta",custom:"signApp_v1_custom",prog:"signApp_v1_progress",notes:"signApp_v1_notes",set:"signApp_v1_settings",hist:"signApp_v1_history",sess:"signApp_v1_session"};
-var APP_VERSION="3.1";
+var APP_VERSION="3.2";
 var LADDER_DAYS=[1,3,7,14,30,60];
 var memStore={};
 function lget(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return (k in memStore)?memStore[k]:d;}}
@@ -881,7 +917,7 @@ var RU={
 "レッスンで習った動きを入れる":"Добавить жест с урока","収録を追加・差し替え":"Добавить или заменить запись",
 "動画からアニメを作る":"Сделать анимацию из видео","動画からアニメを作る（差し替え）":"Сделать анимацию из видео (заменить)",
 "動画のまま保存":"Сохранить как видео","動画のまま保存（差し替え）":"Сохранить как видео (заменить)",
-"動画を送る":"Отправить видео","アニメ削除":"Удалить анимацию","動画削除":"Удалить видео",
+"動画を送る":"Отправить видео","動画を取り出す（保存・送る）":"Сохранить / отправить видео","動画はどこにある？":"Где хранятся видео?","アニメ削除":"Удалить анимацию","動画削除":"Удалить видео",
 "習った日":"Дата урока","まだ収録していません":"Пока не записано","まだ例文がありません。":"Примеров пока нет.","＋ 例文を追加する":"＋ Добавить пример",
 "ロシア語の文（例：Сегодня понедельник.）":"Фраза по-русски (например: Сегодня понедельник.)",
 "日本語の意味（例：今日は月曜日です。）":"Перевод на японский (необязательно)","英語の意味（なくてもOK）":"Перевод на английский (необязательно)",
@@ -916,7 +952,7 @@ var RU={
 "共有ファイルができました":"Файл обмена готов","送る（アプリを選ぶ）":"Отправить (выбрать приложение)","ファイルとして保存する":"Сохранить как файл","収録したアニメ全部：":"Все анимации: ",
 "読み込みました":"Загружено","アニメ：":"Анимации: ","を追加":" добавлено","新しいカード：":"Новые карточки: ",
 "デザインを変える":"Изменить дизайн","テーマの色":"Цвет темы","アニメの見た目":"Вид анимации","プレビュー":"Просмотр",
-"インディゴ":"Индиго","オーシャン":"Океан","フォレスト":"Лес","サンセット":"Закат","さくら":"Сакура","モノトーン":"Монохром","線":"Линии","キャラクター":"Персонаж","ネオン":"Неон",
+"ポップ":"Поп","ミント":"Мята","インディゴ":"Индиго","オーシャン":"Океан","フォレスト":"Лес","サンセット":"Закат","さくら":"Сакура","モノトーン":"Монохром","線":"Линии","キャラクター":"Персонаж","ネオン":"Неон",
 "保存してあるアニメは、いつでも別の見た目で再生できます（撮り直しは不要）。":"Сохранённые анимации можно смотреть в любом виде — переснимать не нужно.",
 "表示の言語 / Язык интерфейса":"Язык интерфейса / 表示の言語",
 "出題のしかた":"Как задавать вопросы","日本語→手話":"Слово → жест","ロシア語→手話":"Рус. → жест","手話→意味":"Жест → смысл","ミックス":"Микс",
@@ -996,6 +1032,7 @@ var RU_BLOCK={
  "Записей пока нет. <b>Снимите на видео</b> жест с урока (или выберите видео преподавателя) — записи появятся здесь по датам уроков. Видео превращается в <b>анимацию</b> из линий рук и тела, которую можно отправить другим."
 };
 var RU_BPRE=[
+["動画とアニメは、このアプリ（ブラウザ）の中に入っています。","Видео и анимации хранятся <b>внутри этого приложения (в браузере)</b>, а не в «Фото» или «Файлах».<br>Как достать: <b>①</b> на карточке «Сохранить / отправить видео» — по одному; <b>②</b> «Создать копию» — всё в одном zip (видео в папке videos); <b>③</b> «Поделиться» — отправить ученикам."],
 ["収録したアニメと動画を1つのファイルにまとめて","Записанные <b>анимации и видео</b> собираются в один файл — его можно отправить через WhatsApp, Telegram, AirDrop и т. д. Получателю достаточно нажать «Загрузить файл обмена»."],
 ["合言葉を入れると、共有ファイルにかぎがかかります。","С паролем файл <b>шифруется</b>: открыть его смогут только те, у кого введён тот же пароль. Даже если файл попадёт к посторонним, содержимое они не увидят. Пароль сообщайте ученикам лично."],
 ["読み込むと、相手のアニメ・動画と追加カードが","После загрузки к вашим данным добавятся анимации, видео и карточки другого человека. Ваши заметки и история не изменятся."],
@@ -1701,7 +1738,7 @@ function renderLearn(){
   var un=unsavedCount();
   if(un)h+='<button class="bkbar" data-act="backupsheet"><b>バックアップしていない収録が '+un+'件</b><span>タップして保存する ›</span></button>';
   h+='<input class="search" id="hq" type="search" placeholder="単語を探して登録（日本語・ロシア語・英語）" style="margin:10px 0 6px"><div id="homeres"></div>';
-  h+='<div class="row3"><button class="btn" data-act="starttoday">今日の練習</button><button class="btn" data-act="catsheet">カテゴリ追加</button><button class="btn" data-act="sharesheet">共有</button></div>';
+  h+='<div class="row3"><button class="btn q1" data-act="starttoday"><i>▶</i>今日の練習</button><button class="btn q2" data-act="catsheet"><i>＋</i>カテゴリ追加</button><button class="btn q3" data-act="sharesheet"><i>↗</i>共有</button></div>';
   h+='<div class="h2">レッスンの記録</div>';
   if(!ld.length){
     h+='<div class="notice">まだ記録がありません。レッスンで習った手話を<b>動画に撮る</b>（または先生の動画を選ぶ）と、習った日ごとにここに並びます。'+
@@ -1716,7 +1753,7 @@ function renderLearn(){
   h+='<div class="h2">カテゴリから探す（'+CATS.length+'）</div><div class="grid">';
   CATS.forEach(function(cat){
     var cs=catCards(cat.id),o=cs.filter(hasOwn).length;
-    h+='<div class="tile" data-act="opencat" data-val="'+cat.id+'"><div class="ic" style="background:'+cat.color+'1F;color:'+cat.color+'">'+esc(cat.g)+'</div>'+
+    h+='<div class="tile" data-act="opencat" data-val="'+cat.id+'" style="background:'+cat.color+'17"><div class="ic" style="background:#fff;color:'+cat.color+'">'+esc(cat.g)+'</div>'+
        '<div class="nm">'+esc(cat.name)+'</div><div class="ct">'+esc(cat.sub||"")+'</div>'+
        '<div class="ct2">収録 <b>'+o+'</b> / '+cs.length+'</div>'+
        '<div class="bar"><i style="width:'+(cs.length?Math.round(o/cs.length*100):0)+'%;background:'+cat.color+'"></i></div></div>';
@@ -1869,7 +1906,7 @@ function cardSheet(id){
   h+='<div class="recbox"><div class="lab">'+(hasOwn(c)?"収録を追加・差し替え":"レッスンで習った動きを入れる")+'</div>'+
      '<button class="btn pri full" data-act="mkanim" data-val="'+id+'">動画からアニメを作る'+(n.hasAnim?"（差し替え）":"")+'</button>'+
      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" style="flex:1" data-act="rec" data-val="'+id+'">動画のまま保存'+(n.hasVideo?"（差し替え）":"")+'</button>'+
-     (n.hasVideo?'<button class="btn sm" data-act="sharevid" data-val="'+id+'">動画を送る</button>':'')+
+     (n.hasVideo?'<button class="btn sm" data-act="sharevid" data-val="'+id+'">動画を取り出す（保存・送る）</button>':'')+
      (n.hasAnim?'<button class="btn sm" style="color:var(--red);border-color:#f0c2c2" data-act="delanim" data-val="'+id+'">アニメ削除</button>':'')+
      (n.hasVideo?'<button class="btn sm" style="color:var(--red);border-color:#f0c2c2" data-act="delvid" data-val="'+id+'">動画削除</button>':'')+'</div>'+
      '<div class="small muted" style="margin-top:6px">先生にもらった動画や、自分で撮った動画を選べます。<b>「カメラ」アプリで撮ってから選ぶ</b>と、元の動画が写真アプリにも残るので安心です。3〜10秒くらい、上半身と両手が映っている動画が向いています。</div></div>';
@@ -2150,6 +2187,8 @@ function aboutSheet(){
 /* ===== バックアップ ===== */
 /* ===== デザイン（テーマ色・アニメの見た目） ===== */
 var THEMES={
+  pop:{name:"ポップ",accent:"#FF5C8A",deep:"#E03E70",g2:"#FFA94D",tint:"#FFEFF4",tint2:"#FFD3E0",paper:"#FFF9F5",hd1:"#FF5C8A",hd2:"#FF8A5C",hd3:"#FF5C8A"},
+  mint:{name:"ミント",accent:"#12B886",deep:"#0B8F68",g2:"#4DABF7",tint:"#E6FBF4",tint2:"#C3F3E3",paper:"#F5FCFA",hd1:"#12B886",hd2:"#3BC9DB",hd3:"#12B886"},
   indigo:{name:"インディゴ",accent:"#5B5BF0",deep:"#3F3FD1",g2:"#8B5CF6",tint:"#EEF0FF",tint2:"#DADDFB",hd1:"#34379A",hd2:"#1A1C45",hd3:"#12142B"},
   ocean:{name:"オーシャン",accent:"#0C8FB3",deep:"#0A6F8B",g2:"#22B8CF",tint:"#E3F6FA",tint2:"#C5ECF4",hd1:"#0B6E88",hd2:"#0A3F50",hd3:"#0B2530"},
   forest:{name:"フォレスト",accent:"#12A150",deep:"#0C7A3C",g2:"#51CF66",tint:"#E6F7EC",tint2:"#C9EDD5",hd1:"#14713F",hd2:"#0E3F27",hd3:"#0B2418"},
@@ -2158,13 +2197,14 @@ var THEMES={
   mono:{name:"モノトーン",accent:"#343A40",deep:"#212529",g2:"#6C757D",tint:"#F1F3F5",tint2:"#DEE2E6",hd1:"#3A4047",hd2:"#23272B",hd3:"#16181B"}
 };
 function applyTheme(){
-  var t=THEMES[settings.theme]||THEMES.indigo,st=document.documentElement.style;
+  var t=THEMES[settings.theme]||THEMES.pop,st=document.documentElement.style;
   st.setProperty("--accent",t.accent);st.setProperty("--accentDeep",t.deep);st.setProperty("--g2",t.g2);st.setProperty("--tint",t.tint);st.setProperty("--tint2",t.tint2);
   st.setProperty("--hd1",t.hd1);st.setProperty("--hd2",t.hd2);st.setProperty("--hd3",t.hd3);
-  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t.hd3);
+  st.setProperty("--paper",t.paper||"#F4F5FB");
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",t.accent);
 }
 function designRows(){
-  var cur=settings.theme||"indigo",as=settings.animStyle||"line";
+  var cur=settings.theme||"pop",as=settings.animStyle||"line";
   return '<div class="setrow"><div class="lab">テーマの色</div><div class="swatches">'+Object.keys(THEMES).map(function(k){var t=THEMES[k];
       return '<button class="'+(cur===k?"on":"")+'" data-act="theme" data-val="'+k+'" aria-label="'+esc(t.name)+'"><i style="background:linear-gradient(135deg,'+t.accent+','+t.g2+')"></i><span>'+esc(t.name)+'</span></button>';}).join("")+'</div></div>'+
     '<div class="setrow"><div class="lab">アニメの見た目</div><div class="seg">'+Object.keys(ANIM_STYLES).map(function(k){
@@ -2278,7 +2318,9 @@ function backupSheet(){
      '<br>前回のバックアップ：'+(meta.lastBackupAt?fmtDate(todayKey(new Date(meta.lastBackupAt))):'まだ一度もしていません')+'</div>';
   h+='<button class="btn pri full" style="margin-top:12px" data-act="bkmake">バックアップを作る（アニメ・動画・メモ・記録すべて）</button>'+
      '<button class="btn full" style="margin-top:8px" data-act="import">バックアップから元に戻す</button>';
-  h+='<div class="setrow" style="margin-top:16px"><div class="lab">この端末の保存状態</div><div class="small" id="ststat" style="line-height:1.8">確認中…</div></div>';
+  h+='<div class="setrow" style="margin-top:16px"><div class="lab">動画はどこにある？</div><div class="small" style="line-height:1.9">動画とアニメは、<b>このアプリ（ブラウザ）の中</b>に入っています。写真アプリや「ファイル」アプリには入っていません。<br>'+
+     '外に取り出す方法は3つです。<b>①</b> カードの「動画を取り出す」で1本ずつ、写真や「ファイル」に保存する。<b>②</b> 上の「バックアップを作る」で全部を1つの zip にする（開くと videos フォルダに動画が入っています）。<b>③</b> 「共有」で練習生に送る。</div></div>';
+  h+='<div class="setrow"><div class="lab">この端末の保存状態</div><div class="small" id="ststat" style="line-height:1.8">確認中…</div></div>';
   h+='<div class="setrow"><div class="lab">消えないようにする3つの習慣</div><div class="small" style="line-height:1.9">'+
      '<b>1. レッスンの後にバックアップを作る。</b>ファイルを iCloud Drive などブラウザの外に置けば、アプリのデータが消えても戻せます。<br>'+
      '<b>2. 動画は「カメラ」アプリで撮ってから選ぶ。</b>元の動画が写真アプリ（と iCloud 写真）にも残ります。<br>'+
@@ -2451,6 +2493,7 @@ document.body.addEventListener("change",function(e){
 });
 
 /* ===== 起動 ===== */
+if(!settings.popV){settings.popV=1;settings.theme="pop";lset(K.set,settings);}
 applyTheme();
 startLang();
 try{if(CARDS.some(hasOwn)&&navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
