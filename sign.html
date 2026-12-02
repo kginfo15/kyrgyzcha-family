@@ -843,13 +843,13 @@ rebuildMap();
 
 /* ===== 保存 ===== */
 var K={cats:"signApp_v1_cats",meta:"signApp_v1_meta",custom:"signApp_v1_custom",prog:"signApp_v1_progress",notes:"signApp_v1_notes",set:"signApp_v1_settings",hist:"signApp_v1_history",sess:"signApp_v1_session"};
-var APP_VERSION="3.0";
+var APP_VERSION="3.1";
 var LADDER_DAYS=[1,3,7,14,30,60];
 var memStore={};
 function lget(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return (k in memStore)?memStore[k]:d;}}
 function lset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){memStore[k]=v;}}
 
-var settings=Object.assign({dailyNew:10,direction:"ja2sign",autoVideo:true,showKana:true,userName:"",newScope:"ready",animSpeed:1,animMirror:false,theme:"indigo",animStyle:"line",uiLang:"ja"},lget(K.set,{}));
+var settings=Object.assign({dailyNew:10,direction:"ja2sign",autoVideo:true,showKana:true,userName:"",groupPass:"",newScope:"ready",animSpeed:1,animMirror:false,theme:"indigo",animStyle:"line",uiLang:"ja"},lget(K.set,{}));
 var progress=lget(K.prog,{});
 var notes=lget(K.notes,{});     // {id:{memo, verified, hasVideo}}
 var hist=lget(K.hist,{streak:{count:0,last:null},days:{}});
@@ -902,7 +902,15 @@ var RU={
 "新しいカテゴリを作る場合は、名前を入れる":"Новая категория? Введите её название","カードを作って収録へ":"Создать карточку и записать",
 "新しいカテゴリを作る":"Создать новую категорию","例：買い物、病院、旅行":"Например: покупки, больница, поездки","カテゴリを作る":"Создать категорию",
 "自分で作ったカテゴリ":"Ваши категории","まだありません。":"Пока нет.",
-"みんなと共有する":"Поделиться с группой","あなたの名前（だれが収録したか分かるように）":"Ваше имя (чтобы было видно, кто записал)","例：ゆうた":"Например: Айгуль","例：たろう":"Например: Айгуль",
+"みんなと共有する":"Поделиться с группой","練習生どうしで共有する":"Обмен между учениками",
+"グループの合言葉（練習生だけで決める）":"Пароль группы (знают только ученики)","例：shuwa2026":"Например: zhesty2026","グループの合言葉":"Пароль группы",
+"共有ファイルを作成中…":"Создаём файл обмена…","かぎをかけています":"Шифруем файл","共有ファイルを作れませんでした":"Не удалось создать файл обмена",
+"合言葉を入れてください":"Введите пароль группы","合言葉がちがうようです。もう一度入れてください。":"Пароль не подошёл. Попробуйте ещё раз.",
+"このファイルには、かぎがかかっています。グループの合言葉を入れると開けます。":"Файл защищён паролем. Введите пароль группы, чтобы открыть.",
+"動画も入れる（外すとアニメだけの軽いファイルになります）":"Добавить видео (без них файл маленький — только анимации)",
+"動画を入れるとファイルが大きくなります。レッスンの日ごとに送るのがおすすめです。":"С видео файл большой — удобнее отправлять по одному уроку.",
+"送れるものがありません":"Нечего отправлять","この開き方では、合言葉のかぎを使えません":"В этом режиме шифрование недоступно","この開き方では、かぎ付きのファイルを開けません":"В этом режиме нельзя открыть защищённый файл",
+"動画：":"Видео: ","あなたの名前（だれが収録したか分かるように）":"Ваше имя (чтобы было видно, кто записал)","例：ゆうた":"Например: Айгуль","例：たろう":"Например: Айгуль",
 "あなたの名前（共有する時に、だれの収録か分かるように）":"Ваше имя (видно другим при обмене)",
 "送る":"Отправить","受け取る":"Получить","共有ファイルを読み込む":"Загрузить файл обмена",
 "共有ファイルができました":"Файл обмена готов","送る（アプリを選ぶ）":"Отправить (выбрать приложение)","ファイルとして保存する":"Сохранить как файл","収録したアニメ全部：":"Все анимации: ",
@@ -950,6 +958,7 @@ var RU={
 };
 function ruLabel(x){return RU[x]||x;}
 var RU_RX=[
+[/^収録したものを全部まとめる（(\d+)件）$/,"Собрать всё записанное ($1)"],[/^を追加（(\d+)本はすでに入っているのでそのまま）$/," добавлено ($1 уже были — оставлены)"],
 [/^(\d+)件$/,"$1"],[/^(\d+)本$/,"$1"],[/^(\d+)枚$/,"$1"],
 [/^(.+) の分だけ（(\d+)件）$/,"Только за $1 ($2)"],[/^(.+)　(\d+)件$/,"$1 · $2"],[/^(.+) の分：$/,"За $1: "],
 [/^v([\d.]+) \/ (\d+)枚$/,"v$1 / карточек: $2"],
@@ -987,6 +996,9 @@ var RU_BLOCK={
  "Записей пока нет. <b>Снимите на видео</b> жест с урока (или выберите видео преподавателя) — записи появятся здесь по датам уроков. Видео превращается в <b>анимацию</b> из линий рук и тела, которую можно отправить другим."
 };
 var RU_BPRE=[
+["収録したアニメと動画を1つのファイルにまとめて","Записанные <b>анимации и видео</b> собираются в один файл — его можно отправить через WhatsApp, Telegram, AirDrop и т. д. Получателю достаточно нажать «Загрузить файл обмена»."],
+["合言葉を入れると、共有ファイルにかぎがかかります。","С паролем файл <b>шифруется</b>: открыть его смогут только те, у кого введён тот же пароль. Даже если файл попадёт к посторонним, содержимое они не увидят. Пароль сообщайте ученикам лично."],
+["読み込むと、相手のアニメ・動画と追加カードが","После загрузки к вашим данным добавятся анимации, видео и карточки другого человека. Ваши заметки и история не изменятся."],
 ["先生にもらった動画や、自分で撮った動画を選べます。","Можно выбрать видео от преподавателя или своё. <b>Лучше снять приложением «Камера» и потом выбрать</b> — оригинал останется в «Фото». Подходят видео 3–10 секунд, где видны обе руки и верх тела."],
 ["データが消えるのは、","Данные пропадают, если очистить историю и данные браузера, удалить значок с экрана «Домой», при поломке или смене телефона. В Safari и в приложении с экрана «Домой» данные хранятся <b>раздельно</b> — пользуйтесь чем-то одним."],
 ["手話レッスンで習ったことを、","Это <b>личная тетрадь</b> для повторения того, что вы прошли на уроках жестового языка (РЖЯ)."],
@@ -1009,6 +1021,8 @@ var RU_BPRE=[
 ["おすすめ：「\"ファイル\"に保存」","Совет: «Сохранить в Файлы» → iCloud Drive — копия останется, даже если потерять телефон. Можно также отправить файл себе в мессенджер или на почту."]
 ];
 var RU_BRX=[
+[/^(.+?)アニメ (\d+)件・動画 (\d+)本（(.+?)）かぎ付き：.*$/,function(m,a,b,c,d){return (a==="収録したもの全部"?"Всё записанное":a.replace(" の分",""))+"<br>Анимаций: <b>"+b+"</b> · видео: <b>"+c+"</b> ("+d+")<br><b>С паролем</b>: откроют только те, у кого введён тот же пароль.";}],
+[/^(.+?)アニメ (\d+)件・動画 (\d+)本（(.+?)）かぎなし：.*$/,function(m,a,b,c,d){return (a==="収録したもの全部"?"Всё записанное":a.replace(" の分",""))+"<br>Анимаций: <b>"+b+"</b> · видео: <b>"+c+"</b> ("+d+")<br><b>Без пароля</b>: файл откроет любой, у кого он есть. Чтобы ограничить доступ, вернитесь и введите пароль группы.";}],
 [/^アニメ (\d+)件・動画 (\d+)本・メモと記録すべて（(.+?)）このファイルをブラウザの外に置けば、アプリのデータが消えても元に戻せます。$/,"Анимаций: <b>$1</b> · видео: <b>$2</b> · заметки и вся история ($3)<br>Храните этот файл <b>вне браузера</b> — тогда данные можно восстановить."],
 [/^手の認識プログラムを読み込めませんでした。ネットにつながっているか確認して、もう一度試してください。詳細：([\s\S]*)$/,"Не удалось загрузить программу распознавания рук. <b>Проверьте интернет</b> и попробуйте ещё раз.<div class=\"small muted\" style=\"margin-top:6px\">Подробности: $1</div>"],
 [/^動画の読み取りに失敗しました。別の動画や、短め（3〜10秒）の動画で試してください。詳細：([\s\S]*)$/,"Не удалось прочитать видео. Попробуйте другое или покороче (3–10 секунд).<div class=\"small muted\" style=\"margin-top:6px\">Подробности: $1</div>"]
@@ -1938,41 +1952,105 @@ function deleteCard(id){
 
 /* ===== 共有（アニメ入りの共有ファイルを送り合う） ===== */
 var packReady=null;
+function shareCount(scope,incVid){
+  return CARDS.filter(function(c){var n=notes[c.id]||{};return (n.hasAnim||(incVid&&n.hasVideo))&&(scope==="all"||learnedOf(c)===scope);}).length;
+}
 function shareSheet(){
-  var ld=lessonDates(),nAnim=CARDS.filter(function(c){return (notes[c.id]||{}).hasAnim;}).length;
-  var h='<h3>みんなと共有する</h3>';
-  h+='<div class="notice">収録した<b>アニメ</b>を1つのファイルにまとめて、LINE・WhatsApp・Telegram・AirDrop などで送れます。受け取った人は、同じアプリで「共有ファイルを読み込む」を押すだけです。</div>';
+  var ld=lessonDates(),nAll=shareCount("all",true);
+  var h='<h3>練習生どうしで共有する</h3>';
+  h+='<div class="notice">収録した<b>アニメと動画</b>を1つのファイルにまとめて、LINE・WhatsApp・Telegram・AirDrop などで送れます。受け取った人は、同じアプリで「共有ファイルを読み込む」を押すだけです。</div>';
   h+='<div class="setrow"><div class="lab">あなたの名前（だれが収録したか分かるように）</div><input class="search" data-set="userName" placeholder="例：たろう" value="'+esc(settings.userName||"")+'" style="margin-bottom:0"></div>';
+  h+='<div class="setrow"><div class="lab">グループの合言葉（練習生だけで決める）</div><input class="search" data-set="groupPass" placeholder="例：shuwa2026" autocapitalize="off" autocomplete="off" value="'+esc(settings.groupPass||"")+'" style="margin-bottom:4px">'+
+     '<div class="small muted">合言葉を入れると、共有ファイルに<b>かぎ</b>がかかります。同じ合言葉を入れている人だけが開けるので、ファイルがほかの人に渡っても中身は見られません。合言葉は、練習生どうしで直接伝えてください。</div></div>';
   h+='<div class="setrow"><div class="lab">送る</div>'+
-     '<button class="btn pri full" data-act="mkpack" data-val="all"'+(nAnim?'':' disabled')+'>収録したアニメを全部まとめる（'+nAnim+'件）</button>'+
-     ld.slice(0,8).map(function(g){var k=g.cards.filter(function(c){return (notes[c.id]||{}).hasAnim;}).length;
+     '<label class="chk" style="margin-bottom:10px"><input type="checkbox" id="pk-vid" checked> 動画も入れる（外すとアニメだけの軽いファイルになります）</label>'+
+     '<button class="btn pri full" data-act="mkpack" data-val="all"'+(nAll?'':' disabled')+'>収録したものを全部まとめる（'+nAll+'件）</button>'+
+     ld.slice(0,8).map(function(g){var k=shareCount(g.date,true);
        return k?'<button class="btn full sm" style="margin-top:8px" data-act="mkpack" data-val="'+g.date+'">'+fmtDate(g.date)+' の分だけ（'+k+'件）</button>':'';}).join("")+
-     '<div class="small muted" style="margin-top:6px">「動画のまま保存」した動画はファイルに入りません。動画を送りたい時は、カードの「動画を送る」から1本ずつ送れます。</div></div>';
+     '<div class="small muted" style="margin-top:6px">動画を入れるとファイルが大きくなります。レッスンの日ごとに送るのがおすすめです。</div></div>';
   h+='<div class="setrow"><div class="lab">受け取る</div><button class="btn full" data-act="import">共有ファイルを読み込む</button>'+
-     '<div class="small muted" style="margin-top:6px">読み込むと、相手のアニメと追加カードが自分のアプリに足されます。自分の練習の記録やメモは変わりません。</div></div>';
+     '<div class="small muted" style="margin-top:6px">読み込むと、相手のアニメ・動画と追加カードが自分のアプリに足されます。自分の練習の記録やメモは変わりません。</div></div>';
   h+='<button class="btn dark full" data-act="closesheet">閉じる</button>';
   openSheet(h);
 }
-function makePack(scope){
-  var cs=CARDS.filter(function(c){return (notes[c.id]||{}).hasAnim&&(scope==="all"||learnedOf(c)===scope);});
-  if(!cs.length){toast("送れるアニメがありません");return;}
-  Promise.all(cs.map(function(c){return animGet(c.id).catch(function(){return null;});})).then(function(as){
-    var defs={},items=[];
-    cs.forEach(function(c,i){
-      if(!as[i])return;var n=notes[c.id]||{};
-      items.push({id:c.id,learnedAt:n.learnedAt||"",by:n.by||settings.userName||"",anim:as[i]});
+/* ----- 合言葉によるかぎ（AES-GCM・端末の中だけで処理） ----- */
+var ENC_MAGIC="SIGNENC1";
+async function encKey(pass,salt){
+  var km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:150000,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptBlob(blob,pass){
+  var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},await encKey(pass,salt),await blob.arrayBuffer());
+  return new Blob([new TextEncoder().encode(ENC_MAGIC),salt,iv,ct]);
+}
+async function decryptFile(f,pass){
+  var buf=await f.arrayBuffer();
+  var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(buf,24,12)},await encKey(pass,new Uint8Array(buf,8,16)),buf.slice(36));
+  return new Blob([pt]);
+}
+var pendingEnc=null;
+async function openEncrypted(f,pass,asked){
+  if(!(window.crypto&&crypto.subtle)){toast("この開き方では、かぎ付きのファイルを開けません");return;}
+  var blob=null;
+  if(pass){try{blob=await decryptFile(f,pass);}catch(e){blob=null;}}
+  if(!blob){
+    pendingEnc=f;
+    openSheet('<h3>合言葉を入れてください</h3><div class="'+(asked?"warnbox":"notice")+'">'+(asked?'合言葉がちがうようです。もう一度入れてください。':'このファイルには、かぎがかかっています。グループの合言葉を入れると開けます。')+'</div>'+
+      '<input class="search" id="dec-pass" placeholder="グループの合言葉" autocapitalize="off" autocomplete="off" style="margin-top:12px">'+
+      '<button class="btn pri full" data-act="decpack">開く</button><button class="btn ghost full" style="margin-top:8px" data-act="closesheet">やめる</button>');
+    return;
+  }
+  pendingEnc=null;
+  if(!settings.groupPass){settings.groupPass=pass;lset(K.set,settings);}
+  await restoreFile(new File([blob],"shared.zip"));
+}
+async function makePack(scope){
+  var vEl=document.getElementById("pk-vid"),incVid=vEl?vEl.checked:true,pass=(settings.groupPass||"").trim();
+  var cs=CARDS.filter(function(c){var n=notes[c.id]||{};return (n.hasAnim||(incVid&&n.hasVideo))&&(scope==="all"||learnedOf(c)===scope);});
+  if(!cs.length){toast("送れるものがありません");return;}
+  if(pass&&!(window.crypto&&crypto.subtle)){toast("この開き方では、合言葉のかぎを使えません");return;}
+  openSheet('<h3>共有ファイルを作成中…</h3><div class="small muted" id="bkmsg">準備しています</div><div class="bar" style="margin-top:8px"><i id="bkbar" style="width:0%"></i></div>');
+  try{
+    var defs={},items=[],videos=[],entries=[],nA=0,i;
+    for(i=0;i<cs.length;i++){
+      var c=cs[i],n=notes[c.id]||{},it={id:c.id,learnedAt:n.learnedAt||"",by:n.by||settings.userName||""};
+      if(n.hasAnim){var a=await animGet(c.id).catch(function(){return null;});if(a){it.anim=a;nA++;}}
+      if(incVid&&n.hasVideo){
+        var b=await vidGet(c.id).catch(function(){return null;});
+        if(b&&b.size){
+          var ext=/quicktime/.test(b.type)?"mov":/webm/.test(b.type)?"webm":"mp4",nm="videos/"+c.id+"."+ext;
+          entries.push({name:nm,blob:b,size:b.size,crc:crc32(new Uint8Array(await b.arrayBuffer()))});
+          videos.push({id:c.id,name:nm,type:b.type||"video/mp4"});
+        }
+      }
+      items.push(it);
       var x=c;while(x){if(x.custom)defs[x.id]={id:x.id,cat:x.cat,sub:x.sub,parent:x.parent,ja:x.ja,ru:x.ru,en:x.en,kana:x.kana,ky:x.ky};x=x.parent?CMAP[x.parent]:null;}
-    });
+      var bar=document.getElementById("bkbar");if(bar)bar.style.width=Math.round((i+1)/cs.length*100)+"%";
+    }
     var cu={};Object.keys(defs).forEach(function(k){var cc=CATMAP[defs[k].cat];if(cc&&cc.user)cu[cc.id]={id:cc.id,name:cc.name,color:cc.color};});
-    var pack={app:"sign-pack",v:1,cats:Object.keys(cu).map(function(k){return cu[k];}),by:settings.userName||"",createdAt:new Date().toISOString(),scope:scope,cards:Object.keys(defs).map(function(k){return defs[k];}),items:items};
-    var name="zhesty_"+(scope==="all"?"all_"+todayKey():scope)+".json";
-    packReady={file:new File([JSON.stringify(pack)],name,{type:"application/json"}),n:items.length,scope:scope};
-    var canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[packReady.file]}));}catch(e){}
-    openSheet('<h3>共有ファイルができました</h3><div class="notice">'+(scope==="all"?"収録したアニメ全部":fmtDate(scope)+" の分")+'：<b>'+items.length+'件</b>（'+Math.max(1,Math.round(packReady.file.size/1024))+' KB）</div>'+
+    var pack={app:"sign-pack",v:2,cats:Object.keys(cu).map(function(k){return cu[k];}),by:settings.userName||"",createdAt:new Date().toISOString(),scope:scope,
+      cards:Object.keys(defs).map(function(k){return defs[k];}),items:items,videos:videos};
+    var base="shuwa_share_"+(scope==="all"?"all_"+todayKey():scope),file;
+    if(!videos.length&&!pass){file=new File([JSON.stringify(pack)],base+".json",{type:"application/json"});}
+    else{
+      var jb=new TextEncoder().encode(JSON.stringify(pack));
+      entries.unshift({name:"pack.json",blob:new Blob([jb]),size:jb.length,crc:crc32(jb)});
+      var zip=new Blob(zipBuild(entries),{type:"application/zip"});
+      if(pass){var m=document.getElementById("bkmsg");if(m)m.textContent="かぎをかけています";
+        file=new File([await encryptBlob(zip,pass)],base+".shuwa",{type:"application/octet-stream"});}
+      else file=new File([zip],base+".zip",{type:"application/zip"});
+    }
+    packReady={file:file,n:items.length,scope:scope};
+    var canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));}catch(e){}
+    openSheet('<h3>共有ファイルができました</h3><div class="notice">'+(scope==="all"?"収録したもの全部":fmtDate(scope)+" の分")+'<br>アニメ <b>'+nA+'件</b>・動画 <b>'+videos.length+'本</b>（'+fmtSize(file.size)+'）'+
+      '<br>'+(pass?'<b>かぎ付き</b>：同じ合言葉を入れている人だけが開けます。':'<b>かぎなし</b>：このファイルを持っている人はだれでも開けます。練習生だけにしたい時は、戻って合言葉を入れてください。')+'</div>'+
       (canShare?'<button class="btn pri full" data-act="sendpack">送る（アプリを選ぶ）</button>':'')+
       '<button class="btn full" style="margin-top:8px" data-act="savepack">ファイルとして保存する</button>'+
       '<button class="btn ghost full" style="margin-top:8px" data-act="sharesheet">戻る</button>');
-  });
+  }catch(e){
+    openSheet('<h3>共有ファイルを作れませんでした</h3><div class="warnbox">'+esc(String((e&&e.message)||e).slice(0,160))+'</div><button class="btn dark full" style="margin-top:12px" data-act="closesheet">閉じる</button>');
+  }
 }
 function downloadFile(file){
   var url=URL.createObjectURL(file),a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();
@@ -1990,25 +2068,35 @@ function shareVideo(id){
   var ext=(/quicktime/.test(b.type)?"mov":/webm/.test(b.type)?"webm":"mp4"),c=CMAP[id];
   shareFile(new File([b],"sign_"+(c.ru||id).replace(/[^\wА-Яа-яЁё]+/g,"_").slice(0,30)+"."+ext,{type:b.type||"video/mp4"}),c.ja);
 }
-function mergePack(d){
-  var addC=0,addA=0,skip=0;
+function mergePack(d,z){
+  var addC=0,addA=0,addV=0,skip=0,skipV=0;
   (d.cats||[]).forEach(function(c){if(c&&c.id&&!CATMAP[c.id]){ucats.push({id:c.id,name:c.name,color:c.color});addCatDef(c);}});lset(K.cats,ucats);
   (d.cards||[]).forEach(function(c){if(c&&c.id&&!CMAP[c.id]&&(!c.parent||CMAP[c.parent]||(d.cards||[]).some(function(x){return x.id===c.parent;}))){addCustom(c);addC++;}});
-  var jobs=[];
+  var jobs=[],info={};
+  function meta(id){var n=N(id),it=info[id]||{};n.addedAt=n.addedAt||now();if(!n.learnedAt&&it.learnedAt)n.learnedAt=it.learnedAt;if(it.by||d.by)n.by=it.by||d.by;return n;}
   (d.items||[]).forEach(function(it){
-    if(!it||!CMAP[it.id]||!it.anim||!it.anim.frames){return;}
-    var n=N(it.id),mine=animCache[it.id];
+    if(!it||!CMAP[it.id])return;
+    info[it.id]=it;
+    if(!it.anim||!it.anim.frames)return;
     jobs.push(animGet(it.id).catch(function(){return null;}).then(function(cur){
       if(cur&&(cur.savedAt||0)>=(it.anim.savedAt||0)){skip++;return;}
-      animCache[it.id]=it.anim;n.hasAnim=true;n.addedAt=n.addedAt||now();
-      if(!n.learnedAt&&it.learnedAt)n.learnedAt=it.learnedAt;
-      if(it.by||d.by)n.by=it.by||d.by;
+      animCache[it.id]=it.anim;meta(it.id).hasAnim=true;
       addA++;return vidPut("anim:"+it.id,it.anim);
     }));
   });
-  Promise.all(jobs).catch(function(){}).then(function(){
+  var vjob=(async function(){
+    if(!z)return;
+    for(var i=0;i<(d.videos||[]).length;i++){
+      var v=d.videos[i];if(!v||!CMAP[v.id])continue;
+      if((notes[v.id]||{}).hasVideo){skipV++;continue;}
+      var b=await z.get(v.name,v.type).catch(function(){return null;});
+      if(b&&b.size){await vidPut(v.id,b);if(urlCache[v.id]){URL.revokeObjectURL(urlCache[v.id]);delete urlCache[v.id];}delete blobCache[v.id];meta(v.id).hasVideo=true;addV++;}
+    }
+  })();
+  Promise.all(jobs.concat([vjob])).catch(function(){}).then(function(){
     saveAll();closeSheet();render();
     openSheet('<h3>読み込みました</h3><div class="notice">'+(d.by?esc(d.by)+' さんの共有ファイル<br>':'')+'アニメ：<b>'+addA+'件</b> を追加'+(skip?'（'+skip+'件はすでに入っているのでそのまま）':'')+
+      '<br>動画：<b>'+addV+'本</b> を追加'+(skipV?'（'+skipV+'本はすでに入っているのでそのまま）':'')+
       (addC?'<br>新しいカード：<b>'+addC+'件</b>':'')+'</div><button class="btn dark full" data-act="closesheet">閉じる</button>');
   });
 }
@@ -2165,7 +2253,8 @@ async function buildBackup(){
       }
       prog("動画をまとめています（"+(i+1)+" / "+vIds.length+"）");
     }
-    var data={app:"sign",appVersion:APP_VERSION,exportedAt:new Date().toISOString(),settings:settings,progress:progress,notes:notes,history:hist,custom:custom,cats:ucats,anims:anims,videos:videos};
+    var sset=Object.assign({},settings);delete sset.groupPass;
+    var data={app:"sign",appVersion:APP_VERSION,exportedAt:new Date().toISOString(),settings:sset,progress:progress,notes:notes,history:hist,custom:custom,cats:ucats,anims:anims,videos:videos};
     var jb=new TextEncoder().encode(JSON.stringify(data));
     entries.unshift({name:"data.json",blob:new Blob([jb]),size:jb.length,crc:crc32(jb)});
     var file=new File(zipBuild(entries),"shuwa_backup_"+todayKey()+".zip",{type:"application/zip"});
@@ -2219,9 +2308,12 @@ function applyBackupData(d){
   return Promise.all(Object.keys(anims).map(function(id){animCache[id]=anims[id];return vidPut("anim:"+id,anims[id]);})).catch(function(){});
 }
 async function restoreFile(f){
+  var mg=new TextDecoder().decode(new Uint8Array(await f.slice(0,8).arrayBuffer()));
+  if(mg===ENC_MAGIC){await openEncrypted(f,(settings.groupPass||"").trim(),false);return;}
   var head=new Uint8Array(await f.slice(0,4).arrayBuffer());
   if(head[0]===0x50&&head[1]===0x4B){ // zip（完全バックアップ）
     var z,d;
+    try{z=await zipRead(f);var pj=await z.get("pack.json");if(pj){var pd=JSON.parse(await pj.text());if(pd.app==="sign-pack"){mergePack(pd,z);return;}}}catch(e){}
     try{z=await zipRead(f);d=JSON.parse(await (await z.get("data.json")).text());if(d.app!=="sign")throw 0;}catch(e){toast("このアプリのバックアップではないようです");return;}
     openSheet('<h3>元に戻しています…</h3><div class="small muted" id="bkmsg">読み込み中</div>');
     await applyBackupData(d);
@@ -2331,6 +2423,7 @@ document.body.addEventListener("click",function(e){
   if(a==="mkcat"){var nn=val("newcat");if(!nn){toast("カテゴリの名前を入れてください");return;}var nid=newCat(nn);ui.listCat=nid;saveUI();render();catSheet();toast("カテゴリを作りました");return;}
   if(a==="delcat"){deleteCat(V("data-val"));return;}
   if(a==="addnew"){var hq=document.getElementById("hq");addSheet(hq?hq.value.trim():"");return;}
+  if(a==="decpack"){var dp=val("dec-pass");if(pendingEnc&&dp)openEncrypted(pendingEnc,dp,true).catch(function(){toast("読み込めませんでした");});return;}
   if(a==="loadyt"){var wrap=document.createElement("div");
     wrap.innerHTML=ytEmbed({id:V("data-id"),start:+V("data-start")},true);t.replaceWith(wrap.firstChild);return;}
 });
@@ -2341,7 +2434,7 @@ document.body.addEventListener("input",function(e){
   if(el.id==="hq"){var hr=document.getElementById("homeres");if(hr)hr.innerHTML=homeResults(el.value);return;}
   if(el.id==="addq"){var ar=document.getElementById("addres");if(ar)ar.innerHTML=addResults(el.value);return;}
   if(el.id==="lessondate"){lessonDate=el.value||null;return;}
-  if(el.getAttribute("data-set")==="userName"){settings.userName=el.value.trim();lset(K.set,settings);return;}
+  if(el.getAttribute("data-set")){settings[el.getAttribute("data-set")]=el.value.trim();lset(K.set,settings);return;}
   if(el.id==="q"){ui.q=el.value;saveUI();var lb=document.getElementById("listbody");if(lb)lb.innerHTML=listBody();return;}
   var tr=el.getAttribute("data-trim");
   if(tr){
