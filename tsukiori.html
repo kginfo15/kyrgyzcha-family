@@ -144,7 +144,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p class="note" id="progress"></p>
       <button class="btn" id="voyBtn" type="button">月への旅  打ち上げから月まで</button>
       <div class="menu">
-        <button class="btn ghost" id="zukanBtn" type="button">機体図鑑</button><button class="btn ghost" id="labBtn" type="button">重力の実験室</button>
+        <button class="btn ghost" id="zukanBtn" type="button">着陸船図鑑</button><button class="btn ghost" id="rzBtn" type="button">ロケット図鑑</button><button class="btn ghost" id="labBtn" type="button">重力の実験室</button>
         <button class="btn ghost" id="glossBtn" type="button">用語集</button><button class="btn ghost" id="howBtn" type="button">あそびかた</button>
       </div>
     </section>
@@ -157,6 +157,25 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p id="zLook"></p>
       <div class="btns"><button class="btn ghost" id="zPrev" type="button">◀ まえ</button><button class="btn ghost" id="zNext" type="button">つぎ ▶</button></div>
       <button class="btn ghost" id="zHome" type="button">年表にもどる</button>
+    </section>
+
+    <section class="card sheet" id="rz" hidden>
+      <p class="eyebrow" id="rzEyebrow"></p>
+      <h1 id="rzName"></h1>
+      <dl class="spec" id="rzSpec"></dl>
+      <h2>みどころ</h2>
+      <p id="rzLook"></p>
+      <button class="btn" id="rzFly" type="button">このロケットで打ち上げる</button>
+      <div class="btns"><button class="btn ghost" id="rzPrev" type="button">◀ まえ</button><button class="btn ghost" id="rzNext" type="button">つぎ ▶</button></div>
+      <button class="btn ghost" id="rzHome" type="button">年表にもどる</button>
+    </section>
+
+    <section class="card" id="vbrief" hidden>
+      <p class="eyebrow" id="vbEyebrow"></p>
+      <h1 id="vbName"></h1>
+      <ol class="steps" id="vbSteps"></ol>
+      <button class="btn" id="vbGo" type="button">はじめる</button>
+      <button class="btn ghost" id="vbBack" type="button">月への旅にもどる</button>
     </section>
 
     <section class="card" id="voy" hidden>
@@ -337,6 +356,8 @@ const GLOSS=[
  ['多段式ロケット','空になったタンクとエンジンを切りはなして軽くなるロケット。軽くなるほど、同じ燃料で大きく加速できます。'],
  ['カーマン・ライン','高度100km。ここから上を宇宙とよぶ、国際的な目安の線です。'],
  ['遷移軌道','ある軌道から別の軌道へ移るための道すじ。月へは、地球を回る軌道から加速して長いだ円に乗ります。'],
+ ['大気圏突入','宇宙から大気に飛びこむこと。角度が浅いとはじかれ、急だと強すぎる減速になるため、通れる角度のはばはわずかです。'],
+ ['熱シールド','突入の高温から機体を守るたて。月から帰る宇宙船では約2,800℃に耐えます。'],
  ['自由帰還軌道','月を回りこんで、噴射なしで地球にもどれる道すじ。アポロ13号の帰還やアルテミスIIで使われました。'],
 ];
 const LABS=[
@@ -670,7 +691,8 @@ function init3d(){
     const pg=new T.BufferGeometry(); pg.setAttribute('position',new T.BufferAttribute(new Float32Array(400*3),3)); const dust=new T.Points(pg,new T.PointsMaterial({color:0xcfccc4,size:.9,transparent:true,opacity:.85})); dust.frustumCulled=false; scene.add(dust);
     const reticle=new T.Mesh(new T.RingGeometry(1.6,2.1,32),new T.MeshBasicMaterial({color:0x6FD08C,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false})); reticle.rotation.x=-Math.PI/2; scene.add(reticle);
     const drift=new T.Mesh(new T.ConeGeometry(.75,2.4,12),new T.MeshBasicMaterial({color:0xF0564A})); scene.add(drift);
-    G3={T,r,scene,cam,sun,earth,globe,clouds,atm,L,flame,core,glow,dust,reticle,drift,model:null,world:null,c:{x:80,y:60,d:170}};
+    G3={T,r,scene,cam,maps,sun,earth,globe,clouds,atm,L,flame,core,glow,dust,reticle,drift,model:null,world:null,c:{x:80,y:60,d:170}};
+    siteInit();
   }catch(e){G3=null}
 }
 function world3d(){
@@ -758,8 +780,8 @@ const sfx={
 
 /* ---------- screens ---------- */
 const starStr=n=>'★'.repeat(n)+'<em>'+'★'.repeat(3-n)+'</em>';
-function show(name){screen=name; for(const id of ['home','brief','result','how','zukan','lab','gloss','voy','vres']) $(id).hidden=id!==name; const fly=name==='fly'; document.querySelector('.hud').style.visibility=fly||name==='result'?'visible':'hidden'; $('panel').hidden=!fly; $('ctl').hidden=!(fly||name==='mini'); $('stick').hidden=true; if(fly){$('burn').textContent='噴射';pad.style.visibility='visible'}
-  if(name!=='mini'&&name!=='vres') V=null; $('gl').style.visibility=V?'hidden':'visible'; promptText=''; $('prompt').hidden=true}
+function show(name){screen=name; for(const id of ['home','brief','result','how','zukan','lab','gloss','voy','vres','rz','vbrief']) $(id).hidden=id!==name; const fly=name==='fly'; document.querySelector('.hud').style.visibility=fly||name==='result'?'visible':'hidden'; $('panel').hidden=!fly; $('ctl').hidden=!(fly||name==='mini'); $('stick').hidden=true; if(fly){$('burn').textContent='噴射';pad.style.visibility='visible'}
+  if(name!=='mini'&&name!=='vres') V=null; $('gl').style.visibility=V&&!(V.kind==='launch'&&G3)?'hidden':'visible'; promptText=''; $('prompt').hidden=true}
 function showHome(){
   const ul=$('missions'); ul.innerHTML='';
   M.forEach((m,i)=>{const li=document.createElement('li'), b=document.createElement('button'), n=save.stars[m.id]||0, open=unlocked(i);
@@ -855,9 +877,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const STG=[null,{a0:14,tb:150,R:3.6},{a0:9.5,tb:380,R:6}];            // two stages: start acceleration, burn time (s), mass ratio
 // the gold tick: the pitch that holds a climb profile ending level near 180 km; it re-plans from wherever the rocket is now
 const guideP=v=>{ if(v.h<1500) return 0; if(!(v.acc>0)) return v.pitch; const ge=9.81*(1-Math.pow(Math.min(1,v.vx/7800),2)), des=clamp((180e3-v.h)/80,-150,3000); return Math.acos(clamp((ge+(des-v.vy)*.05)/v.acc,0,1))*180/Math.PI };
-function miniShow(btn,padOn){$('burn').textContent=btn; pad.style.visibility=padOn?'visible':'hidden'; show('mini'); $('gl').style.visibility='hidden'}
+function miniShow(btn,padOn){$('burn').textContent=btn; $('burn').style.fontSize=btn.length>3?'12px':''; pad.style.visibility=padOn?'visible':'hidden'; show('mini'); $('gl').style.visibility=V.kind==='launch'&&G3?'visible':'hidden'; knob.style.transform='translateX(0)'}
 function vEnd(ok,title,text,stars,stat){V.done={ok,title,text,stars:stars||0,stat:stat||''}; prompt(''); ok?sfx.land():sfx.crash()}
-function startLaunch(){V={kind:'launch',t:0,h:0,vx:0,vy:0,pitch:0,stage:1,burn:0,done:null,endT:0,drop:null,maxH:0,pressed:false,said:{},step:launchStep,draw:launchDraw}; miniShow('分離',true)}
+function startLaunch(id){ save.rocket=id||save.rocket||'saturn5'; if(G3) siteSet(save.rocket);
+  V={kind:'launch',t:0,x:0,path:[],h:0,vx:0,vy:0,pitch:0,stage:1,burn:0,done:null,endT:0,drop:null,maxH:0,pressed:false,said:{},step:launchStep,draw:launchDraw}; miniShow('分離',true)}
 function launchStep(rdt){
   const v=V; if(v.done){v.endT+=rdt; sfx.engine(false); if(v.endT>1.6&&screen==='mini') showVres(); return}
   if(src.padTilt!==null) v.cmd=(src.padRaw+1)/2*90;
@@ -867,7 +890,7 @@ function launchStep(rdt){
     if(v.cmd!==undefined) v.pitch+=clamp(v.cmd-v.pitch,-7*dt,7*dt);
     const st=STG[v.stage]; let a=0; if(v.burn<st.tb){a=st.a0/(1-v.burn/st.tb*(1-1/st.R)); v.burn+=dt} v.thr=a>0; v.acc=a;
     const p=v.pitch*Math.PI/180, sp=Math.hypot(v.vx,v.vy), ad=3e-5*Math.exp(-v.h/8000)*sp;
-    v.vx+=(a*Math.sin(p)-ad*v.vx)*dt; v.vy+=(a*Math.cos(p)-9.81*(1-Math.pow(Math.min(1,v.vx/7800),2))-ad*v.vy)*dt; v.h+=v.vy*dt; v.maxH=Math.max(v.maxH,v.h);
+    v.vx+=(a*Math.sin(p)-ad*v.vx)*dt; v.vy+=(a*Math.cos(p)-9.81*(1-Math.pow(Math.min(1,v.vx/7800),2))-ad*v.vy)*dt; v.h+=v.vy*dt; v.x+=v.vx*dt; v.maxH=Math.max(v.maxH,v.h);
     if(v.h<=0){ if(v.t<14){v.h=0;v.vy=Math.max(0,v.vy)} else vEnd(false,'地上に落ちた','宇宙(高度100km)に届きませんでした。空気がこいうちは、まっすぐ上へ。機体をたおすのは、高度が上がってから少しずつです。') }
     else if(v.vx>=7780&&v.h>=100e3){const left=v.stage===2?1-v.burn/STG[2].tb:0; vEnd(true,'軌道に乗った','地球を回る軌道に乗りました。軌道とは、秒速約7.8kmで横に飛びつづけ、落ちても落ちても地面に届かない状態のことです。',left>=.07?3:left>=.045?2:1,'残り燃料 '+Math.round(left*100)+'%  ・  高度 '+Math.round(v.h/1000)+' km')}
     else if(v.stage===2&&v.burn>=STG[2].tb&&v.vy<0&&v.h<95e3) vEnd(false,v.maxH<100e3?'宇宙に届かなかった':'横の速さが足りない',v.maxH<100e3?'宇宙(高度100km)に届きませんでした。早くたおしすぎると、こい空気にじゃまされて上がれません。':'宇宙には出ましたが、横の速さが足りず落ちてきました。高く上がるだけでは軌道に乗れません。秒速約7.8kmの横の速さが必要です。',0,'最高高度 '+Math.round(v.maxH/1000)+' km  ・  横の速さ '+(v.vx/1000).toFixed(1)+' km/s');
@@ -877,7 +900,7 @@ function launchStep(rdt){
   const gp=guideP(v);
   prompt(v.t<3?'発射まで '+Math.ceil(3-v.t):v.stage===1&&v.burn>=STG[1].tb?'第1段が空になった。「分離」をおして切りはなそう':v.h<1500?'まずはまっすぐ上へ。こい空気を早くぬける':v.pitch<gp-12?'つまみを右へ。少しずつたおして横の速さをかせぐ':v.pitch>gp+14?'たおしすぎ。つまみを左へもどす':'その調子。白い針を金色の目もりに合わせつづける');
 }
-function launchDraw(){
+function launchDraw(){ if(G3){launchDraw3d();return}
   const v=V, k=clamp(v.h/100e3,0,1), mix=(a,b,t)=>a.map((x,i)=>Math.round(x+(b[i]-x)*t)), top=k<.4?mix([70,150,225],[10,24,58],k/.4):mix([10,24,58],[3,4,7],(k-.4)/.6), low=k<.4?mix([150,205,240],[40,80,150],k/.4):mix([40,80,150],[8,14,30],(k-.4)/.6);
   g.setTransform(dpr,0,0,dpr,0,0); const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,`rgb(${top})`); sky.addColorStop(1,`rgb(${low})`); g.fillStyle=sky; g.fillRect(0,0,W,H);
   const sa=clamp((v.h-30e3)/50e3,0,1); if(sa>0){const r=rng(5); g.fillStyle='#fff'; for(let i=0;i<110;i++){g.globalAlpha=sa*(.3+.7*r()); g.fillRect(r()*W,r()*H*.85,1.4,1.4)} g.globalAlpha=1}
@@ -908,6 +931,169 @@ function launchDraw(){
   const half=pad.getBoundingClientRect().width/2-36; knob.style.transform='translateX('+((v.pitch/90)*2-1)*half+'px)';
   if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
 }
+function launchDraw3d(){
+  const v=V, st=STG[v.stage], fuel=1-v.burn/st.tb; siteRender(v.h,v.pitch,v.t,v);
+  if(v.path.length<2||v.x-v.path[v.path.length-2]>12e3) v.path.push(v.x,v.h);
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  // goal: two conditions, each with a bar and a tick when met
+  const okH=v.h>=100e3, okV=v.vx>=7780, bx=14, by=126, row=(y,lab,val,frac,ok)=>{g.textAlign='left'; g.font=`700 12px ${BODY}`; g.fillStyle=ok?C.ok:C.ink; g.fillText((ok?'✓ ':'・ ')+lab,bx,y); g.font=`700 15px ${MONO}`; g.fillText(val,bx+118,y);
+    g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(bx,y+6,190,6); g.fillStyle=ok?C.ok:C.foil; g.fillRect(bx,y+6,190*clamp(frac,0,1),6)};
+  g.fillStyle='rgba(6,7,11,.62)'; g.beginPath(); g.roundRect(6,by-34,210,104,10); g.fill(); g.fillStyle=C.soft; g.font=`700 11px ${BODY}`; g.textAlign='left'; g.fillText('目標: 地球を回る軌道',bx,by-16);
+  row(by+6,'高度 100km以上',(v.h/1000).toFixed(0)+' km',v.h/100e3,okH); row(by+40,'横の速さ 7.8',(v.vx/1000).toFixed(2)+' km/s',v.vx/7780,okV);
+  // flight path so far: up first, then bending over until it follows the ground
+  const mw=142, mh=96, mx=W-mw-8, my=by-34, sx=x=>mx+8+clamp(x/2400e3,0,1)*(mw-16), sy=h=>my+mh-14-clamp(h/300e3,0,1)*(mh-30);
+  g.fillStyle='rgba(6,7,11,.62)'; g.beginPath(); g.roundRect(mx,my,mw,mh,10); g.fill(); g.fillStyle='#1d4f9c'; g.fillRect(mx+8,my+mh-14,mw-16,6);
+  g.strokeStyle=C.foil; g.setLineDash([4,4]); g.lineWidth=1.5; g.beginPath(); g.moveTo(mx+8,sy(180e3)); g.lineTo(mx+mw-8,sy(180e3)); g.stroke(); g.setLineDash([]); g.fillStyle=C.foil; g.font=`700 10px ${BODY}`; g.fillText('めざす軌道',mx+10,sy(180e3)-4);
+  g.strokeStyle='#fff'; g.lineWidth=2; g.beginPath(); for(let i=0;i<v.path.length;i+=2){i?g.lineTo(sx(v.path[i]),sy(v.path[i+1])):g.moveTo(sx(v.path[i]),sy(v.path[i+1]))} g.lineTo(sx(v.x),sy(v.h)); g.stroke(); g.fillStyle='#fff'; g.beginPath(); g.arc(sx(v.x),sy(v.h),3,0,6.3); g.fill();
+  g.fillStyle=C.soft; g.font=`700 11px ${BODY}`; g.textAlign='left'; g.fillText('第'+v.stage+'段の燃料',bx,by+86); g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(bx+86,by+78,104,8); g.fillStyle=fuel<.15?C.bad:C.foil; g.fillRect(bx+86,by+78,104*clamp(fuel,0,1),8);
+  const dx=W-74, dy=H-46, R=56, ang=d=>-Math.PI/2+d*Math.PI/180, tick=(d,col,w,l)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(dx+Math.cos(ang(d))*(R-l),dy+Math.sin(ang(d))*(R-l));g.lineTo(dx+Math.cos(ang(d))*(R+6),dy+Math.sin(ang(d))*(R+6));g.stroke()};
+  g.fillStyle='rgba(6,7,11,.5)'; g.beginPath(); g.arc(dx,dy,R+14,0,6.3); g.fill(); g.strokeStyle='rgba(255,255,255,.3)'; g.lineWidth=6; g.beginPath(); g.arc(dx,dy,R,ang(0),ang(90)); g.stroke();
+  tick(guideP(v),C.foil,7,10); tick(v.pitch,'#fff',3,R-6); label('上',dx,dy-R-8,10,C.soft); label('横',dx+R+8,dy+4,10,C.soft); label('金=おすすめ',dx+6,dy+20,10,C.foil);
+  if(v.noteT>0){g.globalAlpha=Math.min(1,v.noteT);label(v.note,W/2,H*.42,15,C.foil);g.globalAlpha=1}
+  const half=pad.getBoundingClientRect().width/2-36; knob.style.transform='translateX('+((v.pitch/90)*2-1)*half+'px)';
+  if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
+}
+// ロケット図鑑: the launchers that carried these missions (1 unit = 10 m), each on a sketch of its real launch site
+const RK={
+ saturn5:{name:'サターンV',who:'アメリカ',h:'110.6m',site:'ケネディ宇宙センター 39A発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:4.36,carried:'アポロ11号(1969年)',look:'3段式。1段目の5基のエンジンが約2分半燃え、高度およそ70kmまで押し上げます。人を月面へ運んだ、ただ一つのロケットです。'},
+ molniya:{name:'モルニヤM',who:'ソビエト連邦',h:'約43m',site:'バイコヌール宇宙基地(カザフスタン)',lat:45.9,lon:63.3,split:2.1,carried:'ルナ9号(1966年)',look:'中心の機体を、4本の円すい形のブースターが囲みます。同じ系統のソユーズロケットは、今も飛びつづけています。'},
+ atlas:{name:'アトラス・セントール',who:'アメリカ',h:'',site:'ケープカナベラル 36A発射台(フロリダ)',lat:28.5,lon:-80.5,coast:1,split:2.0,carried:'サーベイヤー1号(1966年)',look:'銀色の機体はステンレスのうすい板。中の圧力でふくらませて形を保つ「風船タンク」です。上段セントールは、液体水素を燃料にした先がけでした。'},
+ cz3b:{name:'長征3号B',who:'中国',h:'約55m',site:'西昌衛星発射センター(四川省)',lat:28.2,lon:102,mount:1,split:2.42,carried:'嫦娥4号(2018年12月打ち上げ)',look:'中心の機体に4本の液体ブースター。山に囲まれた内陸の発射場から飛び立ちます。'},
+ lvm3:{name:'LVM3',who:'インド',h:'43.5m',site:'サティシュ・ダワン宇宙センター(スリハリコタ)',lat:13.7,lon:80.2,coast:1,split:2.75,carried:'チャンドラヤーン3号(2023年)',look:'両わきの太い2本は固体ロケットブースター。中心のエンジンは、飛び立ってから空中で点火します。'},
+ h2a:{name:'H-IIA',who:'日本',h:'53m',site:'種子島宇宙センター(鹿児島県)',lat:30.4,lon:131,coast:1,split:3.62,carried:'SLIM(2023年9月打ち上げ)',look:'オレンジ色は、液体水素タンクをおおう断熱材の色です。SLIMは、X線天文衛星XRISMと相乗りで打ち上げられました。'},
+ falcon9:{name:'ファルコン9',who:'アメリカ(民間)',h:'70m',site:'ケネディ宇宙センター 39A発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:4.7,carried:'オデュッセウス(2024年)、ブルーゴースト(2025年)',look:'1段目の黒い脚と、上のほうの格子の羽根に注目。打ち上げたあと1段目が自分でもどって着陸し、くり返し使われます。'},
+ sls:{name:'SLS',who:'アメリカ',h:'98m',site:'ケネディ宇宙センター 39B発射台(フロリダ)',lat:28.6,lon:-80.6,coast:1,split:5.5,carried:'アルテミスII(2026年)',look:'オレンジ色の中心タンクと、両わきの白い固体ブースター。先端の宇宙船オリオンに4人が乗りました。'},
+};
+const RIDS=Object.keys(RK);
+function buildRocket(id){
+  const T=G3.T, g=new T.Group(), mat=(c,m,r)=>new T.MeshStandardMaterial({color:c,metalness:m===undefined?.1:m,roughness:r===undefined?.62:r});
+  const Wt=mat(0xF4F4F0), K=mat(0x1b1c20), O=mat(0xC56E2C,.05,.85), SV=mat(0xC9CCD2,.9,.32), GY=mat(0xA7ADB3,.3,.55), DK=mat(0x2b2d33,.5,.5), BL=mat(0x2456B0);
+  const seg=(rb,rt,h,m,y,x,z)=>{const o=new T.Mesh(new T.CylinderGeometry(rt,rb,h,28),m);o.position.set(x||0,y+h/2,z||0);o.userData.top=y+h;g.add(o);return y+h};
+  const noz=(r,y,x,z)=>{seg(r*.5,r,r*1.3,DK,y-r*1.3,x,z)};
+  const fins=(r,y,hh,w,n,m)=>{for(let i=0;i<(n||4);i++){const a=i*2*Math.PI/(n||4)+Math.PI/4,o=new T.Mesh(new T.BoxGeometry(w,hh,.03),m||K);o.position.set(Math.cos(a)*(r+w/2),y+hh/2,Math.sin(a)*(r+w/2));o.rotation.y=-a;o.userData.top=y+hh;g.add(o)}};
+  let y=0;
+  if(id==='saturn5'){ noz(.19,.15); for(let i=0;i<4;i++) noz(.19,.15,Math.cos(i*1.571+.785)*.3,Math.sin(i*1.571+.785)*.3); fins(.5,.15,.55,.34);
+    y=seg(.5,.5,1.4,Wt,.15); y=seg(.5,.5,.6,K,y); y=seg(.5,.5,2.2,Wt,y); y=seg(.5,.5,.25,K,y); y=seg(.5,.5,2.2,Wt,y); y=seg(.5,.33,.55,Wt,y); y=seg(.33,.33,1.2,Wt,y); y=seg(.33,.33,.1,K,y); y=seg(.33,.195,.85,Wt,y); y=seg(.195,.195,.4,SV,y); y=seg(.195,.04,.33,SV,y); y=seg(.028,.028,.6,Wt,y); y=seg(.06,.01,.2,Wt,y);
+  } else if(id==='molniya'){ for(let i=0;i<4;i++){const a=i*1.571+.785,x=Math.cos(a)*.24,z=Math.sin(a)*.24; seg(.135,.03,1.95,GY,.12,x,z); noz(.06,.12,x,z)} noz(.07,.12);
+    y=seg(.105,.15,1.2,GY,.12); y=seg(.15,.13,1.5,GY,y); y=seg(.13,.13,.12,DK,y); y=seg(.133,.133,.67,GY,y); y=seg(.135,.135,.5,Wt,y); y=seg(.135,.02,.35,Wt,y);
+  } else if(id==='atlas'){ noz(.07,.12); noz(.08,.12,.11); noz(.08,.12,-.11); y=seg(.19,.152,.35,SV,.12); y=seg(.152,.152,1.5,SV,y); y=seg(.152,.152,.3,Wt,y); y=seg(.152,.152,.6,SV,y); y=seg(.152,.152,.2,Wt,y); y=seg(.152,.02,.45,Wt,y);
+  } else if(id==='cz3b'){ for(let i=0;i<4;i++){const a=i*1.571,x=Math.cos(a)*.29,z=Math.sin(a)*.29; seg(.113,.113,1.3,Wt,.1,x,z); seg(.113,.02,.25,Wt,1.4,x,z); noz(.06,.1,x,z)} for(let i=0;i<4;i++) noz(.06,.1,Math.cos(i*1.571+.785)*.09,Math.sin(i*1.571+.785)*.09);
+    y=seg(.168,.168,2.3,Wt,.1); seg(.17,.17,.07,BL,1.9); y=seg(.168,.168,.15,DK,y); y=seg(.168,.168,1,Wt,y); y=seg(.168,.15,.15,Wt,y); y=seg(.15,.15,.75,Wt,y); y=seg(.15,.2,.15,Wt,y); y=seg(.2,.2,.45,Wt,y); y=seg(.2,.03,.45,Wt,y);
+  } else if(id==='lvm3'){ for(const x of [-.37,.37]){seg(.16,.16,2.2,Wt,.1,x); seg(.16,.03,.4,Wt,2.3,x); noz(.11,.1,x); seg(.165,.165,.08,DK,1.2,x)} noz(.08,.1,0,.08); noz(.08,.1,0,-.08);
+    y=seg(.2,.2,2.1,Wt,.1); y=seg(.2,.2,.1,DK,y); y=seg(.2,.2,1.25,Wt,y); y=seg(.2,.25,.1,Wt,y); y=seg(.25,.25,.3,Wt,y); y=seg(.25,.03,.45,Wt,y);
+  } else if(id==='h2a'){ for(const x of [-.33,.33]){seg(.125,.125,1.35,Wt,.1,x); seg(.125,.03,.2,Wt,1.45,x); noz(.08,.1,x)} noz(.1,.1);
+    y=seg(.2,.2,3.5,O,.1); y=seg(.2,.2,.08,DK,y); y=seg(.2,.2,.55,O,y); y=seg(.2,.2,.7,Wt,y); y=seg(.2,.03,.5,Wt,y);
+  } else if(id==='falcon9'){ for(let i=0;i<8;i++) noz(.045,.12,Math.cos(i*.785)*.13,Math.sin(i*.785)*.13); noz(.045,.12); fins(.183,.14,1.05,.07,4,K);
+    y=seg(.183,.183,4.1,Wt,.12); y=seg(.183,.183,.45,K,y); for(let i=0;i<4;i++){const a=i*1.571,o=new T.Mesh(new T.BoxGeometry(.2,.03,.14),GY);o.position.set(Math.cos(a)*.28,4.5,Math.sin(a)*.28);o.rotation.y=-a;o.userData.top=4.5;g.add(o)}
+    y=seg(.183,.183,1.2,Wt,y); y=seg(.183,.26,.15,Wt,y); y=seg(.26,.26,.65,Wt,y); y=seg(.26,.03,.5,Wt,y);
+  } else { for(const x of [-.62,.62]){seg(.24,.185,.3,Wt,.05,x); seg(.185,.185,4.6,Wt,.35,x); seg(.185,.03,.5,Wt,4.95,x); noz(.13,.05,x); seg(.19,.19,.07,K,2.6,x)} for(let i=0;i<4;i++) noz(.11,.15,Math.cos(i*1.571+.785)*.22,Math.sin(i*1.571+.785)*.22);
+    y=seg(.42,.42,6.4,O,.15); y=seg(.42,.26,.85,O,y); y=seg(.26,.26,.5,Wt,y); y=seg(.25,.25,.4,Wt,y); y=seg(.26,.06,.75,Wt,y); y=seg(.045,.045,.55,Wt,y); }
+  g.userData.h=y; return g;
+}
+function siteInit(){
+  const T=G3.T, sc=new T.Scene(); sc.background=new T.Color(0x6aa9e0); sc.environment=G3.scene.environment;
+  sc.add(new T.HemisphereLight(0xcfe3ff,0x4a5a3a,.9)); const sun=new T.DirectionalLight(0xfff1dc,1.2); sun.position.set(-60,90,70); sc.add(sun);
+  const near=new T.Group(), L=(c)=>new T.MeshLambertMaterial({color:c}), rr=rng(77); sc.add(near);
+  const ground=new T.Mesh(new T.CircleGeometry(1500,56),L(0x5d7f4f)); ground.rotation.x=-Math.PI/2; near.add(ground);
+  const sea=new T.Mesh(new T.PlaneGeometry(3000,3000),new T.MeshPhongMaterial({color:0x1d5ea8,shininess:70})); sea.rotation.x=-Math.PI/2; sea.position.set(1530,.06,0); near.add(sea);
+  const beach=new T.Mesh(new T.PlaneGeometry(14,3000),L(0xd9cba0)); beach.rotation.x=-Math.PI/2; beach.position.set(24,.04,0); near.add(beach);
+  const mounts=new T.Group(); for(let i=0;i<16;i++){const a=rr()*6.283, d=160+rr()*380, hh=40+rr()*90, m=new T.Mesh(new T.ConeGeometry(50+rr()*70,hh,7),L(i%3?0x4c6b44:0x5d7a52)); m.position.set(Math.cos(a)*d,hh/2-2,Math.sin(a)*d); mounts.add(m)} near.add(mounts);
+  const padM=new T.Mesh(new T.CylinderGeometry(7,7.6,.3,8),L(0x9a9c9f)); padM.position.y=.15; near.add(padM);
+  const road=new T.Mesh(new T.PlaneGeometry(3,400),L(0x8a8c8f)); road.rotation.x=-Math.PI/2; road.position.set(-3,.03,-205); near.add(road);
+  const tower=new T.Group(); near.add(tower);
+  for(let i=0;i<12;i++){const c=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.9})); const a=rr()*6.283, d=120+rr()*500; c.scale.set(30+rr()*40,7+rr()*6,18+rr()*20); c.position.set(Math.cos(a)*d,90+rr()*110,Math.sin(a)*d); near.add(c)}
+  const holder=new T.Group(); sc.add(holder); const drop=new T.Group(); sc.add(drop);
+  const fm=new T.MeshBasicMaterial({color:0xFFB050,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}), flame=new T.Mesh(new T.ConeGeometry(1,1,18,1,true),fm); flame.rotation.x=Math.PI; holder.add(flame);
+  const core=new T.Mesh(new T.ConeGeometry(.5,1,14,1,true),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,blending:T.AdditiveBlending,depthWrite:false})); core.rotation.x=Math.PI; holder.add(core);
+  const smokeG=new T.BufferGeometry(); smokeG.setAttribute('position',new T.BufferAttribute(new Float32Array(120*3),3)); const smoke=new T.Points(smokeG,new T.PointsMaterial({color:0xeeeeee,size:7,transparent:true,opacity:.55,depthWrite:false})); smoke.frustumCulled=false; near.add(smoke);
+  const sp=new Float32Array(900*3); for(let i=0;i<900;i++){const a=rr()*6.283,b=Math.acos(rr()*2-1); sp.set([Math.sin(b)*Math.cos(a)*9000,Math.cos(b)*9000,Math.sin(b)*Math.sin(a)*9000],i*3)}
+  const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.BufferAttribute(sp,3)); const stars=new T.Points(sg,new T.PointsMaterial({color:0xffffff,size:1.6,sizeAttenuation:false,transparent:true,opacity:0})); sc.add(stars);
+  const eg=new T.Group(); eg.add(new T.Mesh(new T.SphereGeometry(3000,72,48),new T.MeshLambertMaterial({map:G3.maps.map}))); eg.add(new T.Mesh(new T.SphereGeometry(3012,72,48),new T.MeshLambertMaterial({map:G3.maps.clouds,transparent:true,depthWrite:false}))); eg.visible=false; sc.add(eg);
+  G3.site={sc,near,ground,sea,beach,mounts,tower,holder,drop,flame,core,smoke,stars,eg,model:null,id:null,q:new T.Quaternion()};
+}
+function siteSet(id){
+  const T=G3.T, s=G3.site, rk=RK[id]; if(s.model) s.holder.remove(s.model); while(s.drop.children.length) s.drop.remove(s.drop.children[0]);
+  s.model=buildRocket(id); s.id=id; s.holder.add(s.model); const H0=s.model.userData.h; s.model.position.y=-H0/2; s.dropped=false;
+  s.ground.material.color.setHex(rk.mount?0x4f7347:rk.coast?0x5d7f4f:0xb7a274); s.sea.visible=s.beach.visible=!!rk.coast; s.mounts.visible=!!rk.mount;
+  while(s.tower.children.length) s.tower.remove(s.tower.children[0]);
+  const G_=new T.MeshLambertMaterial({color:0x8a8f98}), R_=new T.MeshLambertMaterial({color:0xb5483a}), box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);s.tower.add(o)};
+  const th=H0*1.04+.6; box(1.1,th,1.1,rk.who.indexOf('アメリカ')===0?G_:R_,-2.6,th/2,-.4); for(let i=1;i<=4;i++) box(1.7,.12,.3,G_,-1.6,th*i/4.4,-.4); for(let i=0;i<Math.floor(th);i++) box(1.16,.05,1.16,new T.MeshLambertMaterial({color:0x5c6068}),-2.6,i+.5,-.4);
+  box(3.4,.5,3.4,G_,0,.5,0); if(rk.lat>28&&rk.lat<29&&rk.lon<0) for(let i=0;i<3;i++){const a=i*2.094+.5; box(.16,th*1.45,.16,G_,Math.cos(a)*10,th*.72,Math.sin(a)*10)}
+  s.model.traverse(o=>{if(o.isMesh) o.position.y+=0}); s.padLift=.75; s.model.position.y=-H0/2;
+  const la=rk.lat*Math.PI/180, lo=rk.lon*Math.PI/180; s.q.setFromUnitVectors(new T.Vector3(Math.cos(lo)*Math.cos(la),Math.sin(la),-Math.sin(lo)*Math.cos(la)),new T.Vector3(0,1,0));
+}
+let rzT=0, rzi=0;
+function siteRender(h,pitch,t,v){
+  const T=G3.T, s=G3.site, cam=G3.cam, H0=s.model.userData.h, k=clamp(h/100e3,0,1), mix=(a,b,q)=>a+(b-a)*q, c=k<.4?[mix(.42,.04,k/.4),mix(.66,.09,k/.4),mix(.88,.23,k/.4)]:[mix(.04,.01,(k-.4)/.6),mix(.09,.015,(k-.4)/.6),mix(.23,.03,(k-.4)/.6)];
+  s.sc.background.setRGB(c[0],c[1],c[2]); s.stars.material.opacity=clamp((h-30e3)/50e3,0,1);
+  const fall=Math.min(h/10,1500); s.near.visible=h<16e3; s.near.position.y=-H0/2-s.padLift-fall;
+  s.eg.visible=h>=9e3; if(s.eg.visible){const ek=clamp((h-9e3)/190e3,0,1); s.eg.position.set(0,-3000-1300-ek*900,0); s.eg.quaternion.setFromAxisAngle(new T.Vector3(0,0,1),(v?v.x:0)/6371e3).multiply(s.q)}
+  s.holder.rotation.z=-pitch*Math.PI/180;
+  const split=RK[s.id].split, burning=v&&v.thr&&v.t>=3, base=(v&&v.stage===2?split:0)-H0/2, wide=v&&v.stage===2?.35:Math.min(1.1,H0*.09+.25), len=burning?(H0*.45+2)*(v.stage===2?.6:1)*(.85+Math.random()*.3):0;
+  s.flame.visible=s.core.visible=burning; s.flame.scale.set(wide,len,wide); s.flame.position.y=base-len/2; s.core.scale.set(wide*.9,len*.6,wide*.9); s.core.position.y=base-len*.3;
+  if(v&&v.stage===2&&!s.dropped){s.dropped=true; s.drop.position.set(0,0,0); s.drop.rotation.z=s.holder.rotation.z; const parts=s.model.children.filter(o=>o.userData.top<=split+.01); for(const o of parts){s.model.remove(o); o.position.y-=H0/2; s.drop.add(o)} s.dropT=0}
+  if(s.dropped){s.dropT+=.016; s.drop.position.y=-s.dropT*s.dropT*9-s.dropT*3; s.drop.position.x=-s.dropT*4; s.drop.rotation.z+=.004; s.drop.visible=s.dropT<5}
+  const pa=s.smoke.geometry.attributes.position, lift=v?clamp((v.t-2.6)/7,0,1):0; for(let i=0;i<120;i++){const a=i*2.4, q=((i*.37+t*.25)%1), rad=(2+q*26)*lift; pa.setXYZ(i,Math.cos(a)*rad,.6+q*q*9*lift+Math.sin(i)*1.2,Math.sin(a)*rad*.8)} pa.needsUpdate=true; s.smoke.visible=!!v&&lift>0;
+  cam.aspect=W/H; cam.far=30000; cam.updateProjectionMatrix();
+  if(v){const d=H0*1.7+9, up=clamp(h/60e3,0,1); cam.position.set(-d*.3,d*(.05+up*.45),d); cam.lookAt(0,-H0*.1-up*d*.25,0); if(burning&&h<3000&&!reduced){cam.position.x+=(Math.random()-.5)*.12;cam.position.y+=(Math.random()-.5)*.12}}
+  else {const rad=H0*1.25+8, a=t*.28; cam.position.set(Math.sin(a)*rad,H0*.08+1.5,Math.cos(a)*rad); cam.lookAt(0,-rad*.27,0); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H)}
+  G3.r.render(s.sc,cam); cam.far=4000;
+}
+function showRz(i){ rzi=(i+RIDS.length)%RIDS.length; const id=RIDS[rzi], rk=RK[id]; if(G3) siteSet(id);
+  $('rzEyebrow').textContent=`ロケット図鑑  ${rzi+1} / ${RIDS.length}`; $('rzName').textContent=rk.name; const dl=$('rzSpec'); dl.innerHTML='';
+  for(const [k,v] of [['国',rk.who],['高さ',rk.h],['発射場',rk.site],['運んだもの',rk.carried]]){ if(!v) continue; const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=k; dd.textContent=v; dl.appendChild(dt); dl.appendChild(dd)}
+  $('rzLook').textContent=rk.look; show('rz'); $('rz').scrollTop=0; }
+// 地球への帰還: entry angle, lift during entry, then parachutes
+function startRe(){V={kind:'re',phase:'aim',t:0,g0:-3.6,h:122e3,v:11000,gam:0,G:0,pk:0,x:0,chute:0,ct:0,done:null,endT:0,pressed:false,trail:[],step:reStep,draw:reDraw}; miniShow('パラシュート',true)}
+function reStep(rdt){
+  const v=V; if(v.done){v.endT+=rdt; if(v.endT>1.6&&screen==='mini') showVres(); return}
+  const press=input.thrust&&!v.pressed; v.pressed=input.thrust; v.t+=rdt;
+  if(v.phase==='aim'){ if(src.padTilt!==null) v.g0=-6.4-src.padRaw*3.2; const half=pad.getBoundingClientRect().width/2-36; knob.style.transform='translateX('+clamp((-6.4-v.g0)/3.2,-1,1)*half+'px)';
+    prompt('つまみで突入の角度を緑の範囲に合わせる。突入まで '+Math.max(0,Math.ceil(10-v.t))); if(v.t>10){v.phase='entry';v.gam=v.g0*Math.PI/180;knob.style.transform='translateX(0)'} return }
+  if(v.phase==='entry'){ const lift=src.padTilt!==null?src.padRaw:0, sim=rdt*6, n=Math.max(1,Math.ceil(sim/.05)), dt=sim/n; v.lift=lift;
+    for(let i=0;i<n&&!v.done&&v.phase==='entry';i++){const D=1.225*Math.exp(-v.h/7200)*v.v*v.v/700, L=.3*D*lift, r=6371e3+v.h;
+      v.v+=(-D-9.81*Math.sin(v.gam))*dt; v.gam+=((L-(9.81-v.v*v.v/r)*Math.cos(v.gam))/v.v)*dt; v.h+=v.v*Math.sin(v.gam)*dt; v.G=Math.hypot(D,L)/9.81; v.pk=Math.max(v.pk,v.G);
+      if(v.h>125e3) vEnd(false,'大気にはじかれた','大気の上をすべって、宇宙へもどってしまいました。水面で石がはねる「水切り」と同じです。突入の角度が浅すぎるか、機体を浮かせすぎました。',0,'突入角 '+v.g0.toFixed(1)+'°');
+      else if(v.G>12) vEnd(false,'減速が強すぎた','減速の力が12Gをこえました。角度が急すぎるか、機体を沈ませすぎです。濃い空気に一気に飛びこむと、急ブレーキになります。',0,'最大 '+v.pk.toFixed(1)+'G  ・  突入角 '+v.g0.toFixed(1)+'°');
+      else if(v.h<9000) v.phase='chute'}
+    prompt(v.G>8?'Gが高い。つまみを右へ(浮かせて減速をゆるめる)':v.gam>.002?'上がっている。つまみを左へ(このままでははじかれる)':v.h<85e3&&v.h>45e3&&v.G>1?'機体は高温のガスにつつまれ、通信がとだえている':'つまみで浮き沈みを調整。Gの針を赤に入れない'); return }
+  if(press&&!v.chute){ if(v.h>7200) return vEnd(false,'パラシュートがちぎれた','速すぎるうちに開いたので、パラシュートがちぎれました。空気がこくなって十分に減速してから開きます。',0,'開いた高度 '+(v.h/1000).toFixed(1)+' km'); if(v.h<2500) return vEnd(false,'開くのがおそすぎた','パラシュートが開ききる前に海面に着きました。',0,'開いた高度 '+(v.h/1000).toFixed(1)+' km'); v.chute=1; sfx.good() }
+  v.v+=((v.chute?9:140)-v.v)*Math.min(1,rdt*(v.chute?1.4:2)); v.h-=v.v*rdt*(v.chute?70:6); if(v.chute) v.ct+=rdt;
+  if(v.h<=0){v.h=0; v.chute?vEnd(true,'着水成功','無事に海に降りました。月からの帰りは秒速約11km。エンジンではなく、大気を使って減速します。機体の前の空気が強くおしちぢめられて高温になり、熱シールドは約2,800℃に耐えます。',v.pk<=7?3:v.pk<=9.5?2:1,'最大 '+v.pk.toFixed(1)+'G  ・  突入角 '+v.g0.toFixed(1)+'°'):vEnd(false,'海面にぶつかった','パラシュートを開かないまま海面に着きました。高度の針が緑に入ったら開きます。')}
+  prompt(v.chute?'パラシュートが開いた。着水まであと少し':v.h>7200?'まだ速い。高度の針が緑に入ったら「パラシュート」':'いまだ! 「パラシュート」をおす');
+}
+function reDraw(){
+  const v=V, k=clamp(1-v.h/110e3,0,1), heat=v.phase==='entry'?clamp(v.G/7,0,1):0;
+  g.setTransform(dpr,0,0,dpr,0,0); const sky=g.createLinearGradient(0,0,0,H); sky.addColorStop(0,`rgb(${Math.round(3+60*k*k)},${Math.round(4+130*k*k)},${Math.round(8+200*k*k)})`); sky.addColorStop(1,`rgb(${Math.round(8+130*k)},${Math.round(16+180*k)},${Math.round(40+200*k)})`); g.fillStyle=sky; g.fillRect(0,0,W,H);
+  const r=rng(31); g.fillStyle='#fff'; for(let i=0;i<110;i++){g.globalAlpha=(1-k)*(.3+.6*r());g.fillRect(r()*W,r()*H*.8,1.4,1.4)} g.globalAlpha=1;
+  if(v.h>12e3){const ly=H*(.93-.25*clamp(1-v.h/122e3,0,1)), R=W*(2.2+3*clamp(1-v.h/122e3,0,1)); const ag=g.createRadialGradient(W/2,ly+R,R-4,W/2,ly+R,R+38); ag.addColorStop(0,'rgba(120,190,255,.75)'); ag.addColorStop(1,'rgba(120,190,255,0)'); g.fillStyle=ag; g.beginPath(); g.arc(W/2,ly+R,R+38,0,6.3); g.fill();
+    g.fillStyle='#1b4f9e'; g.beginPath(); g.arc(W/2,ly+R,R,0,6.3); g.fill(); g.fillStyle='rgba(255,255,255,.3)'; const q=rng(4); for(let i=0;i<12;i++){g.beginPath();g.ellipse(q()*W,ly+16+q()*80,26+q()*46,5+q()*7,0,0,6.3);g.fill()}}
+  else {const sy=H*(.62+.3*clamp(v.h/12e3,0,1)); g.fillStyle='#17508f'; g.fillRect(0,sy,W,H); g.strokeStyle='rgba(255,255,255,.35)'; g.lineWidth=1.5; for(let i=0;i<7;i++){const yy=sy+12+i*i*5; g.beginPath(); g.moveTo(((i*97+v.t*30)%W)-40,yy); g.lineTo(((i*97+v.t*30)%W)+30,yy); g.stroke()}}
+  const cx=W/2, cy=H*.46, a=v.phase==='aim'?-v.g0*Math.PI/180:v.phase==='entry'?-v.gam:Math.PI/2;
+  g.save(); g.translate(cx,cy+(v.phase==='chute'&&v.h<12e3?H*.1:0)); 
+  if(v.chute){const op=clamp(v.ct*2,0,1); for(const o of [-1,0,1]){g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=1; g.beginPath(); g.moveTo(0,-14); g.lineTo(o*46*op-18*op,-96); g.moveTo(0,-14); g.lineTo(o*46*op+18*op,-96); g.stroke(); g.fillStyle=o?'#f1f1ee':'#E36B2C'; g.beginPath(); g.ellipse(o*46*op,-100,24*op+3,18*op+2,0,Math.PI,0); g.fill()}}
+  g.rotate(v.chute?0:a-Math.PI/2+(v.phase==='chute'?0:Math.PI/2));
+  if(heat>.05){const pg=g.createRadialGradient(22,0,2,10,0,70*heat+20); pg.addColorStop(0,'rgba(255,255,255,'+heat+')'); pg.addColorStop(.3,'rgba(255,170,60,'+heat*.8+')'); pg.addColorStop(1,'rgba(255,80,20,0)'); g.fillStyle=pg; g.beginPath(); g.arc(10,0,70*heat+20,0,6.3); g.fill();
+    g.strokeStyle='rgba(255,180,90,'+heat*.6+')'; g.lineWidth=14; g.lineCap='round'; g.beginPath(); g.moveTo(-10,0); g.lineTo(-90-80*heat,0); g.stroke()}
+  if(v.chute||v.phase==='chute') g.rotate(Math.PI/2);
+  g.fillStyle='#d8d9dc'; g.beginPath(); g.moveTo(16,-20); g.quadraticCurveTo(24,0,16,20); g.lineTo(-16,7); g.lineTo(-16,-7); g.closePath(); g.fill(); g.fillStyle='#4a3a2c'; g.beginPath(); g.moveTo(16,-20); g.quadraticCurveTo(26,0,16,20); g.quadraticCurveTo(20,0,16,-20); g.fill(); g.fillStyle='#22252c'; g.fillRect(-4,-5,7,4);
+  g.restore();
+  g.save(); g.translate(0,74); g.textAlign='left'; g.fillStyle=C.soft; g.font=`700 11px ${BODY}`; g.fillText('高度',14,24); g.fillText('速さ',W/2-10,24); g.fillStyle=C.ink; g.font=`700 22px ${MONO}`; g.fillText((v.h/1000).toFixed(v.h<10e3?1:0)+' km',14,48); g.fillText(v.v>1000?(v.v/1000).toFixed(1)+' km/s':Math.round(v.v)+' m/s',W/2-10,48);
+  const bar=(y,lab,frac,zones,val)=>{g.fillStyle=C.soft; g.font=`700 11px ${BODY}`; g.fillText(lab,14,y-6); let x=14; const bw=W-28; for(const [f,col] of zones){g.fillStyle=col; g.fillRect(x,y,bw*f,10); x+=bw*f} g.fillStyle='#fff'; g.fillRect(14+bw*clamp(frac,0,1)-2,y-4,4,18); g.font=`700 13px ${MONO}`; g.textAlign='right'; g.fillText(val,W-14,y-6); g.textAlign='left'};
+  const gr='rgba(111,208,140,.75)', rd='rgba(240,86,74,.55)', am='rgba(242,181,68,.6)';
+  if(v.phase==='aim') bar(84,'突入の角度  (左: 浅い ・ 右: 急)',(-v.g0-3)/7,[[.36,rd],[.21,gr],[.43,rd]],v.g0.toFixed(1)+'°');
+  else if(v.phase==='entry') bar(84,'減速の力(G)',v.G/14,[[.5,gr],[.21,am],[.29,rd]],v.G.toFixed(1)+' G');
+  else bar(84,'高度  (緑で開く)',1-v.h/9000,[[.2,rd],[.52,gr],[.28,rd]],(v.h/1000).toFixed(1)+' km');
+  g.restore();
+  if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
+}
+const VB={
+ launch:['打ち上げ',['目標は「地球を回る軌道」に乗ること。高度100km以上で、横向きの速さを秒速7.8kmにします。左上に2つの目標と達成度が出ます。','発射したら、左下のつまみを少しずつ右へ。右下の丸い計器で、白い針(今のかたむき)を金色の目もり(おすすめ)に合わせつづけます。','1段目の燃料がなくなったら、右下の「分離」をおして切りはなします。右上の小さな図は、ここまでの飛んだ道すじです。'],()=>startLaunch()],
+ trans:['月へ向かう',['上から見た地図です。宇宙船は地球のまわりを回っています。','宇宙船が「ここで噴射」の印に来たら、右下の「噴射」を長おし。点線の先の◎が月の輪に入ったら、はなします。','月に着いたら「逆噴射」を長おし。減速して、月を回る軌道に入ります。'],()=>startTransfer()],
+ re:['地球へ帰る',['月からの帰りは秒速約11km。エンジンではなく、地球の大気で減速します。','まず、つまみで突入の角度を緑の範囲に合わせます。浅いと大気にはじかれ、急だと強すぎる減速になります。','突入中は、つまみで機体の浮き沈みを調整します。右で浮き、左で沈みます。Gの針を赤に入れないように。','最後に、高度の針が緑に入ったら「パラシュート」をおします。'],()=>startRe()],
+};
+let vbKind='launch';
+function showVb(kind){vbKind=kind; const b=VB[kind]; $('vbEyebrow').textContent='月への旅'; $('vbName').textContent=b[0]; const ol=$('vbSteps'); ol.innerHTML=''; for(const t of b[1]){const li=document.createElement('li'); li.textContent=t; ol.appendChild(li)} show('vbrief')}
 const MU=.02, MR=12, MOONR=.3, OM=Math.sqrt(1/(MR*MR*MR)), TLEAD=1.34;
 const moonAt=(v,t)=>[MR*Math.cos(v.ma+OM*t),MR*Math.sin(v.ma+OM*t)];
 function tAcc(p,m){const r=Math.hypot(p[0],p[1]), dx=p[0]-m[0], dy=p[1]-m[1], d=Math.hypot(dx,dy); return [-p[0]/(r*r*r)-MU*dx/(d*d*d),-p[1]/(r*r*r)-MU*dy/(d*d*d)]}
@@ -952,25 +1138,27 @@ function transDraw(){
   g.fillStyle='rgba(255,255,255,.14)'; g.fillRect(W-124,32,110,8); g.fillStyle=v.fuel<.08?C.bad:C.foil; g.fillRect(W-124,32,110*clamp(v.fuel/.44,0,1),8); g.restore();
   if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
 }
-const VOY=[{id:'launch',name:'打ち上げ',sub:'地球を回る軌道に乗せる',go:()=>startLaunch()},{id:'trans',name:'月へ向かう',sub:'月の先回りをして出発し、着いたら逆噴射',go:()=>startTransfer()},{id:'land',name:'月面に降りる',sub:'年表の9つの任務へ',go:()=>showHome()}];
+const VOY=[{id:'launch',name:'打ち上げ',sub:'地球を回る軌道に乗せる',go:()=>showVb('launch')},{id:'trans',name:'月へ向かう',sub:'月の先回りをして出発し、着いたら逆噴射',go:()=>showVb('trans')},{id:'land',name:'月面に降りる',sub:'年表の9つの任務へ',go:()=>showHome()},{id:'re',name:'地球へ帰る',sub:'大気圏に突入し、パラシュートで着水',go:()=>showVb('re')}];
 function showVoy(){ save.voy=save.voy||{}; const ul=$('voyList'); ul.innerHTML='';
   VOY.forEach((s,i)=>{const li=document.createElement('li'), b=document.createElement('button'); b.className='row'; b.type='button';
     b.innerHTML=`<span class="yr">${i+1}</span><span class="nm">${s.name}<small>${s.sub}</small></span><span class="st">${s.id==='land'?'年表へ':starStr(save.voy[s.id]||0)}</span>`; b.addEventListener('click',()=>{wake();s.go()}); li.appendChild(b); ul.appendChild(li)});
   show('voy');
 }
 function showVres(){ const d=V.done, k=V.kind; save.voy=save.voy||{}; if(d.ok){save.voy[k]=Math.max(save.voy[k]||0,d.stars);store()}
-  $('vres').classList.toggle('fail',!d.ok); $('vEyebrow').textContent='月への旅  ・  '+(k==='launch'?'打ち上げ':'月へ向かう'); $('vTitle').textContent=d.title; $('vStars').hidden=!d.ok; $('vStars').innerHTML=starStr(d.stars); $('vText').textContent=d.text; $('vStat').textContent=d.stat;
-  $('vNext').hidden=!d.ok; $('vNext').textContent=k==='launch'?'つぎへ: 月へ向かう':'つぎへ: 月面に降りる'; show('vres'); }
+  $('vres').classList.toggle('fail',!d.ok); $('vEyebrow').textContent='月への旅  ・  '+VB[k][0]; $('vTitle').textContent=d.title; $('vStars').hidden=!d.ok; $('vStars').innerHTML=starStr(d.stars); $('vText').textContent=d.text; $('vStat').textContent=d.stat;
+  $('vNext').hidden=!d.ok||k==='re'; $('vNext').textContent=k==='launch'?'つぎへ: 月へ向かう':'つぎへ: 月面に降りる'; show('vres'); }
 $('voyBtn').addEventListener('click',()=>{wake();showVoy()}); $('voyHome').addEventListener('click',showHome); $('vBack').addEventListener('click',showVoy);
-$('vRetry').addEventListener('click',()=>{wake(); V.kind==='launch'?startLaunch():startTransfer()}); $('vNext').addEventListener('click',()=>{wake(); V.kind==='launch'?startTransfer():showHome()});
+$('vRetry').addEventListener('click',()=>{wake(); VB[V.kind][2]()});
+$('vbGo').addEventListener('click',()=>{wake(); VB[vbKind][2]()}); $('vbBack').addEventListener('click',showVoy);
+$('rzBtn').addEventListener('click',()=>{wake();showRz(rzi)}); $('rzPrev').addEventListener('click',()=>showRz(rzi-1)); $('rzNext').addEventListener('click',()=>showRz(rzi+1)); $('rzHome').addEventListener('click',showHome); $('rzFly').addEventListener('click',()=>{wake(); save.rocket=RIDS[rzi]; store(); showVb('launch')}); $('vNext').addEventListener('click',()=>{wake(); V.kind==='launch'?showVb('trans'):showHome()});
 
 /* ---------- boot ---------- */
 function resize(){const r=cv.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(240,r.height); dpr=Math.min(window.devicePixelRatio||1,3); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); if(G3){G3.r.setPixelRatio(Math.min(dpr,2));G3.r.setSize(W,H,false)}}
 let last=0;
-function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(V){V.step(dt); V.draw()} else {if(S.state==='idle'){S.time+=dt} else step(dt); hud(); draw(dt)} requestAnimationFrame(frame)}
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(V){V.step(dt); V.draw()} else if(screen==='rz'&&G3){rzT+=dt; siteRender(0,0,rzT)} else {if(S.state==='idle'){S.time+=dt} else step(dt); hud(); draw(dt)} requestAnimationFrame(frame)}
 init3d(); showHome(); if(!save.seenHow) show('how'); resize(); addEventListener('resize',resize);
 if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
 requestAnimationFrame(frame);
-window.__tsuki={get V(){return V},startLaunch,startTransfer,guideP,src,M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
+window.__tsuki={get V(){return V},startLaunch,startTransfer,startRe,showRz,guideP,src,M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
 })();
 </script>
