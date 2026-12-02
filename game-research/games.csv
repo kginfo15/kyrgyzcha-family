@@ -1,0 +1,74 @@
+name,src,top,realtime,tap,drag,steer,aim,grid,physics,order,sort,fit,match,merge,chain,endless,fail,meta,social,sim,luck,logic
+Block Blast!,chart,1,0,0,1,0,0,1,0,0,0,2,0,0,1,1,1,0,0,0,1,0
+Arrows Puzzle Escape,chart,1,0,1,0,0,0,1,0,2,0,0,0,0,0,0,1,0,0,0,0,1
+Arrows GO!,chart,1,0,1,0,0,0,1,0,2,0,0,0,0,0,0,1,0,0,0,0,1
+Arrow Maze,chart,1,0,1,0,0,0,1,0,2,0,0,0,0,0,0,1,1,0,0,0,1
+Wiggle Escape: Snake Puzzle,chart,1,0,1,0,0,0,1,0,2,0,0,0,0,0,0,1,0,0,0,0,1
+Block Away (tap away),chart,1,0,1,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0,1
+Brain Puzzle 3: Crazy Mind,chart,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+Meowdoku!,chart,1,0,1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,2
+Color Sort Puzzle (water sort),chart,1,0,1,0,0,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,1
+Solitaire Associations Journey,chart,1,0,1,1,0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,1,2
+Bus Traffic Fever!,chart,1,0,1,0,0,0,1,0,2,1,0,0,0,0,0,1,1,0,0,0,1
+Vita Mahjong,chart,1,0,1,0,0,0,1,0,1,0,0,1,0,0,0,0,0,0,0,1,1
+Subway Surfers,chart,1,2,0,0,1,0,0,0,0,0,0,0,0,0,1,2,1,0,0,1,0
+Pizza Ready!,chart,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,2,0,2,0,0
+Hole.io,chart,1,1,0,0,1,0,0,1,0,0,0,0,2,0,0,0,1,1,0,0,0
+Paper.io 2,chart,1,2,0,0,1,0,0,0,0,0,0,0,1,0,0,2,0,1,0,0,0
+Snake Clash!,chart,1,2,0,0,1,0,0,0,0,0,0,0,2,0,0,2,1,1,0,0,0
+Worms Zone .io,chart,1,2,0,0,1,0,0,0,0,0,0,0,2,0,1,2,0,1,0,0,0
+Pixel Flow!,chart,1,0,1,0,0,0,1,0,2,2,0,0,0,1,0,1,1,0,0,0,1
+Colony Flow!,chart,1,0,1,0,0,0,1,0,2,2,0,0,0,1,0,1,1,0,0,0,1
+Yarn Flow,chart,1,0,1,0,0,0,1,0,2,2,0,0,0,1,0,1,1,0,0,0,1
+Marble Sort!,chart,1,0,1,0,0,0,0,1,2,2,0,0,0,1,0,1,1,0,0,0,1
+Sand Blast,chart,1,0,0,1,0,0,1,1,0,1,2,0,0,1,1,1,0,0,0,1,0
+Suika-style fruit merge,chart,1,0,0,1,0,1,0,2,0,0,0,0,2,2,1,1,0,0,0,1,0
+Color Block Jam,memory,1,1,0,1,0,0,1,0,2,1,1,0,0,0,0,1,1,0,0,0,1
+Screw Jam (screw puzzle),memory,1,0,1,0,0,0,0,0,2,2,0,0,0,0,0,1,1,0,0,0,1
+Knit Out / wool sort,memory,1,0,1,0,0,0,1,0,2,2,0,0,0,0,0,1,1,0,0,0,1
+Hexa Sort,memory,1,0,0,1,0,0,1,0,0,2,0,0,1,2,0,1,1,0,0,1,0
+Royal Match (match-3),memory,1,0,0,1,0,0,1,0,0,0,0,2,0,2,0,1,2,0,0,2,0
+Candy Crush Saga (match-3),memory,1,0,0,1,0,0,1,0,0,0,0,2,0,2,0,1,2,0,0,2,0
+Match Factory (3D triple match),memory,1,1,1,0,0,0,0,0,1,1,0,2,0,0,0,1,1,0,0,0,0
+Tile triple-match,memory,1,0,1,0,0,0,1,0,2,0,0,2,0,0,0,1,0,0,0,0,1
+Gossip Harbor (merge-2),memory,1,0,0,1,0,0,1,0,0,0,0,0,2,0,0,0,2,0,1,1,0
+Monopoly Go,memory,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,2,0
+Dreamy Room (tidy-up),memory,1,0,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1
+Tap flyer (Flappy-style),memory,0,2,1,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0
+2048,memory,0,0,0,1,0,0,1,0,0,0,0,0,2,1,1,1,0,0,0,1,1
+Falling-block stacker (Tetris-style),memory,0,2,1,0,1,0,1,0,0,0,2,0,0,1,1,1,0,0,0,1,0
+Classic brick breaker (paddle),memory,0,2,0,0,1,0,1,1,0,0,0,0,0,0,0,1,0,0,0,0,0
+Turn-based brick shooter (Ballz-style),memory,0,0,0,0,0,1,1,1,0,0,0,0,1,1,1,1,0,0,0,1,0
+Helix Jump,memory,0,2,0,0,1,0,0,1,0,0,0,0,0,1,0,2,0,0,0,0,0
+Stack (timing tower),memory,0,2,1,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0
+Crossy Road,memory,0,2,1,0,0,0,1,0,0,0,0,0,0,0,1,2,1,0,0,1,0
+Temple Run,memory,0,2,0,0,1,0,0,0,0,0,0,0,0,0,1,2,1,0,0,1,0
+Fruit Ninja,memory,0,2,0,0,1,0,0,0,0,0,0,0,0,1,1,1,0,0,0,1,0
+Slingshot physics (Angry Birds-style),memory,0,0,0,0,0,1,0,2,0,0,0,0,0,1,0,0,1,0,0,1,0
+Cut the Rope,memory,0,1,1,0,0,0,0,2,1,0,0,0,0,0,0,0,0,0,0,0,1
+Toon Blast (tap blast),memory,0,0,1,0,0,0,1,0,0,0,0,2,0,2,0,1,2,0,0,2,0
+Bubble shooter,memory,0,0,0,0,0,1,1,0,0,0,0,2,0,1,0,1,1,0,0,1,0
+Agar.io,memory,0,2,0,0,1,0,0,0,0,0,0,0,2,0,1,2,0,1,0,0,0
+Slither.io,memory,0,2,0,0,1,0,0,0,0,0,0,0,2,0,1,2,0,1,0,0,0
+Color Switch,memory,0,2,1,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0
+Piano Tiles,memory,0,2,1,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0
+Doodle Jump,memory,0,2,0,0,1,0,0,0,0,0,0,0,0,0,1,2,0,0,0,1,0
+Minesweeper,memory,0,0,1,0,0,0,1,0,0,0,0,0,0,1,0,2,0,0,0,1,2
+Sudoku,memory,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+Klondike solitaire,memory,0,0,1,1,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,2,1
+Wordle-style word guess,memory,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,1,0,0,0,0,2
+Unblock Me (sliding blocks),memory,0,0,0,1,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0,1
+Flow Free,memory,0,0,0,1,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,1
+Idle Miner (idle tycoon),memory,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,2,0,0
+Cookie clicker,memory,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,2,0,2,0,0
+Survivor.io,memory,0,2,0,0,1,0,0,0,0,0,0,0,2,0,0,1,2,0,0,1,0
+Archero,memory,0,2,0,0,1,0,0,0,0,0,0,0,1,0,0,1,2,0,0,1,0
+Gate runner (Count Masters-style),memory,0,2,0,0,1,0,0,0,0,0,0,0,2,0,0,1,1,0,0,0,0
+Mob Control,memory,0,1,0,0,1,1,0,0,0,0,0,0,2,0,0,1,2,0,0,0,0
+Twisted Tangle (rope untangle),memory,0,0,0,1,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,0,1
+Parking Jam 3D,memory,0,0,1,0,0,0,1,0,2,0,0,0,0,0,0,0,1,0,0,0,1
+Pull the Pin,memory,0,0,1,0,0,0,0,2,2,0,0,0,0,1,0,1,0,0,0,0,1
+Happy Glass (draw physics),memory,0,0,0,1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,1
+Knife Hit,memory,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,0,0,0
+Going Balls,memory,0,2,0,0,1,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0
+Aquapark.io (race),memory,0,2,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0

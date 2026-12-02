@@ -1,0 +1,372 @@
+{
+ "n": 73,
+ "n_top": 35,
+ "silhouette": {
+  "3": 0.23816585595838055,
+  "4": 0.2674678370103146,
+  "5": 0.28589205589672384,
+  "6": 0.23720682507802612,
+  "7": 0.2679792168513086,
+  "8": 0.2403746411783293,
+  "9": 0.2651447058467798
+ },
+ "k": 5,
+ "kmeans_vs_ward_ARI": 0.728718621566535,
+ "clusters": [
+  {
+   "id": 0,
+   "size": 32,
+   "top_share": 0.66,
+   "traits": [
+    "logic+",
+    "order+",
+    "realtime-",
+    "steer-",
+    "tap+"
+   ],
+   "games": [
+    "Arrows Puzzle Escape",
+    "Arrows GO!",
+    "Arrow Maze",
+    "Wiggle Escape: Snake Puzzle",
+    "Block Away (tap away)",
+    "Brain Puzzle 3: Crazy Mind",
+    "Meowdoku!",
+    "Color Sort Puzzle (water sort)",
+    "Solitaire Associations Journey",
+    "Bus Traffic Fever!",
+    "Vita Mahjong",
+    "Pixel Flow!",
+    "Colony Flow!",
+    "Yarn Flow",
+    "Marble Sort!",
+    "Color Block Jam",
+    "Screw Jam (screw puzzle)",
+    "Knit Out / wool sort",
+    "Match Factory (3D triple match)",
+    "Tile triple-match",
+    "Dreamy Room (tidy-up)",
+    "Cut the Rope",
+    "Minesweeper",
+    "Sudoku",
+    "Klondike solitaire",
+    "Wordle-style word guess",
+    "Unblock Me (sliding blocks)",
+    "Flow Free",
+    "Twisted Tangle (rope untangle)",
+    "Parking Jam 3D",
+    "Pull the Pin",
+    "Happy Glass (draw physics)"
+   ]
+  },
+  {
+   "id": 1,
+   "size": 24,
+   "top_share": 0.21,
+   "traits": [
+    "realtime+",
+    "steer+",
+    "fail+",
+    "logic-",
+    "grid-"
+   ],
+   "games": [
+    "Subway Surfers",
+    "Hole.io",
+    "Paper.io 2",
+    "Snake Clash!",
+    "Worms Zone .io",
+    "Tap flyer (Flappy-style)",
+    "Classic brick breaker (paddle)",
+    "Helix Jump",
+    "Stack (timing tower)",
+    "Crossy Road",
+    "Temple Run",
+    "Fruit Ninja",
+    "Agar.io",
+    "Slither.io",
+    "Color Switch",
+    "Piano Tiles",
+    "Doodle Jump",
+    "Survivor.io",
+    "Archero",
+    "Gate runner (Count Masters-style)",
+    "Mob Control",
+    "Knife Hit",
+    "Going Balls",
+    "Aquapark.io (race)"
+   ]
+  },
+  {
+   "id": 2,
+   "size": 9,
+   "top_share": 0.44,
+   "traits": [
+    "chain+",
+    "luck+",
+    "aim+",
+    "match+",
+    "tap-"
+   ],
+   "games": [
+    "Suika-style fruit merge",
+    "Hexa Sort",
+    "Royal Match (match-3)",
+    "Candy Crush Saga (match-3)",
+    "2048",
+    "Turn-based brick shooter (Ballz-style)",
+    "Slingshot physics (Angry Birds-style)",
+    "Toon Blast (tap blast)",
+    "Bubble shooter"
+   ]
+  },
+  {
+   "id": 3,
+   "size": 5,
+   "top_share": 0.6,
+   "traits": [
+    "sim+",
+    "meta+",
+    "fail-",
+    "logic-",
+    "order-"
+   ],
+   "games": [
+    "Pizza Ready!",
+    "Gossip Harbor (merge-2)",
+    "Monopoly Go",
+    "Idle Miner (idle tycoon)",
+    "Cookie clicker"
+   ]
+  },
+  {
+   "id": 4,
+   "size": 3,
+   "top_share": 0.67,
+   "traits": [
+    "fit+",
+    "endless+",
+    "grid+",
+    "chain+",
+    "drag+"
+   ],
+   "games": [
+    "Block Blast!",
+    "Sand Blast",
+    "Falling-block stacker (Tetris-style)"
+   ]
+  }
+ ],
+ "pca_var": [
+  0.23,
+  0.143
+ ],
+ "loo_auc": {
+  "logreg": 0.69,
+  "forest": 0.747
+ },
+ "loo_acc": {
+  "logreg": 0.616,
+  "forest": 0.685,
+  "baseline": 0.521
+ },
+ "logreg_coef": {
+  "sort": 0.86,
+  "social": 0.61,
+  "order": 0.54,
+  "fit": 0.33,
+  "fail": 0.33,
+  "drag": 0.32,
+  "match": 0.29,
+  "meta": 0.25,
+  "merge": 0.22,
+  "sim": 0.19,
+  "steer": 0.17,
+  "grid": 0.15,
+  "logic": 0.11,
+  "tap": 0.06,
+  "chain": -0.01,
+  "luck": -0.1,
+  "aim": -0.12,
+  "physics": -0.15,
+  "endless": -0.17,
+  "realtime": -0.68
+ },
+ "forest_importance": {
+  "sort": 0.128,
+  "realtime": 0.116,
+  "order": 0.112,
+  "fail": 0.079,
+  "logic": 0.06,
+  "drag": 0.06,
+  "meta": 0.055,
+  "social": 0.045,
+  "physics": 0.045,
+  "grid": 0.037,
+  "luck": 0.036,
+  "tap": 0.035,
+  "merge": 0.034,
+  "chain": 0.034,
+  "endless": 0.033,
+  "steer": 0.025,
+  "match": 0.017,
+  "fit": 0.017,
+  "aim": 0.016,
+  "sim": 0.016
+ },
+ "candidates": 90991,
+ "novelty_median_between_existing": 2.18,
+ "gap_region_size": 4726,
+ "gap_feature_rates": {
+  "realtime": 0.46,
+  "tap": 0.19,
+  "drag": 0.48,
+  "steer": 0.14,
+  "aim": 0.19,
+  "grid": 0.68,
+  "physics": 0.38,
+  "order": 0.27,
+  "sort": 0.85,
+  "fit": 0.31,
+  "match": 0.27,
+  "merge": 0.14,
+  "chain": 0.39,
+  "endless": 0.57,
+  "fail": 0.81,
+  "meta": 0.73,
+  "social": 0.0,
+  "sim": 0.0,
+  "luck": 0.37,
+  "logic": 0.09
+ },
+ "all_feature_rates": {
+  "realtime": 0.71,
+  "tap": 0.27,
+  "drag": 0.27,
+  "steer": 0.18,
+  "aim": 0.27,
+  "grid": 0.61,
+  "physics": 0.43,
+  "order": 0.28,
+  "sort": 0.27,
+  "fit": 0.27,
+  "match": 0.28,
+  "merge": 0.27,
+  "chain": 0.42,
+  "endless": 0.61,
+  "fail": 0.67,
+  "meta": 0.61,
+  "social": 0.0,
+  "sim": 0.0,
+  "luck": 0.42,
+  "logic": 0.23
+ },
+ "gap_by_input": {
+  "tap": 0.19,
+  "drag": 0.48,
+  "steer": 0.14,
+  "aim": 0.19
+ },
+ "aim_gap_feature_rates": {
+  "realtime": 0.26,
+  "tap": 0.0,
+  "drag": 0.0,
+  "steer": 0.0,
+  "aim": 1.0,
+  "grid": 0.7,
+  "physics": 0.27,
+  "order": 0.37,
+  "sort": 0.98,
+  "fit": 0.32,
+  "match": 0.12,
+  "merge": 0.09,
+  "chain": 0.4,
+  "endless": 0.48,
+  "fail": 0.83,
+  "meta": 0.74,
+  "social": 0.0,
+  "sim": 0.0,
+  "luck": 0.3,
+  "logic": 0.09
+ },
+ "aim_gap_size": 892,
+ "concepts": {
+  "P: aim-shot knocks blocks into a sort-3 tray, untimed, endless (PROTOTYPE)": {
+   "score": 0.703,
+   "score_pctile": 0.935,
+   "novelty": 3.96,
+   "novelty_pctile": 0.33,
+   "nearest": [
+    "Turn-based brick shooter (Ballz-style) (3.96)",
+    "Bubble shooter (4.89)",
+    "Slingshot physics (Angry Birds-style) (5.47)"
+   ]
+  },
+  "A: aim-shot + arrow chain reaction, untimed, endless (first idea, dropped)": {
+   "score": 0.404,
+   "score_pctile": 0.545,
+   "novelty": 3.53,
+   "novelty_pctile": 0.169,
+   "nearest": [
+    "Turn-based brick shooter (Ballz-style) (3.53)",
+    "Slingshot physics (Angry Birds-style) (5.17)",
+    "Suika-style fruit merge (5.30)"
+   ]
+  },
+  "B: real-time paddle breakout + sort tray": {
+   "score": 0.507,
+   "score_pctile": 0.717,
+   "novelty": 3.9,
+   "novelty_pctile": 0.304,
+   "nearest": [
+    "Classic brick breaker (paddle) (3.90)",
+    "Helix Jump (4.29)",
+    "Going Balls (4.38)"
+   ]
+  },
+  "C: tap-to-trigger arrow chains, endless (no aiming)": {
+   "score": 0.568,
+   "score_pctile": 0.799,
+   "novelty": 4.22,
+   "novelty_pctile": 0.457,
+   "nearest": [
+    "Minesweeper (4.22)",
+    "Arrows Puzzle Escape (4.34)",
+    "Wiggle Escape: Snake Puzzle (4.34)"
+   ]
+  },
+  "D: drag-place blocks + colour sort, endless": {
+   "score": 0.862,
+   "score_pctile": 0.998,
+   "novelty": 2.32,
+   "novelty_pctile": 0.01,
+   "nearest": [
+    "Sand Blast (2.32)",
+    "Block Blast! (3.03)",
+    "Dreamy Room (tidy-up) (5.16)"
+   ]
+  },
+  "E: physics drop + sort-by-colour merge": {
+   "score": 0.728,
+   "score_pctile": 0.952,
+   "novelty": 4.84,
+   "novelty_pctile": 0.754,
+   "nearest": [
+    "Hexa Sort (4.84)",
+    "Suika-style fruit merge (5.17)",
+    "2048 (5.72)"
+   ]
+  },
+  "F: reflex tap flyer (baseline)": {
+   "score": 0.047,
+   "score_pctile": 0.0,
+   "novelty": 0.0,
+   "novelty_pctile": 0.0,
+   "nearest": [
+    "Color Switch (0.00)",
+    "Piano Tiles (0.00)",
+    "Stack (timing tower) (0.00)"
+   ]
+  }
+ }
+}
