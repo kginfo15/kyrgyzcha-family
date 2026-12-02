@@ -187,9 +187,10 @@ function p72InfoHtml(tok,ctx,full){
   return h;
 }
 /* ---------- 単語ポップアップ ---------- */
-function p72Wrap(root){
+function p72Wrap(root,sel){
   if(!root)return;
-  root.querySelectorAll(".p71-sent,.p71-ex>div,.p71-gl-ru,.p72-art,.p72-ban,.p72-gru").forEach(function(el){
+  /* sel を渡すと、その部分だけに単語の小窓をつける（phase103 の新しい単語カードなど） */
+  root.querySelectorAll(sel||".p71-sent,.p71-ex>div,.p71-gl-ru,.p72-art,.p72-ban,.p72-gru").forEach(function(el){
     var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null),list=[],nd;
     while((nd=tw.nextNode()))if(!(nd.parentNode.closest&&nd.parentNode.closest("button,.p72-w,svg,em,.p72-nw"))&&/[А-Яа-яЁёҢңӨөҮү]/.test(nd.nodeValue))list.push(nd);
     list.forEach(function(t){var parts=t.nodeValue.split(/([А-Яа-яЁёҢңӨөҮү́\-]*[А-Яа-яЁёҢңӨөҮү][А-Яа-яЁёҢңӨөҮү́\-]*)/),fr=document.createDocumentFragment();
