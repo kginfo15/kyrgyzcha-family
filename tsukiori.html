@@ -62,6 +62,13 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;border-rad
 .burn{appearance:none;border:0;border-radius:50%;width:84px;height:84px;cursor:pointer;touch-action:none;font:inherit;font-weight:900;font-size:17px;color:#1B1400;
   background:radial-gradient(circle at 35% 30%,#FFD98A,#E3883A 60%,#9A4A14);box-shadow:0 4px 12px rgba(0,0,0,.55)}
 .burn.on{filter:brightness(1.25);box-shadow:0 0 26px rgba(255,170,70,.85);transform:scale(.96)}
+.card.sheet{top:auto;bottom:10px;max-height:56%;padding-top:18px}
+.card.sheet h1{font-size:22px}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13px;margin:10px 0 4px}
+.spec dt{color:var(--soft);font-weight:500;white-space:nowrap} .spec dd{margin:0}
+.gloss{margin:6px 0 12px} .gloss dt{color:var(--foil);font-weight:900;font-size:15px;margin-top:12px}
+.gloss dd{margin:3px 0 0;font-size:13px;line-height:1.7;font-weight:500}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px} .menu .btn{margin:0;font-size:14px;padding:11px 8px}
 .steps{margin:10px 0 12px;padding-left:1.4em;display:grid;gap:8px;font-size:14px;line-height:1.65;font-weight:500}
 .steps b{color:var(--foil)}
 canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible{outline:2px solid var(--foil);outline-offset:2px}
@@ -135,7 +142,35 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p class="lede">1966年から未来まで、実際にあった月面着陸を年表順に追体験します。</p>
       <ul class="list" id="missions"></ul>
       <p class="note" id="progress"></p>
-      <button class="btn ghost" id="howBtn" type="button">あそびかた</button>
+      <div class="menu">
+        <button class="btn ghost" id="zukanBtn" type="button">機体図鑑</button><button class="btn ghost" id="labBtn" type="button">重力の実験室</button>
+        <button class="btn ghost" id="glossBtn" type="button">用語集</button><button class="btn ghost" id="howBtn" type="button">あそびかた</button>
+      </div>
+    </section>
+
+    <section class="card sheet" id="zukan" hidden>
+      <p class="eyebrow" id="zEyebrow"></p>
+      <h1 id="zName"></h1>
+      <dl class="spec" id="zSpec"></dl>
+      <h2>みどころ</h2>
+      <p id="zLook"></p>
+      <div class="btns"><button class="btn ghost" id="zPrev" type="button">◀ まえ</button><button class="btn ghost" id="zNext" type="button">つぎ ▶</button></div>
+      <button class="btn ghost" id="zHome" type="button">年表にもどる</button>
+    </section>
+
+    <section class="card" id="lab" hidden>
+      <p class="eyebrow">GRAVITY LAB</p>
+      <h1>重力の実験室</h1>
+      <p class="lede">同じ着陸船とエンジンを、重力のちがう星で飛ばしてくらべます。</p>
+      <ul class="list" id="labList"></ul>
+      <button class="btn ghost" id="labHome" type="button">年表にもどる</button>
+    </section>
+
+    <section class="card" id="gloss" hidden>
+      <p class="eyebrow">GLOSSARY</p>
+      <h1>用語集</h1>
+      <dl class="gloss" id="glossList"></dl>
+      <button class="btn ghost" id="glossHome" type="button">年表にもどる</button>
     </section>
 
     <section class="card" id="brief" hidden>
@@ -156,7 +191,9 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p id="rText"></p>
       <div class="stats" id="rStats">
         <div><span>接地の速さ</span><b id="sV">0</b></div><div><span>残り燃料</span><b id="sF">0</b></div><div><span>中心から</span><b id="sD">0</b></div>
+        <div><span>使ったΔv</span><b id="sDv">0</b></div><div><span>噴射した時間</span><b id="sB">0</b></div><div><span>飛行時間</span><b id="sT">0</b></div>
       </div>
+      <p class="note" id="dvNote">Δv は「速さをどれだけ変えたか」の合計です。本物の着陸では、月を回る軌道から地面まで約1,700 m/s 以上が必要です。</p>
       <div id="quizBox">
         <h2>まめちしき</h2>
         <p id="rFact"></p>
@@ -179,7 +216,8 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
 <script>
 (()=>{
 'use strict';
-const WW=160, G=1.62, LIM_V=3.0, LIM_H=1.5, LIM_T=10*Math.PI/180;
+let G=1.62;
+const WW=160, LIM_V=3.0, LIM_H=1.5, LIM_T=10*Math.PI/180;
 const $=id=>document.getElementById(id);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C={foil:css('--foil'),ink:css('--ink'),soft:css('--soft'),ok:css('--ok'),warn:css('--warn'),bad:css('--bad')};
@@ -244,6 +282,44 @@ const M=[
   start:{x:148,alt:140,vx:-10,vy:-6},fuel:21,thrust:.82,pad:[44,13],rough:4.4,seed:97,craters:[[84,18,11],[122,10,5]],sun:.14},
 ];
 
+// 図鑑: what is on record about each craft, and what to look for on the 3D model
+const Z={
+ luna9:{rows:[['国','ソビエト連邦'],['着陸','1966年2月3日'],['場所','嵐の大洋'],['着陸カプセル','約99kg'],['記録','世界初の軟着陸、月面からの初の写真']],
+  look:'上の丸いカプセルに注目。着陸すると花びらのようなふたが4枚開き、カメラとアンテナが出ます。脚はなく、接地の直前にカプセルを切りはなしました。'},
+ surveyor1:{rows:[['国','アメリカ'],['着陸','1966年6月2日'],['場所','嵐の大洋(フラムスチード付近)'],['送った写真','1万1千枚以上']],
+  look:'3本の脚と、高いマストの上の2枚の板が目印。片方が太陽電池、もう片方が地球と通信する平面アンテナです。'},
+ apollo11:{rows:[['国','アメリカ'],['着陸','1969年7月20日'],['場所','静かの海'],['月面に降りた人','アームストロング、オルドリン'],['持ち帰った試料','21.5kg']],
+  look:'下の金色の段が降下用、上の銀色の部屋が帰り用です。帰るときは下の段を発射台にして、上の段だけが飛び立ちました。'},
+ change4:{rows:[['国','中国'],['着陸','2019年1月3日'],['場所','月の裏側 フォン・カルマン・クレーター'],['月面車','玉兔2号'],['中継衛星','鵲橋']],
+  look:'上に載っているのが月面車「玉兔2号」。着陸後にスロープを下りて走り出しました。左右の翼は太陽電池です。'},
+ chandrayaan3:{rows:[['国','インド'],['着陸','2023年8月23日'],['場所','南緯 約69度'],['着陸機','ビクラム(月面車をふくめ約1,750kg)'],['月面車','プラギャン(26kg)']],
+  look:'箱形の機体の3面に青い太陽電池。太陽が低い南極では、パネルを立てて横から光を受けます。'},
+ slim:{rows:[['国','日本'],['着陸','2024年1月20日'],['場所','シオリ・クレーター付近'],['着陸の精度','目標から約55m'],['小型ロボット','LEV-1、LEV-2(SORA-Q)']],
+  look:'脚の先の丸い玉は、つぶれて衝撃を吸収するしくみ。主エンジンは2基で、実際の着陸では片方のノズルが外れました。'},
+ im1:{rows:[['国','アメリカ(民間)'],['着陸','2024年2月22日'],['場所','南極近く マラパートA付近'],['機体','ノバC型'],['結果','着陸後に横だおし']],
+  look:'背が高く細い六角柱。重心が高いので、横向きの速さが少し残るだけで倒れやすい形です。'},
+ blueghost:{rows:[['国','アメリカ(民間)'],['着陸','2025年3月2日'],['場所','危難の海'],['NASAの観測機器','10個'],['活動','月の昼のあいだ 約2週間']],
+  look:'低く幅の広い形で、脚を大きく開いています。倒れにくさを重視した設計です。'},
+ artemis:{rows:[['計画','アメリカと国際パートナー'],['アルテミスII','2026年4月 4人が月を回って帰還'],['乗組員','ワイズマン、グローバー、コック、ハンセン'],['めざす場所','月の南極付近']],
+  look:'人が乗る着陸船は、これまでの無人機よりはるかに大きくなります。この機体は公表されている構想をもとにした想像図です。'},
+};
+const GLOSS=[
+ ['軟着陸','機体がこわれない速さで、そっと降りること。ぶつかって止まるのは「硬着陸」といいます。'],
+ ['推力','エンジンが機体を押す力。重力より大きければ減速でき、小さければ落ちつづけます。'],
+ ['Δv(デルタV)','速さをどれだけ変えたかの合計。燃料で何ができるかを表す、宇宙飛行でいちばん大事な数字です。月を回る軌道から月面までは約1,700 m/s 以上が必要です。'],
+ ['ホバリング','推力と重力がつり合い、空中で止まっている状態。燃料を使いつづけるので長くはできません。'],
+ ['月の重力','地球の約6分の1(1.62 m/s²)。ものはゆっくり落ちますが、空気がないので止めるものもありません。'],
+ ['レゴリス','月面をおおう細かい砂。いん石の衝突で岩がくだけてできました。'],
+ ['永久影','極地のクレーターの底など、太陽が一度も当たらない場所。水の氷があると考えられています。'],
+ ['中継衛星','地球から直接見えない場所と通信するため、あいだに入って電波をつなぐ衛星。'],
+ ['ピンポイント着陸','降りやすい所ではなく、ねらった所に正確に降りる技術。SLIMが実証しました。'],
+];
+const LABS=[
+ {name:'月',g:1.62,sub:'重力 1.62 m/s²(地球の約6分の1)',labText:'このエンジンは月の重力の2倍以上の力で押せるので、余裕をもって減速できます。'},
+ {name:'火星',g:3.71,sub:'重力 3.71 m/s²(月の約2.3倍)',labText:'火星の重力は月の約2.3倍。同じエンジンでは、燃料が満タンのあいだは落ちるのを止めるのがやっとです。実際の火星着陸では、うすい大気を利用してパラシュートなども使います。'},
+ {name:'地球',g:9.81,sub:'重力 9.81 m/s²(月の約6倍)',labText:'地球の重力は月の約6倍。この着陸船のエンジンでは支えきれず、噴射しても落ちていきます。月着陸船が小さなエンジンで済むのは、月の重力が弱いからです。'},
+];
+
 /* ---------- save ---------- */
 let save={stars:{},badge:{}};
 try{save=Object.assign(save,JSON.parse(localStorage.getItem('tsukiori.save')||'{}'))}catch(e){}
@@ -279,10 +355,10 @@ const cv=$('cv'), g=cv.getContext('2d');
 let W=300,H=500,dpr=1, S=null, level=0, screen='home';
 const input={thrust:false,tilt:0,keys:{}};
 const src={cv:false,btn:false,key:false,cvTilt:0,padTilt:null,keyTilt:0};
-function newFlight(i){
-  level=i; const m=M[i], t=build(m);
+function newFlight(i,mo){
+  level=i; const m=mo||M[i], t=build(m); G=m.g||1.62;
   S={m,t,x:m.start.x,y:0,vx:m.start.vx,vy:m.start.vy,a:0,fuel:m.fuel,thr:m.thrust||1,side:0,state:'fly',time:0,endT:0,msg:null,msgT:0,
-     parts:[],flame:0,noAlt:false,flags:{},cam:{w:WW,x:WW/2,b:-4},res:null,tip:0,shake:0};
+     parts:[],flame:0,noAlt:false,flags:{},cam:{w:WW,x:WW/2,b:-4},res:null,tip:0,shake:0,dv:0,burn:0};
   S.y=ground(m.start.x)+m.start.alt; S.tut=0; S.tutT=0;
   $('mName').textContent=m.year+'  '+m.name; world3d();
   input.thrust=false; input.tilt=0; src.cv=src.btn=src.key=false; src.padTilt=null; src.keyTilt=0; input.keys={};
@@ -301,7 +377,7 @@ function step(dt){
     if(m.event==='slim'&&!S.flags.a&&agl<50){S.flags.a=1;S.thr=.62;S.side=.45;say('主エンジン1基を失った! 推力が落ちる',C.bad);sfx.alarm();S.shake=.4;
       for(let i=0;i<14;i++) S.parts.push({x:S.x,y:S.y-2,vx:(Math.random()-.5)*8,vy:-2-Math.random()*5,t:0,life:2,c:'#9A9A96',s:.35})}
     if(m.event==='im1'&&!S.flags.a&&agl<62){S.flags.a=1;S.noAlt=true;say('高度計が故障。目で高さを読め',C.warn);sfx.alarm()}
-    if(!save.stars[m.id]&&level<2){
+    if(!save.stars[m.id]&&level<2&&!m.lab){
       if(level===0){ if(S.tut===0){prompt('右下の「噴射」をおしつづけよう'); if(burning) S.tutT+=dt; if(S.tutT>.7){S.tut=1;S.tutT=0}}
         else if(S.tut===1){prompt('はなすと落ちる。おす・はなすで「降下」の針を緑へ'); S.tutT=-S.vy<=LIM_V?S.tutT+dt:0; if(S.tutT>1){S.tut=2}}
         else prompt('そのまま「着陸 OK」を保って、金色の光の柱の中へ') }
@@ -309,7 +385,7 @@ function step(dt){
         else prompt(Math.abs(S.vx)>LIM_H?'横を止めるには 進む向きと反対へかたむける':'柱の中で「着陸 OK」を保って降りる') }
     } else prompt('');
     const want=input.tilt*.7; S.a+=Math.max(-2.4*dt,Math.min(2.4*dt,want-S.a));
-    if(burning){S.fuel=Math.max(0,S.fuel-dt); const acc=3.7*S.thr/(.55+.45*S.fuel/m.fuel);
+    if(burning){S.fuel=Math.max(0,S.fuel-dt); const acc=3.7*S.thr/(.55+.45*S.fuel/m.fuel); S.dv+=acc*dt; S.burn+=dt;
       S.vx+=(Math.sin(S.a)*acc+S.side)*dt; S.vy+=Math.cos(S.a)*acc*dt;
       if(agl<16&&Math.random()<.9){const gx=S.x-Math.sin(S.a)*agl, d=Math.random()<.5?-1:1; S.parts.push({x:gx,y:ground(gx)+.2,vx:d*(4+Math.random()*9),vy:1+Math.random()*3.5,t:0,life:1.6,c:'#B9B6AE',s:.18+Math.random()*.2})}
       if(S.fuel===0){say('燃料がなくなった',C.bad);sfx.alarm()} }
@@ -575,7 +651,7 @@ function init3d(){
 function world3d(){
   if(!G3) return; const {T,scene}=G3, m=S.m, t=S.t;
   if(G3.world){scene.remove(G3.world);G3.world.traverse(o=>{o.geometry&&o.geometry.dispose()})}
-  if(G3.model){G3.L.remove(G3.model);G3.model.traverse(o=>{o.geometry&&o.geometry.dispose()})} G3.model=buildLander(m.id); G3.L.add(G3.model);
+  if(G3.model){G3.L.remove(G3.model);G3.model.traverse(o=>{o.geometry&&o.geometry.dispose()})} G3.model=buildLander(m.model||m.id); G3.L.add(G3.model);
   const world=new T.Group(), rr=rng(m.seed+5), hash=(a,b)=>{let v=Math.sin(a*127.1+b*311.7+m.seed)*43758.5453;return v-Math.floor(v)};
   const noise=(x,z)=>{const xi=Math.floor(x), zi=Math.floor(z), fx=x-xi, fz=z-zi, sx=fx*fx*(3-2*fx), sz=fz*fz*(3-2*fz);
     return (hash(xi,zi)*(1-sx)+hash(xi+1,zi)*sx)*(1-sz)+(hash(xi,zi+1)*(1-sx)+hash(xi+1,zi+1)*sx)*sz};
@@ -611,9 +687,10 @@ function render3d(dt){
   const d=Math.max(31,Math.min(205,agl*1.25+31)), ly=gnd+agl*.5+2;
   c.x+=(S.x-c.x)*k; c.y+=(ly-c.y)*k; c.d+=(d-c.d)*k;
   cam.aspect=W/H; cam.updateProjectionMatrix(); const hf=.09+.07*Math.max(0,Math.min(1,(c.d-60)/90)); cam.position.set(c.x,c.y+c.d*hf+4,c.d); cam.lookAt(c.x,c.y-Math.min(c.d*.17,11),0);
+  if(screen==='zukan'){const tall=S.m.id==='artemis', rad=tall?27:17, a=S.time*.32; cam.position.set(S.x+Math.sin(a)*rad,S.y+(tall?8:4),Math.cos(a)*rad); cam.lookAt(S.x,S.y+(tall?3.5:.6)-rad*.26,0)}
   if(S.shake>0&&!reduced){cam.position.x+=(Math.random()-.5)*S.shake*2;cam.position.y+=(Math.random()-.5)*S.shake*2}
   if(G3.earth.visible){G3.earth.position.set(cam.position.x+G3.eside*235,cam.position.y+Math.tan(G3.eel*Math.PI/180)*1900,cam.position.z-1900); G3.globe.rotation.y+=dt*.004; G3.clouds.rotation.y+=dt*.007}
-  const ud=G3.model.userData; if(ud.drop) ud.drop.visible=!S.flags.a; if(ud.open){ud.open.visible=S.state==='landed'; ud.closed.visible=S.state!=='landed'}
+  const ud=G3.model.userData; if(ud.drop) ud.drop.visible=!S.flags.a; if(ud.open){const opened=S.state==='landed'||screen==='zukan'; ud.open.visible=opened; ud.closed.visible=!opened}
   L.visible=S.state!=='crashed'; const tip=S.state==='tipped'?S.dir*S.tip:0;
   L.position.set(S.x+tip*1.8,S.y-Math.abs(tip)*1.1,0); L.rotation.z=-(S.a+tip*1.4);
   const len=S.flame*(3.6+Math.random()*1.6); G3.flame.visible=G3.core.visible=S.flame>.03;
@@ -634,7 +711,7 @@ function render3d(dt){
   }
   if(S.msg&&S.msgT>0){const top=promptText?64:14; g.globalAlpha=Math.min(1,S.msgT*2);const w=Math.min(W-24,S.msg.text.length*15+28);g.fillStyle='rgba(18,20,27,.9)';g.beginPath();g.roundRect(W/2-w/2,top,w,34,8);g.fill();
     g.strokeStyle=S.msg.color;g.lineWidth=1;g.stroke();label(S.msg.text,W/2,top+22,14,S.msg.color);g.globalAlpha=1}
-  if(screen!=='fly'){g.fillStyle='rgba(3,4,7,.5)';g.fillRect(0,0,W,H)}
+  if(screen!=='fly'&&screen!=='zukan'){g.fillStyle='rgba(3,4,7,.5)';g.fillRect(0,0,W,H)}
 }
 const draw=dt=>G3?render3d(dt):draw2d();
 
@@ -656,7 +733,7 @@ const sfx={
 
 /* ---------- screens ---------- */
 const starStr=n=>'★'.repeat(n)+'<em>'+'★'.repeat(3-n)+'</em>';
-function show(name){screen=name; for(const id of ['home','brief','result','how']) $(id).hidden=id!==name; const fly=name==='fly'; document.querySelector('.hud').style.visibility=fly||name==='result'?'visible':'hidden'; $('panel').hidden=!fly; $('ctl').hidden=!fly; $('stick').hidden=true; promptText=''; $('prompt').hidden=true}
+function show(name){screen=name; for(const id of ['home','brief','result','how','zukan','lab','gloss']) $(id).hidden=id!==name; const fly=name==='fly'; document.querySelector('.hud').style.visibility=fly||name==='result'?'visible':'hidden'; $('panel').hidden=!fly; $('ctl').hidden=!fly; $('stick').hidden=true; promptText=''; $('prompt').hidden=true}
 function showHome(){
   const ul=$('missions'); ul.innerHTML='';
   M.forEach((m,i)=>{const li=document.createElement('li'), b=document.createElement('button'), n=save.stars[m.id]||0, open=unlocked(i);
@@ -673,11 +750,12 @@ function showBrief(i){
   $('bEyebrow').textContent=`MISSION ${i+1} / ${M.length}  ・  ${m.year}  ・  ${m.who}`; $('bName').textContent=m.name; $('bText').textContent=m.text; $('bLearn').textContent=m.learn;
   show('brief'); $('go').focus({preventScroll:true});
 }
-function launch(){newFlight(level); show('fly'); if(document.activeElement) document.activeElement.blur()}
+function launch(){newFlight(level,S&&S.m.lab?S.m:undefined); show('fly'); if(document.activeElement) document.activeElement.blur()}
 function showResult(){
   const m=S.m, r=S.res, card=$('result'); card.classList.toggle('fail',!r.ok);
   $('rEyebrow').textContent=`${m.year}  ・  ${m.name}`;
-  $('sV').textContent=r.vs.toFixed(1)+' m/s'; $('sF').textContent=Math.round(r.fuel*100)+'%'; $('sD').textContent=r.dist.toFixed(1)+' m';
+  $('sV').textContent=r.vs.toFixed(1)+' m/s'; $('sF').textContent=Math.round(r.fuel*100)+'%'; $('sD').textContent=r.dist.toFixed(1)+' m'; $('sDv').textContent=S.dv.toFixed(0)+' m/s'; $('sB').textContent=S.burn.toFixed(1)+' 秒'; $('sT').textContent=S.time.toFixed(0)+' 秒';
+  if(m.lab){$('rTitle').textContent=r.ok?'着陸成功':r.why; $('rStars').hidden=true; $('rText').textContent=m.labText; $('quizBox').hidden=true; $('next').hidden=true; show('result'); return}
   if(r.ok){
     let n=1; if(r.fuel>=.18&&r.vs<=2.2) n=2; if(n===2&&r.dist<=S.t.pw*.22) n=3;
     const first=!save.stars[m.id]; save.stars[m.id]=Math.max(save.stars[m.id]||0,n); store();
@@ -704,6 +782,22 @@ $('retry').addEventListener('click',()=>{wake();launch()});
 $('next').addEventListener('click',()=>{wake();showBrief(Math.min(M.length-1,level+1))});
 $('backHome').addEventListener('click',showHome); $('toHome').addEventListener('click',showHome);
 $('howBtn').addEventListener('click',()=>show('how'));
+let zi=0;
+function showZukan(i){
+  zi=(i+M.length)%M.length; const m=M[zi], z=Z[m.id], got=(save.stars[m.id]||0)>0; newFlight(zi); S.state='idle'; S.x=S.t.pc; S.y=S.t.ph+2.2; S.vx=S.vy=0;
+  $('zEyebrow').textContent=`機体図鑑  ${zi+1} / ${M.length}  ・  ${m.year}`; $('zName').textContent=m.name;
+  const dl=$('zSpec'); dl.innerHTML=''; if(got) for(const [k,v] of z.rows){const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=k; dd.textContent=v; dl.appendChild(dt); dl.appendChild(dd)}
+  $('zLook').textContent=got?z.look:'この任務で着陸に成功すると、くわしい記録とみどころが読めます。機体はぐるりと見られます。';
+  show('zukan'); $('zukan').scrollTop=0;
+}
+$('zukanBtn').addEventListener('click',()=>{wake();showZukan(0)}); $('zPrev').addEventListener('click',()=>showZukan(zi-1)); $('zNext').addEventListener('click',()=>showZukan(zi+1)); $('zHome').addEventListener('click',showHome);
+LABS.forEach(lab=>{const li=document.createElement('li'), b=document.createElement('button'); b.className='row'; b.type='button';
+  b.innerHTML=`<span class="yr">${lab.g.toFixed(2)}</span><span class="nm">${lab.name}<small>${lab.sub}</small></span><span class="st">飛ばす</span>`;
+  b.addEventListener('click',()=>{wake(); newFlight(0,Object.assign({},M[0],{id:'lab',lab:true,model:'apollo11',year:'実験室',name:lab.name+'の重力',g:lab.g,labText:lab.labText,start:{x:80,alt:lab.g>3?60:95,vx:0,vy:-2},fuel:lab.g>3?22:16})); show('fly')});
+  li.appendChild(b); $('labList').appendChild(li)});
+$('labBtn').addEventListener('click',()=>show('lab')); $('labHome').addEventListener('click',showHome);
+for(const [k,v] of GLOSS){const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=k; dd.textContent=v; $('glossList').appendChild(dt); $('glossList').appendChild(dd)}
+$('glossBtn').addEventListener('click',()=>show('gloss')); $('glossHome').addEventListener('click',showHome);
 $('howOk').addEventListener('click',()=>{save.seenHow=true;store();showHome()});
 
 /* ---------- input: thrust button + tilt slider (two thumbs), keyboard, and press-drag on the scene ---------- */
