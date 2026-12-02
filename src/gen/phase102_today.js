@@ -141,6 +141,8 @@ if(p102Ru()){
     var base=_p102Plan.apply(this,arguments);
     try{
       base=p102Tune(base);
+      /* クラウドの記録を読み終えるまでは固定しない（端末の保存が空のとき、古い量で一日が決まってしまうため） */
+      if(typeof P50!=="undefined"&&P50.state==="connecting")return base;
       /* 弱点講義の「済み」を直した条件で判定 */
       base.forEach(function(it){if(it.k==="lec"){var U=p102Unit(it);if(p102Count(it,U)>=U.g)it.done=true;}});
       return p102Apply(base);
