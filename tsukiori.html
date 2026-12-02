@@ -1,0 +1,444 @@
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ツキオリ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+/* Layout: one screen — four cockpit instruments across the top, the lunar scene as the stage, mission cards (timeline / briefing / debrief) laid over it. Single dark look: black sky, grey regolith, gold foil. */
+:root{
+  --space:#06070B; --panel:#12141B; --panel-2:#1B1E28; --edge:rgba(237,235,228,.14);
+  --ink:#EDEBE4; --soft:#8E929C;
+  --foil:#E3B24A; --ok:#6FD08C; --warn:#F2B544; --bad:#F0564A;
+  --body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  --mono:"B612 Mono","SF Mono",Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{margin:0;background:var(--space);color:var(--ink);font-family:var(--body);font-weight:700;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;touch-action:none;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));box-sizing:border-box}
+.app{height:100%;display:flex;flex-direction:column;align-items:center;gap:8px;padding-block:10px;box-sizing:border-box}
+.hud{width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.inst{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:6px 8px 7px;min-width:0}
+.inst span{display:block;font-size:10px;color:var(--soft);letter-spacing:.08em;white-space:nowrap}
+.inst b{display:block;font-family:var(--mono);font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.25}
+.inst b small{font-size:10px;font-weight:400;color:var(--soft);margin-left:3px}
+.inst.ok b{color:var(--ok)} .inst.warn b{color:var(--warn)} .inst.bad b{color:var(--bad)}
+.fuel{height:6px;border-radius:3px;background:var(--panel-2);margin-top:8px;overflow:hidden}
+.fuel i{display:block;height:100%;width:100%;background:var(--foil);transform-origin:0 50%}
+.inst.bad .fuel i{background:var(--bad)}
+.stage{position:relative;flex:1 1 auto;width:100%;max-width:480px;min-height:0}
+canvas{display:block;width:100%;height:100%;border-radius:14px;touch-action:none}
+canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible{outline:2px solid var(--foil);outline-offset:2px}
+.card{position:absolute;inset:10px;margin:auto;height:fit-content;max-height:calc(100% - 20px);width:min(calc(100% - 20px),380px);box-sizing:border-box;overflow:auto;touch-action:pan-y;
+  background:rgba(18,20,27,.94);border:1px solid var(--edge);border-radius:18px;padding:20px 18px 18px}
+.eyebrow{font-family:var(--mono);font-size:11px;color:var(--foil);letter-spacing:.14em;margin:0 0 6px}
+.card h1{font-size:26px;font-weight:900;line-height:1.2;margin:0 0 4px;text-wrap:balance}
+.card h2{font-size:12px;color:var(--soft);letter-spacing:.1em;margin:16px 0 6px;font-weight:700}
+.card p{font-size:14px;line-height:1.7;font-weight:500;margin:0 0 10px}
+.lede{color:var(--soft)}
+.learn{border-left:3px solid var(--foil);padding:2px 0 2px 12px;margin:0 0 14px}
+.list{display:grid;gap:6px;margin:14px 0 4px;padding:0;list-style:none}
+.row{appearance:none;width:100%;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px;text-align:left;cursor:pointer;
+  background:var(--panel-2);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit}
+.row .yr{font-family:var(--mono);font-size:14px;color:var(--foil)}
+.row .nm{font-size:15px;min-width:0}
+.row .nm small{display:block;font-size:11px;font-weight:500;color:var(--soft)}
+.row .st{font-family:var(--mono);font-size:13px;letter-spacing:.1em;color:var(--foil);white-space:nowrap}
+.row .st em{font-style:normal;color:var(--soft);opacity:.45}
+.row[disabled]{opacity:.42;cursor:default}
+.btn{appearance:none;border:0;width:100%;cursor:pointer;font:inherit;font-weight:900;font-size:16px;color:#1B1400;background:var(--foil);padding:13px 18px;border-radius:12px;margin-top:6px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--edge)}
+.btn:active{transform:translateY(1px)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stars{font-family:var(--mono);font-size:30px;letter-spacing:.14em;color:var(--foil);margin:2px 0 8px}
+.stars em{font-style:normal;color:var(--soft);opacity:.35}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 6px}
+.stats div{background:var(--panel-2);border-radius:10px;padding:7px 8px}
+.stats span{display:block;font-size:10px;color:var(--soft)}
+.stats b{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
+.choices{display:grid;gap:6px}
+.choice{appearance:none;text-align:left;font:inherit;font-size:14px;color:var(--ink);background:var(--panel-2);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;cursor:pointer}
+.choice.right{border-color:var(--ok);color:var(--ok)} .choice.wrong{border-color:var(--bad);color:var(--bad)}
+.note{font-size:12px;color:var(--soft);font-weight:500;margin:8px 0 0;min-height:1.4em}
+.fail h1{color:var(--bad)}
+</style>
+
+<div class="app">
+  <header class="hud" aria-live="off">
+    <div class="inst" id="iAlt"><span>高度</span><b><i id="vAlt" style="font-style:normal">0</i><small>m</small></b></div>
+    <div class="inst" id="iVs"><span>降下の速さ</span><b><i id="vVs" style="font-style:normal">0.0</i><small>m/s</small></b></div>
+    <div class="inst" id="iHs"><span>横の速さ</span><b><i id="vHs" style="font-style:normal">0.0</i><small>m/s</small></b></div>
+    <div class="inst" id="iFuel"><span>燃料</span><b><i id="vFuel" style="font-style:normal">100</i><small>%</small></b><div class="fuel"><i id="fuelBar"></i></div></div>
+  </header>
+  <div class="stage">
+    <canvas id="cv" tabindex="0" aria-label="月面の画面。おしている間エンジンを噴射、左右にずらすと機体がかたむく。キーボードは上キーで噴射、左右キーでかたむき。"></canvas>
+
+    <section class="card" id="home" hidden>
+      <p class="eyebrow">LUNAR LANDING TIMELINE</p>
+      <h1>ツキオリ</h1>
+      <p class="lede">1966年から未来まで、実際にあった月面着陸を年表順に追体験します。</p>
+      <ul class="list" id="missions"></ul>
+      <p class="note" id="progress"></p>
+    </section>
+
+    <section class="card" id="brief" hidden>
+      <p class="eyebrow" id="bEyebrow"></p>
+      <h1 id="bName"></h1>
+      <p id="bText"></p>
+      <h2>この任務で学ぶこと</h2>
+      <p class="learn" id="bLearn"></p>
+      <p class="note" id="bHow">着陸の条件: 降下 3.0 m/s 以下、横 1.5 m/s 以下、まっすぐ立てて、金色の着陸地点へ。</p>
+      <button class="btn" id="go" type="button">降下開始</button>
+      <button class="btn ghost" id="backHome" type="button">年表にもどる</button>
+    </section>
+
+    <section class="card" id="result" hidden>
+      <p class="eyebrow" id="rEyebrow"></p>
+      <h1 id="rTitle"></h1>
+      <div class="stars" id="rStars"></div>
+      <p id="rText"></p>
+      <div class="stats" id="rStats">
+        <div><span>接地の速さ</span><b id="sV">0</b></div><div><span>残り燃料</span><b id="sF">0</b></div><div><span>中心から</span><b id="sD">0</b></div>
+      </div>
+      <div id="quizBox">
+        <h2>まめちしき</h2>
+        <p id="rFact"></p>
+        <h2 id="qLabel">クイズ</h2>
+        <p id="qText"></p>
+        <div class="choices" id="qChoices"></div>
+        <p class="note" id="qNote"></p>
+      </div>
+      <div class="btns"><button class="btn ghost" id="retry" type="button">もういちど</button><button class="btn" id="next" type="button">次の任務</button></div>
+      <button class="btn ghost" id="toHome" type="button">年表にもどる</button>
+    </section>
+  </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const WW=160, G=1.62, LIM_V=3.0, LIM_H=1.5, LIM_T=10*Math.PI/180;
+const $=id=>document.getElementById(id);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C={foil:css('--foil'),ink:css('--ink'),soft:css('--soft'),ok:css('--ok'),warn:css('--warn'),bad:css('--bad')};
+const MONO='"B612 Mono",Menlo,monospace', BODY='"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- missions: every date and claim here is from the public record ---------- */
+const M=[
+ {id:'luna9',year:'1966',name:'ルナ9号',who:'ソ連',
+  text:'1966年2月3日、人類ではじめて月にそっと降りた探査機。月面から最初の写真を送りました。',
+  learn:'月には空気がない。パラシュートは使えず、エンジンの噴射だけで減速する。',
+  fact:'ルナ9号より前は「月面は深いちりにおおわれ、探査機は沈んでしまう」という説もありました。着陸の成功で、月面は機体を支えられる固さだと分かりました。',
+  q:'月でパラシュートが使えないのはなぜ?',a:['空気がないから','重力が強すぎるから','寒すぎるから'],
+  start:{x:80,alt:110,vx:0,vy:-6},fuel:16,pad:[80,34],rough:1.2,seed:11,craters:[[25,12,5],[140,10,4]],sun:1.1},
+ {id:'surveyor1',year:'1966',name:'サーベイヤー1号',who:'アメリカ',
+  text:'1966年6月2日、アメリカ初の月面軟着陸。アポロ計画で人が降りる前の下調べでした。',
+  learn:'月の重力は地球の約6分の1(1.62 m/s²)。ゆっくり落ちるが、止めなければ加速しつづける。',
+  fact:'サーベイヤー計画は7機のうち5機が着陸に成功。のちにアポロ12号は3号機のすぐそばに降り、部品を地球に持ち帰りました。',
+  q:'月の重力は地球のおよそ何分の1?',a:['6分の1','2分の1','100分の1'],
+  start:{x:42,alt:120,vx:4,vy:-6},fuel:17,pad:[108,26],rough:1.8,seed:23,craters:[[60,14,6],[30,9,3]],sun:1.0},
+ {id:'apollo11',year:'1969',name:'アポロ11号',who:'アメリカ',
+  text:'1969年7月20日、人類初の有人月面着陸。ところがコンピューターが導いた先は、岩だらけのクレーターでした。',
+  learn:'自動操縦にも限界がある。アームストロング船長は手動に切りかえ、岩場を飛びこえて平らな場所をさがした。',
+  fact:'着陸したとき、降下用の燃料は残り20〜30秒分ほどだったと伝えられています。',
+  q:'船長が手動操縦に切りかえた理由は?',a:['目標地点が岩だらけだった','通信が切れた','燃料が多すぎた'],
+  start:{x:26,alt:125,vx:5,vy:-7},fuel:15.5,pad:[132,20],rough:2.2,seed:37,craters:[[78,20,9]],boulders:[58,100],auto:78,sun:.9,event:'apollo'},
+ {id:'change4',year:'2019',name:'嫦娥4号',who:'中国',
+  text:'2019年1月3日、世界ではじめて月の裏側に着陸しました。',
+  learn:'月の裏側は地球から見えず、電波も直接は届かない。先に中継衛星を打ち上げて通信をつないだ。',
+  fact:'月はいつも同じ面を地球に向けています。だから裏側の空に地球はのぼりません。この任務の画面に地球がなかったことに気づきましたか?',
+  q:'月の裏側と通信するために使ったのは?',a:['中継衛星','とても長いケーブル','大きな鏡'],
+  start:{x:124,alt:130,vx:-3,vy:-7},fuel:17,pad:[46,18],rough:4.2,seed:41,craters:[[86,16,9],[118,12,6],[18,10,5]],sun:.8,earth:false},
+ {id:'chandrayaan3',year:'2023',name:'チャンドラヤーン3号',who:'インド',
+  text:'2023年8月23日、月の南極近くへの着陸に世界ではじめて成功しました。',
+  learn:'南極では太陽が地平線すれすれ。影が長くのび、地形が読みにくい。',
+  fact:'南極のクレーターの底には、太陽が一度も当たらない「永久影」があります。そこに水の氷があると考えられ、将来の飲み水や燃料の材料として注目されています。',
+  q:'月の南極が注目される理由は?',a:['水の氷があるかもしれないから','重力がないから','空気があるから'],
+  start:{x:36,alt:130,vx:4,vy:-7},fuel:17,pad:[104,16],rough:4.5,seed:53,craters:[[70,15,9],[136,13,8]],sun:.16},
+ {id:'slim',year:'2024',name:'SLIM',who:'日本',
+  text:'2024年1月20日、日本初の月面着陸。「降りやすい所」ではなく「降りたい所」に降りる、ピンポイント着陸に挑みました。',
+  learn:'ねらった場所から100m以内が目標。高度50m付近で主エンジン2基のうち1基を失っても、機体は自動で降下をつづけた。',
+  fact:'SLIMは目標から約55mの地点に着陸しました。それまでの月着陸の精度は、数km〜十数kmがふつうでした。',
+  q:'SLIMがめざした着陸の精度は?',a:['100m以内','10km以内','1000km以内'],
+  start:{x:116,alt:135,vx:-4,vy:-7},fuel:19,pad:[58,10],rough:3.2,seed:67,craters:[[92,14,7],[24,12,6]],sun:.7,event:'slim'},
+ {id:'im1',year:'2024',name:'オデュッセウス',who:'アメリカ(民間)',
+  text:'2024年2月、民間企業としてはじめて月面着陸に成功(IM-1)。ただし機体は横だおしになりました。',
+  learn:'高度計のトラブルで正確な高さが分からなかった。横向きの速さが残ったまま接地すると、脚が引っかかって倒れる。',
+  fact:'翌2025年3月の2号機「アテナ」も、着陸後に横だおしになりました。背の高い機体は、わずかな横すべりでも倒れやすいのです。',
+  q:'着陸で機体が倒れる主な原因は?',a:['横向きの速さが残っている','燃料が残っている','星が明るい'],
+  start:{x:38,alt:130,vx:6,vy:-7},fuel:17.5,pad:[114,16],rough:3.4,seed:71,craters:[[72,16,8]],sun:.3,event:'im1'},
+ {id:'blueghost',year:'2025',name:'ブルーゴースト',who:'アメリカ(民間)',
+  text:'2025年3月2日、民間の着陸機としてはじめて、倒れずに完全な着陸に成功しました。',
+  learn:'着陸機は月のまわりを秒速約1.6kmで回っている。降下のほとんどは、この横向きの速さを消す作業。',
+  fact:'ブルーゴーストは月の昼(地球の約2週間)のあいだ観測をつづけ、月面から見た日食も撮影しました。',
+  q:'月を回る着陸機の速さはおよそ?',a:['秒速1.6km','時速16km','秒速160km'],
+  start:{x:12,alt:120,vx:16,vy:-3},fuel:19,pad:[124,14],rough:2.8,seed:83,craters:[[60,18,7]],sun:.9},
+ {id:'artemis',year:'未来',name:'アルテミス',who:'国際協力',
+  text:'2026年4月、アルテミスIIで4人の宇宙飛行士が月を回って帰還しました。次にめざすのは、半世紀ぶりの有人着陸です。',
+  learn:'人を乗せる着陸船は大きく重い。動きがにぶいので、早めに減速をはじめる。',
+  fact:'アルテミスIIの飛行士は、アポロ13号の記録をこえて、地球からもっとも遠くまで行った人類になりました。',
+  q:'アルテミス計画が有人着陸をめざす場所は?',a:['月の南極付近','月の裏側の中心','アポロ11号と同じ場所'],
+  start:{x:148,alt:140,vx:-10,vy:-6},fuel:21,thrust:.82,pad:[44,13],rough:4.4,seed:97,craters:[[84,18,11],[122,10,5]],sun:.14},
+];
+
+/* ---------- save ---------- */
+let save={stars:{},badge:{}};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem('tsukiori.save')||'{}'))}catch(e){}
+const store=()=>{try{localStorage.setItem('tsukiori.save',JSON.stringify(save))}catch(e){}};
+const unlocked=i=>i===0||(save.stars[M[i-1].id]||0)>0;
+
+/* ---------- terrain ---------- */
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function build(m){
+  const r=rng(m.seed), N=WW/2+1, h=new Float32Array(N), knots=[]; for(let i=0;i<14;i++) knots.push(r());
+  for(let i=0;i<N;i++){const x=i*2, u=x/WW*12, k=Math.floor(u), f=u-k, s=f*f*(3-2*f);
+    h[i]=16+m.rough*((knots[k]*(1-s)+knots[k+1]*s)*4-2)+(r()-.5)*m.rough*.5;
+    for(const [cx,cr,cd] of m.craters||[]){const d=(x-cx)/cr; if(Math.abs(d)<1) h[i]-=cd*(1-d*d); else if(Math.abs(d)<1.35) h[i]+=cd*.22*(1-(Math.abs(d)-1)/.35)}
+    if(m.boulders&&x>=m.boulders[0]&&x<=m.boulders[1]) h[i]+=r()*3.2;
+  }
+  const [pc,pw]=m.pad, x0=pc-pw/2, x1=pc+pw/2; let sum=0,n=0;
+  for(let i=0;i<N;i++){const x=i*2; if(x>=x0&&x<=x1){sum+=h[i];n++}}
+  const ph=Math.max(6,sum/n);
+  for(let i=0;i<N;i++){const x=i*2, d=x<x0?x0-x:x>x1?x-x1:0; if(d===0) h[i]=ph; else if(d<6){const t=d/6;h[i]=ph*(1-t)+h[i]*t}}
+  // cast shadows from a sun on the left at elevation tan=m.sun
+  const shade=new Uint8Array(N); let line=-1e9;
+  for(let i=0;i<N;i++){line-=m.sun*2; if(h[i]<line-.15) shade[i]=1; else line=h[i]}
+  const rocks=[]; if(m.boulders) for(let x=m.boulders[0];x<=m.boulders[1];x+=3+r()*4) rocks.push([x,1.2+r()*2.2,r()]);
+  const stars=[]; for(let i=0;i<150;i++) stars.push([r(),r(),.4+r()*1.2,r()]);
+  return {h,shade,rocks,stars,x0,x1,ph,pc,pw};
+}
+function ground(x){const t=S.t.h, u=Math.max(0,Math.min(WW,x))/2, i=Math.min(t.length-2,Math.floor(u)), f=u-i; return t[i]*(1-f)+t[i+1]*f}
+
+/* ---------- state ---------- */
+const cv=$('cv'), g=cv.getContext('2d');
+let W=300,H=500,dpr=1, S=null, level=0, screen='home';
+const input={thrust:false,tilt:0,keys:{}};
+function newFlight(i){
+  level=i; const m=M[i], t=build(m);
+  S={m,t,x:m.start.x,y:0,vx:m.start.vx,vy:m.start.vy,a:0,fuel:m.fuel,thr:m.thrust||1,side:0,state:'fly',time:0,endT:0,msg:null,msgT:0,
+     parts:[],flame:0,noAlt:false,flags:{},cam:{w:WW,x:WW/2,b:-4},res:null,tip:0,shake:0};
+  S.y=ground(m.start.x)+m.start.alt;
+  input.thrust=false; input.tilt=0;
+}
+const say=(text,color)=>{S.msg={text,color:color||C.ink};S.msgT=3.2};
+const foot=(sx)=>{const lx=sx*3.2, ly=-2.2, c=Math.cos(S.a), s=Math.sin(S.a); return [S.x+lx*c+ly*s, S.y-lx*s+ly*c]};
+
+function step(dt){
+  S.time+=dt; S.msgT-=dt; S.shake=Math.max(0,S.shake-dt);
+  for(const p of S.parts){p.t+=dt;p.vy-=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  S.parts=S.parts.filter(p=>p.t<p.life&&p.y>ground(p.x)-1);
+  if(S.state==='fly'){
+    const agl=S.y-2.2-ground(S.x), m=S.m, burning=input.thrust&&S.fuel>0;
+    // history-driven events
+    if(m.event==='apollo'){ if(!S.flags.a&&agl<95){S.flags.a=1;say('目標地点に岩! 手動で岩場をこえろ',C.warn);sfx.alarm()} if(!S.flags.b&&S.fuel/m.fuel<.25){S.flags.b=1;say('燃料 のこりわずか',C.bad);sfx.alarm()} }
+    if(m.event==='slim'&&!S.flags.a&&agl<50){S.flags.a=1;S.thr=.62;S.side=.45;say('主エンジン1基を失った! 推力が落ちる',C.bad);sfx.alarm();S.shake=.4;
+      for(let i=0;i<14;i++) S.parts.push({x:S.x,y:S.y-2,vx:(Math.random()-.5)*8,vy:-2-Math.random()*5,t:0,life:2,c:'#9A9A96',s:.35})}
+    if(m.event==='im1'&&!S.flags.a&&agl<62){S.flags.a=1;S.noAlt=true;say('高度計が故障。目で高さを読め',C.warn);sfx.alarm()}
+    const want=input.tilt*.7; S.a+=Math.max(-2.4*dt,Math.min(2.4*dt,want-S.a));
+    if(burning){S.fuel=Math.max(0,S.fuel-dt); const acc=3.7*S.thr/(.55+.45*S.fuel/m.fuel);
+      S.vx+=(Math.sin(S.a)*acc+S.side)*dt; S.vy+=Math.cos(S.a)*acc*dt;
+      if(agl<16&&Math.random()<.9){const gx=S.x-Math.sin(S.a)*agl, d=Math.random()<.5?-1:1; S.parts.push({x:gx,y:ground(gx)+.2,vx:d*(4+Math.random()*9),vy:1+Math.random()*3.5,t:0,life:1.6,c:'#B9B6AE',s:.18+Math.random()*.2})}
+      if(S.fuel===0){say('燃料がなくなった',C.bad);sfx.alarm()} }
+    S.flame+=((burning?1:0)-S.flame)*Math.min(1,dt*18); sfx.engine(burning);
+    S.vy-=G*dt; S.x+=S.vx*dt; S.y+=S.vy*dt;
+    if(S.x<4){S.x=4;S.vx=Math.max(0,S.vx)} if(S.x>WW-4){S.x=WW-4;S.vx=Math.min(0,S.vx)}
+    // touchdown
+    const L=foot(-1), R=foot(1), hitL=L[1]<=ground(L[0]), hitR=R[1]<=ground(R[0]), belly=S.y-1.4<=ground(S.x);
+    if(hitL||hitR||belly) touchdown(L,R,belly);
+  } else {
+    S.endT+=dt; sfx.engine(false); S.flame*=.8;
+    if(S.state==='tipped') S.tip=Math.min(1,S.tip+dt*1.6);
+    if(S.endT>1.25&&screen==='fly') showResult();
+  }
+  // camera
+  const agl=Math.max(0,S.y-2.2-ground(S.x)), z=Math.max(0,Math.min(1,(135-agl)/95)), zs=z*z*(3-2*z), vw=WW+(64-WW)*zs, vh=vw*H/W;
+  const tx=Math.max(vw/2,Math.min(WW-vw/2,S.x)), tb=Math.max(-4,S.y-vh*.52)*zs+(-4)*(1-zs), k=Math.min(1,dt*4);
+  S.cam.w+=(vw-S.cam.w)*k; S.cam.x+=(tx-S.cam.x)*k; S.cam.b+=(Math.max(tb,S.y+8-vh)-S.cam.b)*k;
+}
+function touchdown(L,R,belly){
+  const t=S.t, vs=-S.vy, hs=Math.abs(S.vx), tilt=Math.abs(S.a), onPad=L[0]>=t.x0-.6&&R[0]<=t.x1+.6;
+  S.res={vs,hs,tilt,fuel:S.fuel/S.m.fuel,dist:Math.abs(S.x-t.pc),ok:false,why:'',tip:''};
+  const fail=(state,why,tip)=>{S.state=state;S.res.why=why;S.res.tip=tip;S.shake=.5;sfx.crash();
+    if(state==='crashed') for(let i=0;i<46;i++){const a=Math.random()*Math.PI, v=3+Math.random()*13; S.parts.push({x:S.x,y:S.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0,life:3,c:i%3?'#B9B6AE':C.foil,s:.25+Math.random()*.45})}};
+  if(belly||!onPad) fail('crashed','着陸地点の外に降りた','岩場や斜面では機体を支えられません。金色のしるしの間に、両方の脚を入れましょう。');
+  else if(vs>LIM_V*1.9) fail('crashed','降下が速すぎた','接地の速さは '+vs.toFixed(1)+' m/s。3.0 m/s 以下まで落としましょう。高度が低くなる前に噴射をはじめるのがコツです。');
+  else if(vs>LIM_V) fail('crashed','脚がこわれた','接地の速さは '+vs.toFixed(1)+' m/s。あと少しです。最後の10mは噴射を小きざみに。');
+  else if(hs>LIM_H){S.dir=Math.sign(S.vx)||1; fail('tipped','横すべりで転倒','横の速さが '+hs.toFixed(1)+' m/s 残っていました。1.5 m/s 以下に。進む向きと反対へ機体をかたむけて消します。')}
+  else if(tilt>LIM_T){S.dir=Math.sign(S.a)||1; fail('tipped','かたむいたまま接地して転倒','接地の前に指を横にずらすのをやめると、機体はまっすぐにもどります。')}
+  else {S.state='landed';S.res.ok=true;S.y=t.ph+2.2;S.a=0;S.vx=S.vy=0;sfx.land();
+    for(let i=0;i<16;i++){const d=i%2?1:-1;S.parts.push({x:S.x+d*3,y:t.ph+.2,vx:d*(2+Math.random()*6),vy:.5+Math.random()*2,t:0,life:1.4,c:'#B9B6AE',s:.2})}}
+  if(S.state!=='landed'){S.vx=S.vy=0}
+}
+
+/* ---------- drawing ---------- */
+const X=x=>(x-(S.cam.x-S.cam.w/2))*W/S.cam.w, Y=y=>H-(y-S.cam.b)*W/S.cam.w;
+function drawLander(){
+  const k=W/S.cam.w, tipA=S.state==='tipped'?S.dir*S.tip*1.35:0;
+  g.save(); g.translate(X(S.x),Y(S.y)); g.scale(k,k);
+  if(S.state==='tipped'){g.translate(S.dir*3.2,2.2);g.rotate(tipA);g.translate(-S.dir*3.2,-2.2)}
+  g.rotate(S.a); g.lineJoin='round'; g.lineCap='round';
+  if(S.state==='crashed'){g.restore();return}
+  if(S.flame>.03){const len=(3.5+Math.random()*1.6)*S.flame*(S.thr<1&&S.m.event==='slim'?.7:1), fg=g.createLinearGradient(0,1.4,0,1.4+len);
+    fg.addColorStop(0,'rgba(255,255,255,.95)');fg.addColorStop(.3,'rgba(255,214,120,.85)');fg.addColorStop(1,'rgba(255,120,40,0)');
+    g.fillStyle=fg;g.beginPath();g.moveTo(-.75,1.4);g.lineTo(0,1.4+len);g.lineTo(.75,1.4);g.closePath();g.fill()}
+  g.strokeStyle='#A9ABB0'; g.lineWidth=.22;
+  for(const d of [-1,1]){g.beginPath();g.moveTo(d*1.9,.6);g.lineTo(d*3.2,2.1);g.moveTo(d*2.3,-.3);g.lineTo(d*2.75,1.55);g.stroke();
+    g.fillStyle='#D9D7D0';g.beginPath();g.ellipse(d*3.2,2.15,.75,.2,0,0,6.3);g.fill()}
+  g.fillStyle='#3A3C42'; g.beginPath(); g.moveTo(-.45,.7);g.lineTo(-.85,1.5);g.lineTo(.85,1.5);g.lineTo(.45,.7);g.closePath(); g.fill();
+  const fg=g.createLinearGradient(-2.5,0,2.5,0); fg.addColorStop(0,'#B9862A');fg.addColorStop(.35,'#F2CB6B');fg.addColorStop(.6,'#D9A53C');fg.addColorStop(1,'#8E6418');
+  g.fillStyle=fg; g.beginPath(); g.moveTo(-2.5,-.3);g.lineTo(-2,-.95);g.lineTo(2,-.95);g.lineTo(2.5,-.3);g.lineTo(2.1,.75);g.lineTo(-2.1,.75);g.closePath(); g.fill();
+  g.strokeStyle='rgba(60,40,0,.35)'; g.lineWidth=.07; g.beginPath(); g.moveTo(-1.2,-.95);g.lineTo(-.9,.75);g.moveTo(.3,-.95);g.lineTo(.7,.75);g.moveTo(-2.4,-.1);g.lineTo(2.4,.1);g.stroke();
+  const cg=g.createLinearGradient(-1.4,0,1.4,0); cg.addColorStop(0,'#8D9096');cg.addColorStop(.4,'#E4E4E0');cg.addColorStop(1,'#6E7178');
+  g.fillStyle=cg; g.beginPath(); g.moveTo(-1.45,-.95);g.lineTo(-1.2,-2.3);g.lineTo(-.5,-2.75);g.lineTo(.5,-2.75);g.lineTo(1.2,-2.3);g.lineTo(1.45,-.95);g.closePath(); g.fill();
+  g.fillStyle='#10131A'; g.beginPath(); g.moveTo(-.6,-2.2);g.lineTo(.1,-2.2);g.lineTo(-.15,-1.55);g.lineTo(-.6,-1.55);g.closePath(); g.fill();
+  g.strokeStyle='#C9C9C4'; g.lineWidth=.1; g.beginPath(); g.moveTo(.8,-2.6);g.lineTo(1.1,-3.5);g.stroke(); g.beginPath(); g.arc(1.1,-3.7,.38,.2,Math.PI-.2,true); g.stroke();
+  g.restore();
+}
+function draw(){
+  g.setTransform(dpr,0,0,dpr,0,0);
+  const t=S.t, m=S.m, k=W/S.cam.w;
+  g.fillStyle='#030407'; g.fillRect(0,0,W,H);
+  if(S.shake>0&&!reduced) g.translate((Math.random()-.5)*S.shake*14,(Math.random()-.5)*S.shake*14);
+  for(const s of t.stars){g.globalAlpha=.35+.65*s[3];g.fillStyle='#fff';g.fillRect(s[0]*W,s[1]*H*.8,s[2],s[2])} g.globalAlpha=1;
+  if(m.earth!==false){const ex=W*.8, ey=m.sun<.3?H*.5:H*.14, er=W*.075, eg=g.createRadialGradient(ex-er*.35,ey-er*.35,er*.1,ex,ey,er);
+    eg.addColorStop(0,'#9CD2FF');eg.addColorStop(.55,'#2E6FD0');eg.addColorStop(1,'#0B1E4A'); g.fillStyle=eg; g.beginPath(); g.arc(ex,ey,er,0,6.3); g.fill();
+    g.save(); g.beginPath(); g.arc(ex,ey,er,0,6.3); g.clip(); g.fillStyle='rgba(255,255,255,.5)';
+    g.beginPath(); g.ellipse(ex-er*.2,ey-er*.3,er*.55,er*.14,-.3,0,6.3); g.fill(); g.beginPath(); g.ellipse(ex+er*.25,ey+er*.25,er*.5,er*.12,.2,0,6.3); g.fill();
+    g.fillStyle='rgba(3,4,7,.86)'; g.beginPath(); g.arc(ex+er*.7,ey+er*.25,er*1.05,0,6.3); g.fill(); g.restore()}
+  // terrain
+  const i0=Math.max(0,Math.floor((S.cam.x-S.cam.w/2)/2)-1), i1=Math.min(t.h.length-1,Math.ceil((S.cam.x+S.cam.w/2)/2)+1);
+  const tg=g.createLinearGradient(0,Y(30),0,H); tg.addColorStop(0,'#34363C'); tg.addColorStop(1,'#15161A');
+  g.fillStyle=tg; g.beginPath(); g.moveTo(X(i0*2),H+20); for(let i=i0;i<=i1;i++) g.lineTo(X(i*2),Y(t.h[i])); g.lineTo(X(i1*2),H+20); g.closePath(); g.fill();
+  // sunlit ground: a band of light regolith under every segment the sun reaches
+  const band=11*k;
+  for(let i=i0;i<i1;i++){ if(t.shade[i]&&t.shade[i+1]) continue;
+    const xa=X(i*2), xb=X(i*2+2)+.7, ya=Y(t.h[i]), yb=Y(t.h[i+1]), top=Math.min(ya,yb), lg=g.createLinearGradient(0,top,0,top+band);
+    lg.addColorStop(0,'rgba(176,175,168,.95)'); lg.addColorStop(1,'rgba(176,175,168,0)');
+    g.fillStyle=lg; g.beginPath(); g.moveTo(xa,ya); g.lineTo(xb,yb); g.lineTo(xb,yb+band); g.lineTo(xa,ya+band); g.closePath(); g.fill()}
+  g.lineWidth=1.6; g.lineJoin='round';
+  for(let i=i0;i<i1;i++){g.strokeStyle=t.shade[i]&&t.shade[i+1]?'rgba(120,122,128,.35)':'#E9E7E0';g.beginPath();g.moveTo(X(i*2),Y(t.h[i]));g.lineTo(X(i*2+2),Y(t.h[i+1]));g.stroke()}
+  for(const [rx,rs,rr] of t.rocks){const gy=Y(ground(rx)); g.fillStyle='#55575C'; g.beginPath(); g.ellipse(X(rx),gy-rs*k*.4,rs*k,rs*k*(.55+rr*.3),0,0,6.3); g.fill();
+    g.strokeStyle='#D6D4CD'; g.lineWidth=1.2; g.beginPath(); g.ellipse(X(rx),gy-rs*k*.4,rs*k,rs*k*(.55+rr*.3),0,Math.PI*1.05,Math.PI*1.6); g.stroke()}
+  // pad
+  const py=Y(t.ph), blink=.5+.5*Math.sin(S.time*5);
+  g.strokeStyle=C.foil; g.lineWidth=3; g.beginPath(); g.moveTo(X(t.x0),py); g.lineTo(X(t.x1),py); g.stroke();
+  for(const px of [t.x0,t.x1]){g.strokeStyle=C.foil;g.lineWidth=1.5;g.beginPath();g.moveTo(X(px),py);g.lineTo(X(px),py-2.6*k);g.stroke();
+    g.fillStyle=C.foil;g.globalAlpha=.4+.6*blink;g.beginPath();g.arc(X(px),py-2.9*k,Math.max(2,.45*k),0,6.3);g.fill();g.globalAlpha=1}
+  if(m.id==='slim'){g.strokeStyle=C.foil;g.lineWidth=1;g.beginPath();g.moveTo(X(t.pc),py+4);g.lineTo(X(t.pc),py+16);g.stroke();label('目標',X(t.pc),py+30,11,C.foil)}
+  if(m.auto&&S.state==='fly'){const ax=X(m.auto), ay=Y(ground(m.auto)); g.strokeStyle=S.flags.a?C.bad:C.soft; g.lineWidth=1.5; g.setLineDash([4,4]); g.beginPath(); g.arc(ax,ay-10,12,0,6.3); g.stroke(); g.setLineDash([]);
+    label(S.flags.a?'自動目標 ✕':'自動目標',ax,ay-30,11,S.flags.a?C.bad:C.soft)}
+  for(const p of S.parts){g.globalAlpha=Math.max(0,1-p.t/p.life);g.fillStyle=p.c;g.beginPath();g.arc(X(p.x),Y(p.y),Math.max(1,p.s*k),0,6.3);g.fill()} g.globalAlpha=1;
+  drawLander();
+  // guidance: where the pad is when it is off screen, and the first-flight control hint
+  if(S.state==='fly'){
+    const px=X(t.pc); if(px<8||px>W-8){const right=px>W; label(right?'着陸地点 ▶':'◀ 着陸地点',right?W-52:52,H*.42,12,C.foil)}
+    if(level===0&&S.time<6&&!save.stars.luna9) {label('おしている間  エンジン噴射',W/2,H*.3,14,C.ink);label('左右にずらすと  機体がかたむく',W/2,H*.3+22,14,C.ink)}
+  }
+  if(S.msg&&S.msgT>0){g.globalAlpha=Math.min(1,S.msgT*2);const w=Math.min(W-24,S.msg.text.length*15+28);g.fillStyle='rgba(18,20,27,.9)';g.beginPath();g.roundRect(W/2-w/2,14,w,34,8);g.fill();
+    g.strokeStyle=S.msg.color;g.lineWidth=1;g.stroke();label(S.msg.text,W/2,36,14,S.msg.color);g.globalAlpha=1}
+  if(screen!=='fly'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(-20,-20,W+40,H+40)}
+}
+function label(text,x,y,size,color){g.font=`700 ${size}px ${BODY}`;g.textAlign='center';g.fillStyle=color;g.fillText(text,x,y)}
+
+/* ---------- instruments ---------- */
+function hud(){
+  const agl=Math.max(0,S.y-2.2-ground(S.x)), vs=-S.vy, hs=Math.abs(S.vx), f=S.fuel/S.m.fuel, near=agl<40;
+  $('vAlt').textContent=S.noAlt?'---':agl.toFixed(0); $('vVs').textContent=vs.toFixed(1); $('vHs').textContent=hs.toFixed(1); $('vFuel').textContent=Math.round(f*100);
+  $('fuelBar').style.transform='scaleX('+f+')';
+  $('iAlt').className='inst'+(S.noAlt?' warn':'');
+  $('iVs').className='inst '+(vs<=LIM_V?'ok':near?'bad':vs<=8?'warn':'bad');
+  $('iHs').className='inst '+(hs<=LIM_H?'ok':near?'bad':'warn');
+  $('iFuel').className='inst '+(f>.25?'':'bad');
+}
+
+/* ---------- sound (synthesised) ---------- */
+let ac=null, eng=null, soundOn=true;
+function wake(){ if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();
+    const buf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate), d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    const src=ac.createBufferSource(); src.buffer=buf; src.loop=true; const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=260; const gn=ac.createGain(); gn.gain.value=0;
+    src.connect(lp).connect(gn).connect(ac.destination); src.start(); eng=gn}catch(e){}} if(ac&&ac.state==='suspended') ac.resume() }
+function tone(f,dur,type,vol,when,to){ if(!ac||!soundOn) return; const t=ac.currentTime+(when||0), o=ac.createOscillator(), v=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); if(to) o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.0008,t+dur); o.connect(v).connect(ac.destination); o.start(t); o.stop(t+dur+.02) }
+const sfx={
+  engine(on){ if(eng) eng.gain.setTargetAtTime(on&&soundOn?.3:0,ac.currentTime,.04) },
+  alarm(){tone(880,.12,'square',.05);tone(880,.12,'square',.05,.18)},
+  land(){[0,4,7,12].forEach((s,i)=>tone(392*Math.pow(2,s/12),.4,'triangle',.12,i*.09))},
+  crash(){tone(140,.5,'sawtooth',.2,0,35)},
+  good(){tone(660,.12,'sine',.12);tone(990,.2,'sine',.12,.1)}, bad(){tone(200,.25,'triangle',.12)}
+};
+
+/* ---------- screens ---------- */
+const starStr=n=>'★'.repeat(n)+'<em>'+'★'.repeat(3-n)+'</em>';
+function show(name){screen=name; for(const id of ['home','brief','result']) $(id).hidden=id!==name; document.querySelector('.hud').style.visibility=name==='home'?'hidden':'visible'}
+function showHome(){
+  const ul=$('missions'); ul.innerHTML='';
+  M.forEach((m,i)=>{const li=document.createElement('li'), b=document.createElement('button'), n=save.stars[m.id]||0, open=unlocked(i);
+    b.className='row'; b.type='button'; b.disabled=!open;
+    b.innerHTML=`<span class="yr">${m.year}</span><span class="nm">${m.name}<small>${m.who}${save.badge[m.id]?' ・ 知識バッジ':''}</small></span><span class="st">${open?starStr(n):'未開放'}</span>`;
+    b.addEventListener('click',()=>{wake();showBrief(i)}); li.appendChild(b); ul.appendChild(li)});
+  const total=M.reduce((a,m)=>a+(save.stars[m.id]||0),0), badges=Object.keys(save.badge).length;
+  $('progress').textContent=`★ ${total} / ${M.length*3}   知識バッジ ${badges} / ${M.length}`;
+  if(!S||screen!=='home') newFlight(Math.min(M.length-1,M.findIndex((m,i)=>!save.stars[m.id]&&unlocked(i))>>>0)%M.length), S.state='idle';
+  show('home');
+}
+function showBrief(i){
+  newFlight(i); S.state='idle'; const m=M[i];
+  $('bEyebrow').textContent=`MISSION ${i+1} / ${M.length}  ・  ${m.year}  ・  ${m.who}`; $('bName').textContent=m.name; $('bText').textContent=m.text; $('bLearn').textContent=m.learn;
+  show('brief'); $('go').focus({preventScroll:true});
+}
+function launch(){newFlight(level); show('fly'); if(document.activeElement) document.activeElement.blur()}
+function showResult(){
+  const m=S.m, r=S.res, card=$('result'); card.classList.toggle('fail',!r.ok);
+  $('rEyebrow').textContent=`${m.year}  ・  ${m.name}`;
+  $('sV').textContent=r.vs.toFixed(1)+' m/s'; $('sF').textContent=Math.round(r.fuel*100)+'%'; $('sD').textContent=r.dist.toFixed(1)+' m';
+  if(r.ok){
+    let n=1; if(r.fuel>=.18&&r.vs<=2.2) n=2; if(n===2&&r.dist<=S.t.pw*.22) n=3;
+    const first=!save.stars[m.id]; save.stars[m.id]=Math.max(save.stars[m.id]||0,n); store();
+    $('rTitle').textContent='着陸成功'; $('rStars').innerHTML=starStr(n); $('rStars').hidden=false;
+    $('rText').textContent=n===3?'そっと、正確に。申し分のない着陸です。':n===2?'よい着陸です。着陸地点の中心に寄せると ★3つ。':'降りられました。接地を 2.2 m/s 以下、燃料を18%以上残すと ★2つ。';
+    $('quizBox').hidden=false; $('rFact').textContent=m.fact; quiz(m); $('next').hidden=level>=M.length-1; $('next').textContent='次の任務';
+    if(first&&level===M.length-1) $('rText').textContent+=' これで年表の最後まで到達しました。';
+  } else {
+    $('rTitle').textContent=r.why; $('rStars').hidden=true; $('rText').textContent=r.tip; $('quizBox').hidden=true; $('next').hidden=true;
+  }
+  show('result'); (r.ok?$('qChoices').firstChild:$('retry')).focus({preventScroll:true});
+}
+function quiz(m){
+  const box=$('qChoices'); box.innerHTML=''; $('qText').textContent=m.q; $('qNote').textContent=save.badge[m.id]?'知識バッジ 取得ずみ':'';
+  const order=[0,1,2].sort(()=>Math.random()-.5); let done=false;
+  order.forEach(i=>{const b=document.createElement('button'); b.className='choice'; b.type='button'; b.textContent=m.a[i];
+    b.addEventListener('click',()=>{ if(done) return; done=true; wake();
+      if(i===0){b.classList.add('right');save.badge[m.id]=true;store();$('qNote').textContent='正解。知識バッジを手に入れました。';sfx.good()}
+      else{b.classList.add('wrong');[...box.children].find(c=>c.textContent===m.a[0]).classList.add('right');$('qNote').textContent='ざんねん。もういちど着陸すると再挑戦できます。';sfx.bad()}});
+    box.appendChild(b)});
+}
+$('go').addEventListener('click',()=>{wake();launch()});
+$('retry').addEventListener('click',()=>{wake();launch()});
+$('next').addEventListener('click',()=>{wake();showBrief(Math.min(M.length-1,level+1))});
+$('backHome').addEventListener('click',showHome); $('toHome').addEventListener('click',showHome);
+
+/* ---------- input ---------- */
+let px0=0, pid=null;
+cv.addEventListener('pointerdown',e=>{wake(); if(screen!=='fly') return; e.preventDefault(); pid=e.pointerId; px0=e.clientX; input.thrust=true; input.tilt=0; try{cv.setPointerCapture(pid)}catch(_){}});
+cv.addEventListener('pointermove',e=>{ if(e.pointerId===pid) input.tilt=Math.max(-1,Math.min(1,(e.clientX-px0)/70)) });
+const up=e=>{ if(e.pointerId===pid){pid=null;input.thrust=false;input.tilt=0} };
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+const keys=()=>{const k=input.keys; if(pid!==null) return; input.thrust=!!(k.ArrowUp||k[' ']||k.w); input.tilt=(k.ArrowRight||k.d?.8:0)-(k.ArrowLeft||k.a?.8:0)};
+addEventListener('keydown',e=>{ if(screen!=='fly') return; if(['ArrowUp','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); wake(); input.keys[e.key]=true; keys()});
+addEventListener('keyup',e=>{input.keys[e.key]=false; if(screen==='fly') keys()});
+
+/* ---------- boot ---------- */
+function resize(){const r=cv.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(240,r.height); dpr=Math.min(window.devicePixelRatio||1,3); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr)}
+let last=0;
+function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(S.state==='idle'){S.time+=dt} else step(dt); hud(); draw(); requestAnimationFrame(frame)}
+showHome(); resize(); addEventListener('resize',resize);
+if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+requestAnimationFrame(frame);
+window.__tsuki={M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
+})();
+</script>
