@@ -75,6 +75,32 @@ canvas{display:block;touch-action:none;cursor:crosshair;filter:drop-shadow(0 18p
 @keyframes bump{40%{transform:scale(1.3)}}
 .streak{transform-origin:0 50%}
 @keyframes breathe{50%{filter:brightness(1.12)}}
+[hidden]{display:none!important}
+.card{max-height:94%;overflow:auto;touch-action:pan-y}
+.btn2{appearance:none;border:1px solid var(--edge);background:rgba(255,255,255,.08);color:var(--ink);font-family:var(--body);font-weight:900;font-size:14px;padding:11px 10px;border-radius:999px;cursor:pointer;width:100%}
+.btn2:focus-visible,.rank input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btns.one{grid-template-columns:1fr}
+.sub{font-size:12px;color:var(--ink-soft);margin:0 0 14px}
+.legend{list-style:none;margin:4px 0 14px;padding:0;display:grid;gap:10px;text-align:left;font-size:12.5px;line-height:1.55;color:var(--ink)}
+.legend li{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center}
+.legend b{display:block;font-size:13.5px;color:var(--gold)}
+.pc{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;box-shadow:inset 0 -4px 6px rgba(0,0,40,.4),0 0 10px rgba(255,255,255,.2)}
+.pc.big{width:64px;height:64px;font-size:30px;margin:0 auto 10px}
+.pc.wild{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 9%,rgba(255,255,255,.2) 24%,transparent 46%),conic-gradient(var(--c0),var(--c3),var(--c2),var(--c1),var(--c4),var(--c0))}
+.pc.stone{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55) 0 9%,transparent 40%),var(--stone)}
+.pc.bomb{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.5) 0 8%,transparent 36%),var(--bomb);color:var(--gold);box-shadow:inset 0 -4px 6px rgba(0,0,0,.5),0 0 12px var(--gold)}
+.pc.n{background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 9%,rgba(255,255,255,.25) 22%,transparent 46%),var(--c1)}
+.rank{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:5px;text-align:left}
+.rank li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px;font-size:14px}
+.rank li.me{background:rgba(255,210,63,.18);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.rank .no{font-weight:900;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+.rank li:nth-child(1) .no{color:var(--gold)}
+.rank .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .sc{font-weight:900;font-variant-numeric:tabular-nums}
+.namebox{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft);margin:0 0 8px;text-align:left}
+.namebox input{flex:1;min-width:0;font:inherit;font-size:15px;color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--edge);border-radius:10px;padding:8px 10px;-webkit-user-select:text;user-select:text}
+.rankline{font-size:14px;color:var(--gold);margin:-8px 0 14px;font-weight:900}
 </style>
 
 <div class="app">
@@ -83,27 +109,68 @@ canvas{display:block;touch-action:none;cursor:crosshair;filter:drop-shadow(0 18p
     <div class="scorebox"><span>スコア</span><b id="score">0</b><div class="streak" id="streak" hidden>れんぞく ×2</div></div>
     <div class="right">
       <div class="bestbox"><span>ベスト</span><b id="best">0</b></div>
-      <button class="icon" id="snd" type="button" aria-pressed="true" aria-label="効果音"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4 4 0 0 0-2.2-3.6v7.2a4 4 0 0 0 2.2-3.6z"/></svg></button>
+      <button class="icon" id="pauseBtn" type="button" aria-label="ひとやすみ(メニュー)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg></button>
     </div>
   </header>
   <div class="stage">
     <canvas id="cv" tabindex="0" aria-label="ゲーム盤。ドラッグでねらい、はなすと発射。キーボードは左右キーでねらい、スペースで発射。"></canvas>
-    <div class="card" id="title" hidden>
+
+    <div class="card" id="home" hidden>
       <div class="marbles"><i style="--m:var(--c0)"></i><i style="--m:var(--c3)"></i><i style="--m:var(--c1)"></i></div>
       <div class="logo">ミツハジキ</div>
-      <ul class="how">
-        <li><i style="--m:var(--c1)"></i>ドラッグでねらって、はなして発射</li>
-        <li><i style="--m:var(--c2)"></i>同じ色が3つ入ると消える</li>
-        <li><i style="--m:var(--c0)"></i>トレーが7つ埋まるとおしまい</li>
-      </ul>
+      <p class="sub" id="homeBest">ねらって、はじいて、3つそろえる</p>
       <button class="btn" id="play" type="button">あそぶ</button>
+      <div class="btns"><button class="btn2" id="toRank" type="button">ランキング</button><button class="btn2" id="toHow" type="button">あそびかた</button></div>
     </div>
+
+    <div class="card" id="how" hidden>
+      <h1>あそびかた</h1>
+      <ul class="legend">
+        <li><span class="pc n"></span><span><b>ねらって、はじく</b>画面をドラッグでねらい、はなすと玉が飛びます。当たったおはじきは下のトレーに落ちます。玉は1回に3つまで当たります。</span></li>
+        <li><span class="pc n" style="background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 9%,transparent 46%),var(--c2)"></span><span><b>3つそろえる</b>トレーに同じ色が3つ入ると消えます。そろえたターンは、上から列がおりてきません。</span></li>
+        <li><span class="pc n" style="background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.9) 0 9%,transparent 46%),var(--c0)"></span><span><b>おしまいになるとき</b>トレーが7つ埋まるか、おはじきが赤い線までおりてくると終わりです。</span></li>
+      </ul>
+      <h1 style="font-size:17px">とくべつな おはじき</h1>
+      <ul class="legend">
+        <li><span class="pc wild">✦</span><span><b>にじ玉</b>どの色のかわりにもなります。トレーに入ると、足りない1つをうめてくれます。</span></li>
+        <li><span class="pc stone">2</span><span><b>石</b>トレーには入りません。数字の回数だけ当てると、われて消えます。玉をはねかえす壁にもなります。</span></li>
+        <li><span class="pc bomb">✸</span><span><b>ばくだん</b>当てると、上下左右のおはじきもまとめてはじきます。色玉は全部トレーに入るので、空きに注意。</span></li>
+      </ul>
+      <button class="btn2" id="howBack" type="button">もどる</button>
+    </div>
+
+    <div class="card" id="rank" hidden>
+      <h1>ランキング</h1>
+      <p class="sub" id="rankNote"></p>
+      <label class="namebox" id="nameBox">なまえ<input id="nameIn" type="text" maxlength="12" autocomplete="off"></label>
+      <ol class="rank" id="rankList"></ol>
+      <button class="btn2" id="rankBack" type="button">もどる</button>
+    </div>
+
+    <div class="card" id="pause" hidden>
+      <h1>ひとやすみ</h1>
+      <p class="sub">ゲームは止まっています。</p>
+      <button class="btn" id="resume" type="button">つづける</button>
+      <div class="btns"><button class="btn2" id="restart" type="button">さいしょから</button><button class="btn2" id="snd" type="button" aria-pressed="true">音: オン</button></div>
+      <div class="btns"><button class="btn2" id="pHow" type="button">あそびかた</button><button class="btn2" id="pHome" type="button">ホームへ</button></div>
+    </div>
+
+    <div class="card" id="intro" hidden>
+      <p class="sub" style="margin-bottom:8px;color:var(--gold)">あたらしい おはじき</p>
+      <div class="pc big" id="introPc"></div>
+      <h1 id="introName"></h1>
+      <p id="introText" style="color:var(--ink)"></p>
+      <button class="btn" id="introOk" type="button">わかった</button>
+    </div>
+
     <div class="card" id="over" hidden>
       <h1 id="overTitle">トレーが いっぱい</h1>
       <p id="overSub"></p>
       <p class="big" id="overScore">0</p>
       <div class="row"><span>ベスト <b id="overBest">0</b></span><span>そろえた数 <b id="overTriples">0</b></span><span>ターン <b id="overTurns">0</b></span></div>
+      <p class="rankline" id="overRank"></p>
       <button class="btn" id="again" type="button">もういちど</button>
+      <div class="btns"><button class="btn2" id="oRank" type="button">ランキング</button><button class="btn2" id="oHome" type="button">ホームへ</button></div>
     </div>
   </div>
   <p class="hint" id="hint"></p>
@@ -122,8 +189,9 @@ const DISPLAY='"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic",sans-
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
 const cv=$('cv'), g=cv.getContext('2d');
-let cell=40, dpr=1, S, best=0, soundOn=true, uid=1;
-try{best=+localStorage.getItem('mitsuhajiki.best')||0; soundOn=localStorage.getItem('mitsuhajiki.snd')!=='0'}catch(e){}
+let cell=40, dpr=1, S, best=0, soundOn=true, uid=1, hold=false, seen={};
+try{best=+localStorage.getItem('mitsuhajiki.best')||0; soundOn=localStorage.getItem('mitsuhajiki.snd')!=='0'; seen=JSON.parse(localStorage.getItem('mitsuhajiki.seen')||'{}')}catch(e){}
+const KIND={wild:['にじ玉','✦','どの色のかわりにもなります。トレーに入ると、足りない1つをうめてくれます。'],stone:['石','2','トレーには入りません。数字の回数だけ当てると、われて消えます。玉をはねかえす壁にもなります。'],bomb:['ばくだん','✸','当てると、上下左右のおはじきもまとめてはじきます。色玉は全部トレーに入るので、トレーの空きに注意。']};
 
 /* ---------- rules ---------- */
 const nColors=l=>l<3?4:l<7?5:6;
@@ -145,7 +213,7 @@ function newGame(){
   S={grid:[],tray:[],incoming:[],pops:[],parts:[],floats:[],ball:null,state:'aim',score:0,shown:0,turn:0,level:1,
      combo:0,triples:0,clinks:0,shotTriples:0,aim:null,kbAng:Math.PI/2,shake:0,freeze:0,ts:1,slow:0,zoom:0,flash:0,trayBump:0,rings:[],newBest:false,lastScore:0,streak:0,passed:false,bestAtStart:best,time:0,overT:0,reason:'',first:true};
   for(let r=0;r<ROWS;r++) S.grid.push(r<5?spawnRow(1):Array(COLS).fill(null));
-  $('over').hidden=true; $('title').hidden=true; setHint('ドラッグでねらって、はなすと発射。同じ色が3つ入ると消えて、列も止まります。'); syncHud(true);
+  show(null); setHint('ドラッグでねらって、はなすと発射。同じ色が3つ入ると消えて、列も止まります。'); syncHud(true);
 }
 function setHint(t){$('hint').textContent=t}
 function syncHud(force){
@@ -157,34 +225,44 @@ function syncHud(force){
 }
 
 /* ---------- ball ---------- */
-function advance(b,ds,grid){
-  b.x+=b.vx*ds; b.y+=b.vy*ds;
-  if(b.x<BR){b.x=BR;b.vx=Math.abs(b.vx);b.walls++}
-  if(b.x>COLS-BR){b.x=COLS-BR;b.vx=-Math.abs(b.vx);b.walls++}
-  if(b.y<BR){b.y=BR;b.vy=Math.abs(b.vy);b.walls++}
-  if(b.y>ROWS+0.3) return 'out';
-  const c0=Math.floor(b.x), r0=Math.floor(b.y); let hit=null;
-  for(let r=r0-1;r<=r0+1;r++){ if(r<0||r>=ROWS) continue;
-    for(let c=c0-1;c<=c0+1;c++){ const p=grid[r][c]; if(!p) continue;
-      const dx=b.x-(c+.5), dy=b.y-(r+.5), d=Math.hypot(dx,dy);
-      if(d<PR+BR&&(!hit||d<hit.d)) hit={r,c,d,dx,dy,p};
-    }}
-  if(!hit) return null;
-  const nx=hit.dx/(hit.d||1), ny=hit.dy/(hit.d||1), dot=b.vx*nx+b.vy*ny;
-  if(dot<0){b.vx-=2*dot*nx;b.vy-=2*dot*ny}
-  if(Math.abs(b.vy)<0.14){b.vy=(b.vy<0?-1:1)*0.14;const m=Math.hypot(b.vx,b.vy);b.vx/=m;b.vy/=m}
-  b.x=hit.c+.5+nx*(PR+BR+.002); b.y=hit.r+.5+ny*(PR+BR+.002);
-  return hit;
+// Move the ball by ds exactly: find the first thing on its path (a wall or an ohajiki), go to the touching point, bounce, carry on.
+// The aiming line and the real shot both run through this one function, so they cannot disagree.
+function advance(b,ds,grid,path){
+  const R=PR+BR;
+  for(let guard=0;guard<12&&ds>1e-9;guard++){
+    let t=ds, kind=0, hr=0, hc=0;
+    if(b.vx<0){const w=(BR-b.x)/b.vx; if(w<t){t=Math.max(0,w);kind=1}}
+    if(b.vx>0){const w=(COLS-BR-b.x)/b.vx; if(w<t){t=Math.max(0,w);kind=1}}
+    if(b.vy<0){const w=(BR-b.y)/b.vy; if(w<t){t=Math.max(0,w);kind=2}}
+    const x1=b.x+b.vx*t, y1=b.y+b.vy*t, c0=Math.max(0,Math.floor(Math.min(b.x,x1)-R)), c1=Math.min(COLS-1,Math.floor(Math.max(b.x,x1)+R)), r0=Math.max(0,Math.floor(Math.min(b.y,y1)-R)), r1=Math.min(ROWS-1,Math.floor(Math.max(b.y,y1)+R));
+    for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){ if(!grid[r][c]) continue;
+      const ox=b.x-(c+.5), oy=b.y-(r+.5), bq=ox*b.vx+oy*b.vy; if(bq>=0) continue;          // moving away from this one
+      const cq=ox*ox+oy*oy-R*R, dq=bq*bq-cq; if(dq<0) continue; const th=Math.max(0,-bq-Math.sqrt(dq));
+      if(th<t||(th===t&&kind!==3)){t=th;kind=3;hr=r;hc=c} }
+    b.x+=b.vx*t; b.y+=b.vy*t; ds-=t;
+    if(kind===0) return b.y>ROWS+.3?'out':null;
+    if(path) path.push([b.x,b.y]);
+    if(kind===1){b.vx=-b.vx;b.walls++;continue}
+    if(kind===2){b.vy=-b.vy;b.walls++;continue}
+    const dx=b.x-(hc+.5), dy=b.y-(hr+.5), d=Math.hypot(dx,dy)||1, nx=dx/d, ny=dy/d, dot=b.vx*nx+b.vy*ny;
+    if(dot<0){b.vx-=2*dot*nx;b.vy-=2*dot*ny}
+    if(Math.abs(b.vy)<.14){b.vy=(b.vy<0?-1:1)*.14;const m=Math.hypot(b.vx,b.vy);b.vx/=m;b.vy/=m}
+    return {r:hr,c:hc,d,dx,dy,p:grid[hr][hc]};
+  }
+  return b.y>ROWS+.3?'out':null;
+}
+// What a hit does to the board, on a copy: used only to draw where the ball goes after its first bounce.
+function ghostHit(grid,r,c,force){
+  const p=grid[r]&&grid[r][c]; if(!p) return;
+  if(p.kind==='stone'){const hp=p.hp-(force?2:1); grid[r][c]=hp>0?Object.assign({},p,{hp}):null; return}
+  grid[r][c]=null; if(p.kind==='bomb') for(const [rr,cc] of [[r-1,c],[r+1,c],[r,c-1],[r,c+1]]) if(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS) ghostHit(grid,rr,cc,true);
 }
 function trace(ang){
-  const b={x:LX,y:LY,vx:Math.cos(ang),vy:-Math.sin(ang),walls:0}, pts=[[b.x,b.y]]; let w=0;
-  for(let i=0;i<1400;i++){
-    const h=advance(b,0.05,S.grid);
-    if(b.walls!==w){w=b.walls;pts.push([b.x,b.y])}
-    if(h==='out'||w>7){pts.push([b.x,b.y]);return {pts,hit:null}}
-    if(h){pts.push([b.x,b.y]);return {pts,hit:h,out:[b.x+b.vx*0.9,b.y+b.vy*0.9]}}
-  }
-  pts.push([b.x,b.y]); return {pts,hit:null};
+  const b={x:LX,y:LY,vx:Math.cos(ang),vy:-Math.sin(ang),walls:0}, pts=[[b.x,b.y]], run=(grid,out)=>{for(let i=0;i<40;i++){const h=advance(b,1.5,grid,out); if(h==='out'||b.walls>9){out.push([b.x,b.y]);return null} if(h) return h} out.push([b.x,b.y]); return null};
+  const hit=run(S.grid,pts); if(!hit) return {pts,hit:null};
+  const g2=S.grid.map(row=>row.slice()); ghostHit(g2,hit.r,hit.c,false);
+  const pts2=[[b.x,b.y]], hit2=run(g2,pts2);
+  return {pts,hit,pts2,hit2};
 }
 function shoot(ang){
   if(S.state!=='aim') return;
@@ -293,10 +371,15 @@ function hintForTray(){
   else if(best>0&&S.score<best&&S.score>best*.5) setHint('ベストまで あと '+(best-S.score)+'点');
   else setHint('');
 }
+function introCheck(){
+  for(const row of S.grid) for(const p of row) if(p&&KIND[p.kind]&&!seen[p.kind]){seen[p.kind]=1; try{localStorage.setItem('mitsuhajiki.seen',JSON.stringify(seen))}catch(e){}
+    const k=KIND[p.kind], e=$('introPc'); e.className='pc big '+p.kind; e.textContent=k[1]; $('introName').textContent=k[0]; $('introText').textContent=k[2]; show('intro'); $('introOk').focus({preventScroll:true}); return}
+}
 function gameOver(reason){
   if(S.state==='over'||S.state==='overwait') return;
   S.state='overwait'; S.overT=.7; S.reason=reason; S.ball=null; S.shake=.35; sfx.over();
   if(S.score>best){S.newBest=best>0;best=S.score;try{localStorage.setItem('mitsuhajiki.best',best)}catch(e){}}
+  Rank.submit(S.score);
 }
 function showOver(){
   S.state='over';
@@ -304,11 +387,13 @@ function showOver(){
   $('overTitle').textContent=S.newBest?'ベスト更新!':S.reason==='tray'?'トレーが いっぱい':'赤い線を こえた';
   $('overSub').textContent=why+(near?' あと1つで消せる色が '+near+'色 ありました。':'')+(!S.newBest&&best>S.score?' ベストまで あと '+(best-S.score)+'点。':'');
   $('overScore').textContent=S.score; $('overBest').textContent=best; $('overTriples').textContent=S.triples; $('overTurns').textContent=S.turn;
-  $('over').hidden=false; setHint(''); if(S.newBest) confetti(); $('again').focus({preventScroll:true});
+  const l=Rank.list(), pl=Rank.place(S.score); $('overRank').textContent=l.length>1||Rank.mode==='shared'?'ランキング '+pl+'位  ('+(l.length+(l.some(r=>r.me)?0:1))+'人中)':'';
+  show('over'); setHint(''); if(S.newBest) confetti(); $('again').focus({preventScroll:true});
 }
 
 /* ---------- update ---------- */
 function update(raw){
+  if(hold){S.time+=raw; syncHud(); return}
   S.time+=raw; S.shake=Math.max(0,S.shake-raw); S.zoom=Math.max(0,S.zoom-raw*5); S.flash=Math.max(0,S.flash-raw*3.5);
   S.trayBump=Math.max(0,S.trayBump-raw*7);
   S.slow=Math.max(0,S.slow-raw); S.ts+=((S.slow>0?.35:1)-S.ts)*Math.min(1,raw*14);
@@ -346,7 +431,7 @@ function update(raw){
       if(S.ball&&dt>0){b.trail.push([b.x,b.y]); if(b.trail.length>14) b.trail.shift()}
     } else if(!S.incoming.length&&!S.tray.some(q=>q.dying)) endShot();
   } else if(S.state==='descend'){
-    if(!moving){ if(S.grid[ROWS-1].some(Boolean)) gameOver('line'); else {S.state='aim';hintForTray()} }
+    if(!moving){ if(S.grid[ROWS-1].some(Boolean)) gameOver('line'); else {S.state='aim';hintForTray();introCheck()} }
   } else if(S.state==='overwait'){ S.overT-=raw; if(S.overT<=0) showOver(); }
   if(!S.passed&&S.bestAtStart>0&&S.score>S.bestAtStart){S.passed=true;float(COLS/2,ROWS*.36,'ベスト更新!',T.gold,1);confetti();sfx.level();S.flash=.5}
   syncHud();
@@ -374,6 +459,8 @@ function sprite(p){
   c.strokeStyle='rgba(255,255,255,.25)'; c.lineWidth=dpr*1.5; c.beginPath(); c.arc(0,0,R-dpr*.75,0,6.3); c.stroke();
   if(p.kind==='bomb'){c.fillStyle=T.gold;c.shadowColor=T.gold;c.shadowBlur=R*.3;c.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,q=i%2?R*.2:R*.52;c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.closePath();c.fill();c.shadowBlur=0}
   else if(p.kind==='stone'&&p.hp<2){c.strokeStyle='rgba(8,10,40,.85)';c.lineWidth=R*.09;c.lineJoin='round';c.beginPath();c.moveTo(-R*.5,-R*.6);c.lineTo(-R*.05,-R*.1);c.lineTo(-R*.3,R*.25);c.lineTo(R*.2,R*.7);c.moveTo(-R*.05,-R*.1);c.lineTo(R*.5,-R*.25);c.stroke()}
+  if(p.kind==='stone'){c.font=`900 ${R*1.05}px ${DISPLAY}`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=R*.16;c.strokeStyle='rgba(20,24,60,.75)';c.strokeText(p.hp,0,R*.06);c.fillStyle='#fff';c.fillText(p.hp,0,R*.06)}
+  if(p.kind==='wild'){c.fillStyle='rgba(255,255,255,.95)';c.shadowColor='#fff';c.shadowBlur=R*.3;c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,q=i%2?R*.16:R*.56;c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.closePath();c.fill();c.shadowBlur=0}
   sprites.set(key,sp); return sp;
 }
 function disc(p,x,y,scale){
@@ -410,14 +497,16 @@ function draw(){
   if(S.state==='aim'){
     const ang=S.aim?S.aim.ang:S.kbAng, show=S.aim||S.kb;
     if(show&&!(S.aim&&S.aim.cancel)){
-      const tr=trace(ang); g.fillStyle='#fff'; g.shadowColor='#8FA2FF'; g.shadowBlur=8;
-      let acc=0, n=0; for(let i=1;i<tr.pts.length;i++){const a=tr.pts[i-1],b=tr.pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]);
-        for(let d=(.36-acc%.36)%.36;d<L;d+=.36){g.globalAlpha=Math.max(.35,.95-n*.02);dot((a[0]+(b[0]-a[0])*d/L)*cell,(a[1]+(b[1]-a[1])*d/L)*cell,cell*.06);n++} acc+=L}
-      g.globalAlpha=1; g.shadowBlur=0;
-      if(tr.hit){const e=tr.pts[tr.pts.length-1], hp=tr.hit.p, win=(hp.kind==='n'||hp.kind==='wild')&&wouldClear(hp), hx=(tr.hit.c+.5)*cell, hy=(tr.hit.r+.5)*cell;
+      const tr=trace(ang), dots=(pts,a0,step,rad)=>{let acc=0,n=0; for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<1e-6) continue;
+          for(let d=(step-acc%step)%step;d<L;d+=step){g.globalAlpha=Math.max(a0*.4,a0-n*.02);dot((a[0]+(b[0]-a[0])*d/L)*cell,(a[1]+(b[1]-a[1])*d/L)*cell,cell*rad);n++} acc+=L} g.globalAlpha=1};
+      g.fillStyle='#fff'; g.shadowColor='#8FA2FF'; g.shadowBlur=8; dots(tr.pts,.95,.36,.06); g.shadowBlur=0;
+      if(tr.hit){const hp=tr.hit.p, win=(hp.kind==='n'||hp.kind==='wild')&&wouldClear(hp), hx=(tr.hit.c+.5)*cell, hy=(tr.hit.r+.5)*cell;
+        g.fillStyle='#fff'; dots(tr.pts2,.4,.3,.04);                                             // after the first bounce, fainter
+        if(tr.hit2){g.strokeStyle='rgba(255,255,255,.5)';g.lineWidth=2;g.setLineDash([3,4]);g.beginPath();g.arc((tr.hit2.c+.5)*cell,(tr.hit2.r+.5)*cell,(PR+.06)*cell,0,6.3);g.stroke();g.setLineDash([])}
+        if(hp.kind==='bomb'){g.strokeStyle=T.gold;g.lineWidth=2.5;g.setLineDash([5,4]);for(const [rr,cc] of [[tr.hit.r-1,tr.hit.c],[tr.hit.r+1,tr.hit.c],[tr.hit.r,tr.hit.c-1],[tr.hit.r,tr.hit.c+1]]) if(S.grid[rr]&&S.grid[rr][cc]){g.beginPath();g.arc((cc+.5)*cell,(rr+.5)*cell,(PR+.05)*cell,0,6.3);g.stroke()} g.setLineDash([])}
         g.shadowColor=win?T.gold:'#fff'; g.shadowBlur=win?18:8; g.strokeStyle=win?T.gold:'#fff'; g.lineWidth=win?5:3; g.beginPath(); g.arc(hx,hy,(PR+.1)*cell,0,6.3); g.stroke(); g.shadowBlur=0;
-        g.globalAlpha=.45;g.lineWidth=2;g.setLineDash([4,6]);g.beginPath();g.moveTo(e[0]*cell,e[1]*cell);g.lineTo(tr.out[0]*cell,tr.out[1]*cell);g.stroke();g.setLineDash([]);g.globalAlpha=1;
-        if(win) label('そろう!',hx,hy-cell*.66,cell*.38,T.gold)}
+        const tip=win?'そろう!':hp.kind==='stone'?'あと'+hp.hp+'回で われる':hp.kind==='bomb'?'まわりも はじく':hp.kind==='wild'?'どの色にも なる':null;
+        if(tip) label(tip,Math.max(cell*1.5,Math.min(W-cell*1.5,hx)),Math.max(cell*.4,hy-cell*.66),cell*(win?.38:.3),win?T.gold:'#fff')}
     } else if(S.first&&!reduced){
       const a=Math.PI/2+Math.sin(S.time*1.6)*.7; g.strokeStyle='#fff'; g.globalAlpha=.4; g.lineWidth=2; g.setLineDash([3,7]);
       g.beginPath(); g.moveTo(LX*cell,LY*cell); g.lineTo((LX+Math.cos(a)*2.2)*cell,(LY-Math.sin(a)*2.2)*cell); g.stroke(); g.setLineDash([]); g.globalAlpha=1;
@@ -455,7 +544,7 @@ function draw(){
   for(const f of S.floats){const k=f.t/1.1; g.globalAlpha=k<.12?k/.12:1-Math.max(0,(k-.6)/.4);
     label(f.text,f.x*cell,(f.y-k*.7)*cell,f.size*cell*(1+.5*Math.max(0,1-f.t/.14)),f.color)} g.globalAlpha=1;
   if(S.flash>0&&!reduced){g.fillStyle='#fff';g.globalAlpha=S.flash*.3;g.fillRect(-20,-20,W+40,H_UNITS*cell+40);g.globalAlpha=1}
-  if(S.state==='title'||S.state==='over'){g.fillStyle='rgba(8,9,30,.6)';rr(0,0,W,BH,rad);g.fill();rr(0,ty,W,th,th/2);g.fill()}
+  if(hold||S.state==='over'){g.fillStyle='rgba(8,9,30,.6)';rr(0,0,W,BH,rad);g.fill();rr(0,ty,W,th,th/2);g.fill()}
 }
 
 /* ---------- sound (synthesised, no samples) ---------- */
@@ -486,19 +575,55 @@ function setAim(e){
   ang=Math.max(.2,Math.min(Math.PI-.2,ang));
   S.aim={ang,cancel:p.y>ROWS+.25}; S.kb=false; S.kbAng=ang;
 }
-cv.addEventListener('pointerdown',e=>{wake(); if(S.state!=='aim') return; e.preventDefault(); try{cv.setPointerCapture(e.pointerId)}catch(_){ } setAim(e)});
+cv.addEventListener('pointerdown',e=>{wake(); if(S.state!=='aim'||hold) return; e.preventDefault(); try{cv.setPointerCapture(e.pointerId)}catch(_){ } setAim(e)});
 cv.addEventListener('pointermove',e=>{if(S.aim&&S.state==='aim') setAim(e)});
 cv.addEventListener('pointerup',e=>{if(!S.aim||S.state!=='aim') return; setAim(e); const a=S.aim; S.aim=null; if(!a.cancel) shoot(a.ang)});
 cv.addEventListener('pointercancel',()=>{S.aim=null});
 cv.addEventListener('keydown',e=>{
-  if(S.state!=='aim') return;
+  if(S.state!=='aim'||hold) return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){S.kb=true;S.kbAng=Math.max(.2,Math.min(Math.PI-.2,S.kbAng+(e.key==='ArrowLeft'?.025:-.025)));e.preventDefault()}
   else if(e.key===' '||e.key==='Enter'){wake();S.kb=false;shoot(S.kbAng);e.preventDefault()}
 });
-$('again').addEventListener('click',()=>{wake();newGame()});
-$('play').addEventListener('click',()=>{wake();$('title').hidden=true;S.state='aim';setHint('ドラッグでねらって、はなすと発射。');cv.focus({preventScroll:true})});
-const snd=$('snd'); const paintSnd=()=>snd.setAttribute('aria-pressed',soundOn);
+/* ---------- screens ---------- */
+const CARDS=['home','how','rank','pause','intro','over']; let backTo='home';
+function show(id){ for(const c of CARDS) $(c).hidden=c!==id; hold=!!id&&id!=='over'; if(id==='home') $('homeBest').textContent=best>0?'ベスト '+best+'点':'ねらって、はじいて、3つそろえる' }
+const snd=$('snd'), paintSnd=()=>{snd.setAttribute('aria-pressed',soundOn);snd.textContent='音: '+(soundOn?'オン':'オフ')};
 snd.addEventListener('click',()=>{soundOn=!soundOn;paintSnd();wake();try{localStorage.setItem('mitsuhajiki.snd',soundOn?'1':'0')}catch(e){}});
+const on=(id,fn)=>$(id).addEventListener('click',()=>{wake();fn()});
+on('play',()=>{ if(S.state==='over'||S.state==='overwait') newGame(); else show(null); cv.focus({preventScroll:true}); introCheck() });
+on('again',()=>newGame()); on('restart',()=>newGame()); on('resume',()=>show(null)); on('introOk',()=>show(null));
+on('pauseBtn',()=>{ if(!hold&&S.state!=='over'&&S.state!=='overwait') show('pause') });
+on('toHow',()=>{backTo='home';show('how')}); on('pHow',()=>{backTo='pause';show('how')}); on('howBack',()=>show(backTo));
+on('toRank',()=>{backTo='home';Rank.open()}); on('oRank',()=>{backTo='over';Rank.open()}); on('rankBack',()=>show(backTo));
+on('pHome',()=>show('home')); on('oHome',()=>show('home'));
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&!hold&&S&&(S.state==='aim'||S.state==='fly'||S.state==='descend')) show('pause') });
+
+/* ---------- ranking: shared between the people this page is shared with when it can be, otherwise kept on this device ---------- */
+const Rank={mode:'local',me:null,rows:null,db:null,canWrite:true,busy:false,sharedBest:0,name:'あなた',local:[],
+  load(){ try{this.name=localStorage.getItem('mitsuhajiki.name')||'あなた'; this.local=JSON.parse(localStorage.getItem('mitsuhajiki.board')||'[]')}catch(e){} if(!Array.isArray(this.local)) this.local=[]; if(!this.local.length&&best>0) this.local=[{name:this.name,best}] },
+  keep(){ try{localStorage.setItem('mitsuhajiki.name',this.name);localStorage.setItem('mitsuhajiki.board',JSON.stringify(this.local))}catch(e){} },
+  async connect(){
+    try{ const cl=window.claude; if(!cl||!cl.use) return; const db=await cl.use('db'), user=await cl.use('user'); if(!db||!user) return; const id=await user.id(); if(!id) return;
+      this.db=db; this.me=id; this.mode='shared'; this.canWrite=(await user.can('data.write'))!==false; this.render();
+      const giveUp=setTimeout(()=>{ if(!this.rows){this.rows=[];this.render()} },10000);
+      db.collection('scores').orderBy('best','desc').limit(30).onSnapshot(async snap=>{ clearTimeout(giveUp);
+        const rows=snap.docs.map(d=>{const v=d.data()||{}; return {id:d.id,best:Math.max(0,Math.floor(+v.best||0))}}); let ps={}; try{ps=await user.profiles(rows.map(r=>r.id))}catch(e){}
+        for(const r of rows) r.name=(ps[r.id]&&ps[r.id].name)||'だれか'; this.rows=rows; const mine=rows.find(r=>r.id===id); if(mine) this.sharedBest=Math.max(this.sharedBest,mine.best); this.render() },()=>{clearTimeout(giveUp); if(!this.rows) this.rows=[]; this.render()});
+    }catch(e){} },
+  submit(score){ if(!(score>0)) return;
+    let row=this.local.find(r=>r.name===this.name); if(!row){row={name:this.name,best:0};this.local.push(row)} if(score>row.best) row.best=score; this.local.sort((a,b)=>b.best-a.best); this.local=this.local.slice(0,30); this.keep();
+    if(this.mode==='shared'&&this.canWrite&&!this.busy&&score>this.sharedBest){ this.busy=true; this.sharedBest=score;
+      this.db.doc('scores/'+this.me).set({best:score,at:Date.now()}).catch(()=>{this.canWrite=false}).then(()=>{this.busy=false;this.render()}) } },
+  list(){ return (this.mode==='shared'?(this.rows||[]).map(r=>({name:r.name,best:r.best,me:r.id===this.me})):this.local.map(r=>({name:r.name,best:r.best,me:r.name===this.name}))).sort((a,b)=>b.best-a.best) },
+  place(score){ return 1+this.list().filter(r=>!r.me&&r.best>score).length },
+  open(){ show('rank'); this.render() },
+  render(){ const sh=this.mode==='shared', ol=$('rankList'); $('nameBox').hidden=sh; if(!sh&&document.activeElement!==$('nameIn')) $('nameIn').value=this.name;
+    $('rankNote').textContent=sh?(this.canWrite?'このページを開いた人どうしのランキングです。あなたの表示名とベストスコアが、このページを見られる人に表示されます。':'このページを開いた人どうしのランキングです。今の共有設定では、あなたの記録は送れません(見るだけ)。'):'この端末で遊んだ人のランキングです。名前を変えてから遊ぶと、家族や友だちと競えます。';
+    ol.textContent=''; const l=this.list(); if(sh&&!this.rows){const li=document.createElement('li'); li.textContent='読みこみ中…'; ol.appendChild(li); return}
+    if(!l.length){const li=document.createElement('li'); li.style.gridTemplateColumns='1fr'; li.textContent='まだ記録がありません。最初の1人になりましょう。'; ol.appendChild(li); return}
+    l.forEach((r,i)=>{const li=document.createElement('li'); if(r.me) li.className='me'; for(const [c,t] of [['no',i+1],['nm',r.name+(r.me&&r.name!=='あなた'?'(あなた)':'')],['sc',r.best]]){const sp=document.createElement('span'); sp.className=c; sp.textContent=t; li.appendChild(sp)} ol.appendChild(li)}) }
+};
+$('nameIn').addEventListener('change',e=>{const v=e.target.value.trim().slice(0,12); if(!v){e.target.value=Rank.name;return} Rank.name=v; const row=Rank.local.find(r=>r.name===v); best=row?row.best:0; try{localStorage.setItem('mitsuhajiki.best',best)}catch(_){ } Rank.keep(); Rank.render(); syncHud(true)});
 
 /* ---------- boot ---------- */
 function resize(){
@@ -512,16 +637,16 @@ function resize(){
 let last=0;
 function frame(t){const dt=Math.min(.05,(t-last)/1000||0); last=t; update(dt); draw(); requestAnimationFrame(frame)}
 function start(data){
-  paintSnd(); newGame();
+  paintSnd(); Rank.load(); newGame();
   if(data&&data.grid){Object.assign(S,data,{incoming:[],pops:[],parts:[],floats:[],ball:null,aim:null,state:'aim'});syncHud(true)}
-  else {S.state='title';$('title').hidden=false;setHint('')}
+  else {show('home');setHint('')}
   resize(); addEventListener('resize',resize);
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>sprites.clear());
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); Rank.connect();
 }
 const hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot) hot.snapshot(()=>S.state==='over'||S.state==='overwait'?{}:{grid:S.grid,tray:S.tray,score:S.score,turn:S.turn,level:S.level,triples:S.triples,first:S.first,streak:S.streak});
+if(hot&&hot.snapshot) hot.snapshot(()=>hold||S.state==='over'||S.state==='overwait'?{}:{grid:S.grid,tray:S.tray,score:S.score,turn:S.turn,level:S.level,triples:S.triples,first:S.first,streak:S.streak});
 if(hot&&hot.ready) hot.ready(start); else start((hot&&hot.data)||{});
-window.__mitsu={get S(){return S},shoot,trace,update,newGame,COL};
+window.__mitsu={get S(){return S},shoot,trace,update,newGame,advance,COL,Rank,show,get hold(){return hold}};
 })();
 </script>
