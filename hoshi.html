@@ -35,6 +35,17 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .tbar button{appearance:none;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font:inherit;font-size:13px;min-width:38px;height:34px;border-radius:999px;cursor:pointer;padding:0 9px}
 .tbar button:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
 .rate{appearance:none;border:1px solid var(--edge);background:var(--panel);border-radius:999px;padding:5px 10px;cursor:pointer;font-family:var(--mono);font-size:11px;color:var(--ink)}
+.deep{margin:8px 0 2px;border:1px solid var(--edge);border-radius:10px;padding:7px 11px;background:var(--panel-2)}
+.deep summary{cursor:pointer;font-size:12px;color:var(--sun)}
+.deep p{margin:8px 0 6px}
+.hello{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,5,10,.72);padding:16px;box-sizing:border-box;z-index:5}
+.hello>div{width:min(100%,340px);background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:20px 18px 16px;box-sizing:border-box}
+.hello h1{font-size:22px;margin:2px 0 6px}
+.hello ul{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:8px;font-size:13px;font-weight:500;line-height:1.5}
+.hello li{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:baseline}
+.hello li b{color:var(--sun);font-size:12px}
+.go{appearance:none;border:0;width:100%;cursor:pointer;font:inherit;font-weight:900;font-size:15px;color:#1B1400;background:var(--sun);padding:12px 16px;border-radius:12px}
+.go:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .credits{margin-top:10px;font-size:11px;color:var(--soft);font-weight:500;line-height:1.7}
 .credits summary{cursor:pointer}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:31%;overflow:auto;touch-action:pan-y;box-sizing:border-box;background:var(--panel);border-top:1px solid var(--edge);border-radius:18px 18px 0 0;
@@ -66,6 +77,18 @@ h2{font-size:10px;color:var(--soft);letter-spacing:.12em;margin:8px 0 4px}
   <canvas id="gl" aria-hidden="true"></canvas>
   <canvas id="ov" tabindex="0" aria-label="太陽系の立体表示。ドラッグで回す、ピンチまたはホイールで拡大、星をタップするとそこへ移動します。"></canvas>
   <div class="load" id="load">星を描いています…</div>
+  <div class="hello" id="hello" hidden><div>
+    <p class="kind">SOLAR SYSTEM EXPLORER</p>
+    <h1>ホシメグリ</h1>
+    <p>太陽系を指でめぐる図鑑です。惑星、衛星、人工衛星を、好きな向きから見られます。</p>
+    <ul>
+      <li><b>1本指でなぞる</b><span>視点が回ります。どの向きにも回せます。</span></li>
+      <li><b>2本指</b><span>ひらく・とじるで拡大と縮小。ひねると傾きます。右のスライダーでも変えられます。</span></li>
+      <li><b>星をタップ</b><span>その星へ飛びます。下の欄に解説と数値が出ます。</span></li>
+      <li><b>右上のボタン</b><span>時間を進める、もどす、止める。日付も選べます。</span></li>
+    </ul>
+    <button class="go" id="helloGo" type="button">はじめる</button>
+  </div></div>
   <div class="top">
     <nav class="crumbs" id="crumbs" aria-label="現在地"></nav>
     <div class="clock">
@@ -86,8 +109,10 @@ h2{font-size:10px;color:var(--soft);letter-spacing:.12em;margin:8px 0 4px}
       <div class="row" id="list"></div>
       <h2 id="list2Label"></h2>
       <div class="row" id="list2"></div>
+      <details class="deep" id="deepBox"><summary>くわしく(大人むけ)</summary><div class="facts" id="facts2" style="margin-top:8px"></div><p id="deep"></p></details>
       <p class="note">大きさとへだたりは、見やすいように縮めてあります。数値は実際の値です。表面は探査機などの観測画像をもとにした地図です。</p>
-      <details class="credits"><summary>画像の出典</summary>
+      <details class="credits"><summary>このアプリについて・画像の出典</summary>
+        惑星の位置は、平均的な軌道から計算した、その日のおおよその並びです。人工衛星は、高さ・軌道のかたむき・1周の時間は実際の値ですが、今この瞬間の実際の位置ではありません。機体は特徴を再現した簡易モデルです。このアプリは利用者の情報を集めません。<br>
         パブリックドメイン: NASA、JPL、USGS Astrogeology、NASA Earth Observatory(Blue Marble、Black Marble)、NASA Scientific Visualization Studio、JHUAPL / SwRI、Space Science Institute、Lunar and Planetary Institute。<br>
         CC BY 4.0: 太陽・土星・海王星は Solar System Scope(solarsystemscope.com/textures)。水星は Shady Tex と Solar System Scope。木星・天王星は Nestaeric 作 "Jupiter" "Uranus"(sketchfab.com/Nestaeric)にもとづく。土星の極は Nestaeric。ライセンス: creativecommons.org/licenses/by/4.0/<br>
         画像は @johnmorrisdotca/wakusei-planets と chikyu-earth(MIT)に収められたものを使用しています。NASA などの機関がこのアプリを推奨しているわけではありません。
@@ -96,7 +121,8 @@ h2{font-size:10px;color:var(--soft);letter-spacing:.12em;margin:8px 0 4px}
   </section>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
 (()=>{
 'use strict';
@@ -163,6 +189,23 @@ const B={
   text:'冥王星の半分ほどの大きさがある衛星です。冥王星とカロンは、たがいにいつも同じ面を向け合っています。北極は赤茶色です。'},
 };
 const PLANETS=['mercury','venus','earth','mars','jupiter','saturn','uranus','neptune','pluto'];
+// for the "くわしく" panel: surface gravity and mass relative to Earth, and a note for grown-ups
+const MORE={
+ sun:{g:27.9,m:333000,deep:'太陽は約46億年前に生まれ、あと約50億年は今のように輝きつづけると考えられています。表面は約5,500℃ですが、外側に広がるコロナは100万℃以上あり、なぜ外側のほうが熱いのかは今も研究が続いています。黒点の数は、約11年の周期で増えたり減ったりします。'},
+ mercury:{g:.38,m:.055,deep:'自転3回のあいだに公転を2回する、めずらしいリズムで回っています。そのため水星での1日(日の出から次の日の出まで)は約176日で、水星の2年にあたります。極のクレーターの底には、氷があると考えられています。'},
+ venus:{g:.90,m:.815,deep:'大気は地表で約90気圧。二酸化炭素による強い温室効果で、太陽に近い水星よりも熱くなっています。自転がおそく逆向きなので、金星では太陽が西からのぼり、日の出から次の日の出までは約117日かかります。'},
+ earth:{g:1,m:1,deep:'地球の自転は、月の引力がおこす潮の満ち引きで、100年に約2ミリ秒ずつおそくなっています。その分、月は1年に約3.8cmずつ地球から遠ざかっています。'},
+ mars:{g:.38,m:.107,deep:'大気は地球の約1%のうすさで、ほとんどが二酸化炭素です。極には水と二酸化炭素の氷があり、地下にも氷があります。昔に川や湖があったあとは、探査車によってたしかめられました。1日の長さが地球とほぼ同じなので、探査の予定は「ソル」という火星の1日で組まれます。'},
+ jupiter:{g:2.53,m:317.8,deep:'質量は、ほかの惑星をすべて合わせた重さの約2.5倍あります。強い重力で小惑星や彗星の通り道を変えるため、太陽系の成り立ちに大きな役割をはたしてきました。大赤斑は少なくとも150年以上つづいている嵐で、近年は少しずつ小さくなっています。'},
+ saturn:{g:1.06,m:95.2,deep:'環は主に水の氷でできています。土星本体よりずっと若く、数億年以内にできたという説があります。北極には、六角形の形をした巨大な雲の流れがあります。'},
+ uranus:{g:.89,m:14.5,deep:'横だおしになったのは、大昔に大きな天体がぶつかったためと考えられています。そのため極では、昼が約42年、夜が約42年つづきます。近くで観測した探査機は、1986年のボイジャー2号だけです。'},
+ neptune:{g:1.14,m:17.1,deep:'1846年、天王星の動きのずれから計算で位置を予想して見つかった、はじめての惑星です。発見から2011年までで、ようやく太陽を1周しました。近くで観測した探査機は、1989年のボイジャー2号だけです。'},
+ pluto:{g:.063,m:.0022,deep:'軌道が細長く、およそ20年のあいだは海王星より太陽に近づきます。それでも軌道がかたむいていて、海王星と3対2のリズムで回っているため、ぶつかることはありません。'},
+ moon:{g:.165,m:.0123,deep:'月は約45億年前、火星ほどの大きさの天体が地球にぶつかり、飛びちったかけらが集まってできたと考えられています(巨大衝突説)。いつも同じ面を地球に向けているのは、自転と公転の周期がそろっているためです。'},
+ io:{g:.183},europa:{g:.134},ganymede:{g:.146},callisto:{g:.126},titan:{g:.138},triton:{g:.079},
+};
+// one-tap starting points for someone who has just opened the app
+const SPOTS=[['地球の夜景','earth','night'],['土星の環','saturn','day'],['国際宇宙ステーション','iss','day'],['木星の大赤斑','jupiter','day'],['月のクレーター','moon','day'],['横だおしの天王星','uranus','edge']];
 // orbit shape and tilt: eccentricity, inclination to the ecliptic, ascending node, longitude of perihelion (degrees, J2000)
 const EL={mercury:[.2056,7.00,48.33,77.46],venus:[.0068,3.39,76.68,131.53],earth:[.0167,0,0,102.94],mars:[.0934,1.85,49.56,336.04],jupiter:[.0484,1.30,100.46,14.75],saturn:[.0539,2.49,113.67,92.43],uranus:[.0473,.77,74.01,170.96],neptune:[.0086,1.77,131.78,44.97],pluto:[.2488,17.14,110.30,224.07]};
 Object.assign(B,{
@@ -437,9 +480,19 @@ function sheet(id){
   const vw=$('views'); vw.innerHTML=''; for(const k of (id==='sun'?['tilt','top','side']:['day','night','edge','north','south'])){const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=VIEWS[k][0]; b.addEventListener('click',()=>VIEWS[k][1](o)); vw.appendChild(b)}
   const l2=$('list2'); l2.innerHTML=''; $('list2Label').textContent=d.sats?'人工衛星・宇宙望遠鏡':''; for(const k of d.sats||[]) l2.appendChild(chip(k));
   const list=$('list'); list.innerHTML=''; const kids=id==='sun'?PLANETS:(d.moons||[]); $('listLabel').textContent=id==='sun'?'惑星と準惑星':kids.length?'おもな衛星':''; for(const k of kids) list.appendChild(chip(k));
+  const mo=MORE[id]||{}, f2=$('facts2'), au=o.parent?B[o.parent].a:d.a, rows=[]; f2.innerHTML='';
+  if(mo.g){rows.push(['表面の重力','地球の '+mo.g+' 倍']); rows.push(['体重50kgの人は',(50*mo.g<10?(50*mo.g).toFixed(1):Math.round(50*mo.g))+' kg ぶんの重さ'])}
+  if(mo.m) rows.push(['重さ(質量)','地球の '+(mo.m>=1000?mo.m.toLocaleString('ja-JP'):mo.m)+' 倍']);
+  if(au){const mn=au*8.317; rows.push(['太陽の光が届くまで',mn<90?'約'+(mn<10?mn.toFixed(1):Math.round(mn))+'分':'約'+(mn/60).toFixed(1)+'時間'])}
+  for(const [k,v] of rows){const e=document.createElement('div'), sp=document.createElement('span'), b=document.createElement('b'); sp.textContent=k; b.textContent=v; e.appendChild(sp); e.appendChild(b); f2.appendChild(e)}
+  $('deep').textContent=mo.deep||''; $('deep').hidden=!mo.deep; $('deepBox').hidden=!rows.length&&!mo.deep; $('deepBox').open=false;
+  if(id==='sun'){$('list2Label').textContent='見どころへ ひとっとび'; for(const [nm,to,view] of SPOTS){const b=document.createElement('button'); b.className='chip'; b.type='button'; b.textContent=nm; b.addEventListener('click',()=>{focusOn(to); if(O[to].d.sat||to==='moon'||to==='iss') {} setTimeout(()=>VIEWS[view][1](O[to]),60)}); l2.appendChild(b)}}
   const cr=$('crumbs'); cr.innerHTML=''; const path=[id]; let q=o; while(q.parent){path.unshift(q.parent); q=O[q.parent]} if(id!=='sun') path.unshift('sun'); path.forEach((k,i)=>{const c=chip(k,i===path.length-1); if(k==='sun') c.textContent='太陽系'; cr.appendChild(c)});
   $('sheet').scrollTop=0; $('sheet').classList.remove('min','big');
 }
+let helloSeen=false; try{helloSeen=localStorage.getItem('hoshi.seen')==='1'}catch(e){}
+if(!helloSeen) $('hello').hidden=false;
+$('helloGo').addEventListener('click',()=>{$('hello').hidden=true; try{localStorage.setItem('hoshi.seen','1')}catch(e){}});
 $('handle').addEventListener('click',()=>{const c=$('sheet').classList; if(c.contains('min')){c.remove('min')} else if(c.contains('big')){c.remove('big');c.add('min')} else c.add('big')});
 const zs=$('zs'); let zHold=false; zs.addEventListener('input',()=>{C.want=C.lo*Math.pow(C.hi/C.lo,1-zs.value/1000); C.fly=null}); zs.addEventListener('pointerdown',()=>zHold=true); addEventListener('pointerup',()=>zHold=false);
 $('zin').addEventListener('click',()=>{C.want=clamp(C.want*.6,C.lo,C.hi);C.fly=null}); $('zout').addEventListener('click',()=>{C.want=clamp(C.want*1.65,C.lo,C.hi);C.fly=null});

@@ -71,6 +71,17 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;border-rad
 .gloss{margin:6px 0 12px} .gloss dt{color:var(--foil);font-weight:900;font-size:15px;margin-top:12px}
 .gloss dd{margin:3px 0 0;font-size:13px;line-height:1.7;font-weight:500}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px} .menu .btn{margin:0;font-size:14px;padding:11px 8px}
+.deep{margin:10px 0 4px;border:1px solid var(--edge);border-radius:10px;padding:8px 12px;background:var(--panel-2)}
+.deep summary{cursor:pointer;font-size:13px;color:var(--foil)}
+.deep p{font-size:13px;line-height:1.75;margin:8px 0 2px}
+.tblwrap{overflow-x:auto;margin:8px 0}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:7px 6px 7px 0;border-bottom:1px solid var(--edge);font-weight:500;vertical-align:top}
+.tbl th{font-size:11px;color:var(--soft);letter-spacing:.06em}
+.tbl td:nth-child(2){font-family:var(--mono);white-space:nowrap;color:var(--foil);font-weight:700}
+.row.big{grid-template-columns:30px 1fr auto;padding:13px 12px}
+.row.big .nm{font-size:16px}
+.row.big.first{border-color:var(--foil)}
 .steps{margin:10px 0 12px;padding-left:1.4em;display:grid;gap:8px;font-size:14px;line-height:1.65;font-weight:500}
 .steps b{color:var(--foil)}
 canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible{outline:2px solid var(--foil);outline-offset:2px}
@@ -138,17 +149,94 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <button class="btn" id="howOk" type="button">わかった</button>
     </section>
 
+    <section class="card" id="welcome" hidden>
+      <p class="eyebrow">WELCOME</p>
+      <h1>ツキオリへ ようこそ</h1>
+      <p class="lede">月へ行って、降りて、帰ってくる。その道のりを、自分で操縦しながら学ぶアプリです。</p>
+      <ol class="steps">
+        <li><b>操縦する</b> 軌道の実験、打ち上げ、月への出発、着陸、地球への帰還を、順に体験します。</li>
+        <li><b>実際のできごとを知る</b> 1966年のルナ9号から未来のアルテミスまで、9つの着陸と、機体やロケットの図鑑があります。</li>
+        <li><b>大人も深く</b> 結果の画面の「くわしく」で、数式や実際の数字を読めます。</li>
+      </ol>
+      <button class="btn" id="wGo" type="button">はじめる(月への旅へ)</button>
+      <button class="btn ghost" id="wMenu" type="button">メニューを見る</button>
+    </section>
+
     <section class="card" id="home" hidden>
-      <p class="eyebrow">LUNAR LANDING TIMELINE</p>
+      <p class="eyebrow">LUNAR EXPLORATION</p>
       <h1>ツキオリ</h1>
-      <p class="lede">1966年から未来まで、実際にあった月面着陸を年表順に追体験します。</p>
+      <p class="lede">月へ行って、降りて、帰ってくる。自分で操縦して学びます。</p>
+      <ul class="list">
+        <li><button class="row big first" id="voyBtn" type="button"><span class="yr">1</span><span class="nm">月への旅<small>はじめての人はここから。軌道・打ち上げ・月へ・帰還</small></span><span class="st" id="stVoy"></span></button></li>
+        <li><button class="row big" id="timeBtn" type="button"><span class="yr">2</span><span class="nm">月面着陸の年表<small>1966年から未来まで、9つの実際の着陸を操縦</small></span><span class="st" id="stTime"></span></button></li>
+        <li><button class="row big" id="booksBtn" type="button"><span class="yr">3</span><span class="nm">図鑑<small>着陸船9機とロケット8機を、立体で回して見る</small></span><span class="st">›</span></button></li>
+        <li><button class="row big" id="learnBtn" type="button"><span class="yr">4</span><span class="nm">学ぶ<small>重力の実験室、数字で見る月への道、用語集</small></span><span class="st">›</span></button></li>
+      </ul>
+      <div class="menu"><button class="btn ghost" id="howBtn" type="button">着陸のあそびかた</button><button class="btn ghost" id="aboutBtn" type="button">このアプリについて</button></div>
+    </section>
+
+    <section class="card" id="time" hidden>
+      <p class="eyebrow">LUNAR LANDING TIMELINE</p>
+      <h1>月面着陸の年表</h1>
+      <p class="lede">実際にあった着陸を、年代順に操縦します。前の任務に成功すると、次が開きます。</p>
       <ul class="list" id="missions"></ul>
       <p class="note" id="progress"></p>
-      <button class="btn" id="voyBtn" type="button">月への旅  打ち上げから月まで</button>
-      <div class="menu">
-        <button class="btn ghost" id="zukanBtn" type="button">着陸船図鑑</button><button class="btn ghost" id="rzBtn" type="button">ロケット図鑑</button><button class="btn ghost" id="labBtn" type="button">重力の実験室</button>
-        <button class="btn ghost" id="glossBtn" type="button">用語集</button><button class="btn ghost" id="howBtn" type="button">あそびかた</button>
-      </div>
+      <button class="btn ghost" id="timeHome" type="button">メニューにもどる</button>
+    </section>
+
+    <section class="card" id="books" hidden>
+      <p class="eyebrow">ENCYCLOPEDIA</p>
+      <h1>図鑑</h1>
+      <ul class="list">
+        <li><button class="row big" id="zukanBtn" type="button"><span class="yr">9</span><span class="nm">着陸船図鑑<small>ルナ9号、アポロ月着陸船、SLIM など。着陸に成功すると解説が開きます</small></span><span class="st">›</span></button></li>
+        <li><button class="row big" id="rzBtn" type="button"><span class="yr">8</span><span class="nm">ロケット図鑑<small>サターンV、H-IIA、SLS など。発射場に立てて見られます</small></span><span class="st">›</span></button></li>
+      </ul>
+      <button class="btn ghost" id="booksHome" type="button">メニューにもどる</button>
+    </section>
+
+    <section class="card" id="learn" hidden>
+      <p class="eyebrow">LEARN</p>
+      <h1>学ぶ</h1>
+      <ul class="list">
+        <li><button class="row big" id="labBtn" type="button"><span class="yr">g</span><span class="nm">重力の実験室<small>同じ着陸船を、月・火星・地球の重力で飛ばしてくらべる</small></span><span class="st">›</span></button></li>
+        <li><button class="row big" id="numBtn" type="button"><span class="yr">Δv</span><span class="nm">数字で見る月への道<small>月まで行って帰るのに、どれだけ速さを変える必要があるか</small></span><span class="st">›</span></button></li>
+        <li><button class="row big" id="glossBtn" type="button"><span class="yr">A</span><span class="nm">用語集<small>軟着陸、Δv、軌道速度、熱シールド など</small></span><span class="st">›</span></button></li>
+      </ul>
+      <button class="btn ghost" id="learnHome" type="button">メニューにもどる</button>
+    </section>
+
+    <section class="card" id="numbers" hidden>
+      <p class="eyebrow">DELTA-V BUDGET</p>
+      <h1>数字で見る月への道</h1>
+      <p class="lede">宇宙では、きょりよりも「速さをどれだけ変えるか(Δv)」が旅の大変さを決めます。</p>
+      <div class="tblwrap"><table class="tbl">
+        <thead><tr><th>区間</th><th>必要なΔv</th><th>めやす</th></tr></thead>
+        <tbody>
+          <tr><td>地上 → 地球を回る軌道</td><td>約9.4 km/s</td><td>約9分。重力と空気にさからう分をふくむ</td></tr>
+          <tr><td>地球の軌道 → 月へ向かう道</td><td>約3.1 km/s</td><td>噴射は約6分。月まで約3日</td></tr>
+          <tr><td>月のそばで減速 → 月の軌道</td><td>約0.9 km/s</td><td>減速しないと通りすぎる</td></tr>
+          <tr><td>月の軌道 → 月面</td><td>約2 km/s</td><td>約12分。空気がないので全部エンジンで</td></tr>
+          <tr><td>月面 → 月の軌道</td><td>約1.9 km/s</td><td>帰りの出発</td></tr>
+          <tr><td>月の軌道 → 地球へ向かう道</td><td>約0.9 km/s</td><td>地球まで約3日</td></tr>
+          <tr><td>地球の大気で減速</td><td>ほぼ 0</td><td>秒速約11kmを、エンジンではなく大気で消す</td></tr>
+        </tbody>
+      </table></div>
+      <p>合計は約18 km/sです。ロケットが得られるΔvは「噴射の速さ × ln(はじめの重さ ÷ 終わりの重さ)」で決まるため、必要なΔvが増えると、燃料は足し算ではなく、かけ算でふくらみます。アポロを運んだサターンVが打ち上げ時に約3,000トンあったのに、地球に帰ってきたのは約6トンの司令船だけだったのは、このためです。</p>
+      <p class="note">数値は代表的なめやすです。軌道やミッションによって変わります。</p>
+      <button class="btn ghost" id="numHome" type="button">もどる</button>
+    </section>
+
+    <section class="card" id="about" hidden>
+      <p class="eyebrow">ABOUT</p>
+      <h1>このアプリについて</h1>
+      <h2>表示について</h2>
+      <p>きょり、大きさ、時間は、遊びやすいように縮めてあります。機体やロケットは、実物の構成と特徴を基本的な形の組み合わせで再現したもので、精密な模型ではありません。任務の日付や記録は、各国の宇宙機関が公開している情報にもとづいています。</p>
+      <h2>データの保存</h2>
+      <p>進み具合(星の数や知識バッジ)は、この端末の中にだけ保存します。アカウントの登録はなく、名前や連絡先を集めることもありません。</p>
+      <h2>出典とライセンス</h2>
+      <p>地球の海岸線は Natural Earth(パブリックドメイン)。立体表示には three.js(MIT ライセンス)を使っています。書体は B612 Mono と Zen Kaku Gothic New(SIL Open Font License)です。</p>
+      <p class="note">このアプリは、NASA、JAXA その他の宇宙機関とは関係がなく、推奨を受けたものでもありません。</p>
+      <button class="btn ghost" id="aboutHome" type="button">メニューにもどる</button>
     </section>
 
     <section class="card sheet" id="zukan" hidden>
@@ -158,7 +246,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <h2>みどころ</h2>
       <p id="zLook"></p>
       <div class="btns"><button class="btn ghost" id="zPrev" type="button">◀ まえ</button><button class="btn ghost" id="zNext" type="button">つぎ ▶</button></div>
-      <button class="btn ghost" id="zHome" type="button">年表にもどる</button>
+      <button class="btn ghost" id="zHome" type="button">もどる</button>
     </section>
 
     <section class="card sheet" id="rz" hidden>
@@ -169,7 +257,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p id="rzLook"></p>
       <button class="btn" id="rzFly" type="button">このロケットで打ち上げる</button>
       <div class="btns"><button class="btn ghost" id="rzPrev" type="button">◀ まえ</button><button class="btn ghost" id="rzNext" type="button">つぎ ▶</button></div>
-      <button class="btn ghost" id="rzHome" type="button">年表にもどる</button>
+      <button class="btn ghost" id="rzHome" type="button">もどる</button>
     </section>
 
     <section class="card" id="vbrief" hidden>
@@ -186,7 +274,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p class="lede">着陸の前には、長い道のりがあります。地上から月を回る軌道まで、順にたどります。</p>
       <ul class="list" id="voyList"></ul>
       <p class="note">きょりや大きさ、時間は、見やすいように縮めてあります。</p>
-      <button class="btn ghost" id="voyHome" type="button">年表にもどる</button>
+      <button class="btn ghost" id="voyHome" type="button">もどる</button>
     </section>
 
     <section class="card" id="vres" hidden>
@@ -195,6 +283,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <div class="stars" id="vStars"></div>
       <p id="vText"></p>
       <p class="note" id="vStat"></p>
+      <details class="deep"><summary>くわしく(大人むけ)</summary><p id="vDeep"></p></details>
       <div class="btns"><button class="btn ghost" id="vRetry" type="button">もういちど</button><button class="btn" id="vNext" type="button">つぎへ</button></div>
       <button class="btn ghost" id="vBack" type="button">月への旅にもどる</button>
     </section>
@@ -204,14 +293,14 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <h1>重力の実験室</h1>
       <p class="lede">同じ着陸船とエンジンを、重力のちがう星で飛ばしてくらべます。</p>
       <ul class="list" id="labList"></ul>
-      <button class="btn ghost" id="labHome" type="button">年表にもどる</button>
+      <button class="btn ghost" id="labHome" type="button">もどる</button>
     </section>
 
     <section class="card" id="gloss" hidden>
       <p class="eyebrow">GLOSSARY</p>
       <h1>用語集</h1>
       <dl class="gloss" id="glossList"></dl>
-      <button class="btn ghost" id="glossHome" type="button">年表にもどる</button>
+      <button class="btn ghost" id="glossHome" type="button">もどる</button>
     </section>
 
     <section class="card" id="brief" hidden>
@@ -222,7 +311,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
       <p class="learn" id="bLearn"></p>
       <p class="note" id="bHow">下のランプが「着陸 OK」のまま、金色の光の柱の中に降りれば成功です。</p>
       <button class="btn" id="go" type="button">降下開始</button>
-      <button class="btn ghost" id="backHome" type="button">年表にもどる</button>
+      <button class="btn ghost" id="backHome" type="button">もどる</button>
     </section>
 
     <section class="card" id="result" hidden>
@@ -235,6 +324,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
         <div><span>使ったΔv</span><b id="sDv">0</b></div><div><span>噴射した時間</span><b id="sB">0</b></div><div><span>飛行時間</span><b id="sT">0</b></div>
       </div>
       <p class="note" id="dvNote">Δv は「速さをどれだけ変えたか」の合計です。本物の着陸では、月を回る軌道から地面まで約1,700 m/s 以上が必要です。</p>
+      <details class="deep" id="rDeepBox"><summary>くわしく(大人むけ)</summary><p id="rDeep"></p></details>
       <div id="quizBox">
         <h2>まめちしき</h2>
         <p id="rFact"></p>
@@ -244,7 +334,7 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
         <p class="note" id="qNote"></p>
       </div>
       <div class="btns"><button class="btn ghost" id="retry" type="button">もういちど</button><button class="btn" id="next" type="button">次の任務</button></div>
-      <button class="btn ghost" id="toHome" type="button">年表にもどる</button>
+      <button class="btn ghost" id="toHome" type="button">もどる</button>
     </section>
   </div>
   <div class="ctl" id="ctl" hidden>
@@ -254,7 +344,8 @@ canvas:focus-visible,.btn:focus-visible,.row:focus-visible,.choice:focus-visible
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>')</script>
 <script>
 (()=>{
 'use strict';
@@ -783,18 +874,33 @@ const sfx={
 
 /* ---------- screens ---------- */
 const starStr=n=>'★'.repeat(n)+'<em>'+'★'.repeat(3-n)+'</em>';
-function show(name){screen=name; for(const id of ['home','brief','result','how','zukan','lab','gloss','voy','vres','rz','vbrief']) $(id).hidden=id!==name; const fly=name==='fly'; document.querySelector('.hud').style.visibility=fly||name==='result'?'visible':'hidden'; $('panel').hidden=!fly; $('ctl').hidden=!(fly||name==='mini'); $('stick').hidden=true; if(fly){$('burn').textContent='噴射';pad.style.visibility='visible'}
+function show(name){screen=name; for(const id of ['home','brief','result','how','zukan','lab','gloss','voy','vres','rz','vbrief','time','books','learn','numbers','about','welcome']) $(id).hidden=id!==name; const fly=name==='fly'; document.querySelector('.hud').style.visibility=fly||name==='result'?'visible':'hidden'; $('panel').hidden=!fly; $('ctl').hidden=!(fly||name==='mini'); $('stick').hidden=true; if(fly){$('burn').textContent='噴射';pad.style.visibility='visible'}
   if(name!=='mini'&&name!=='vres') V=null; $('gl').style.visibility=V&&!(V.kind==='launch'&&G3)?'hidden':'visible'; promptText=''; $('prompt').hidden=true}
+const DEEP={
+ cannon:'円軌道の速さは v = √(GM/r) で決まります。地表すれすれなら秒速約7.9km(第一宇宙速度)、高度400kmの国際宇宙ステーションでは約7.7kmです。その√2倍にあたる秒速約11.2kmをこえると、地球の重力をふりきります(第二宇宙速度)。地表近くでは空気の抵抗でこの速さを出せないので、ロケットはまず空気のうすい高さまで上がります。',
+ launch:'ロケットが得られる速さの変化(Δv)は「噴射の速さ × ln(はじめの重さ ÷ 終わりの重さ)」で決まります(ツィオルコフスキーの式)。重さの比を大きくするしかないので、打ち上げ時の重さの約9割が燃料になり、空になった段を捨てる多段式が使われます。軌道の速さは約7.8km/sですが、重力や空気にさからう分をふくめると、約9.4km/sぶんのΔvが必要です。東向きに打ち上げるのは、地球の自転の速さ(赤道で秒速約0.46km)を上乗せできるからです。',
+ trans:'地球を回る軌道から月へ向かう噴射には約3.1km/s、月のそばで減速して月を回る軌道に入るには約0.9km/sのΔvが必要です。燃料がもっとも少なくてすむ道すじ(ホーマン遷移)は片道およそ5日かかりますが、アポロは少し多めに加速して約3日で着きました。何もしなければ月を回りこんで地球にもどる「自由帰還軌道」が選ばれたのは、エンジンが故障しても帰れるようにするためです。',
+ re:'月から帰る宇宙船は秒速約11kmで大気に入ります。アポロの司令船が通れる突入角のはばは、およそ−5.5度から−7.5度でした。カプセルは重心を少しずらしてあり、機体を回して揚力の向きを変えることで、減速の強さと着水地点を調整します(揚力と抵抗の比は約0.3)。アルテミスIの宇宙船オリオンは、一度大気の上にはね上がってから入り直す「スキップ再突入」を使い、熱とGをやわらげました。',
+ land:'実際の月着陸では、月を回る軌道(秒速約1.6km)から地面まで、約2km/sぶんのΔvを使います。そのほとんどは横向きの速さを消すためで、このゲームの「最後の100m」は全体のごく一部です。アポロの月着陸船は降下に約12分かけ、着陸時の重さの半分以上が降下用の燃料でした。アポロ11号では降下中に計算機が処理しきれなくなる警報(1202)が何度も出ましたが、地上の管制が「続行」と判断しました。',
+};
 function showHome(){
+  const total=M.reduce((a,m)=>a+(save.stars[m.id]||0),0), v=save.voy||{}, vs=['cannon','launch','trans','re'].reduce((a,k)=>a+(v[k]||0),0);
+  $('stVoy').textContent='★ '+vs+'/12'; $('stTime').textContent='★ '+total+'/'+M.length*3;
+  if(!S||screen==='fly'||screen==='mini'||screen==='zukan'||screen==='rz') newFlight(Math.min(M.length-1,M.findIndex((m,i)=>!save.stars[m.id]&&unlocked(i))>>>0)%M.length), S.state='idle';
+  show('home');
+}
+let pendingBrief=null;
+function openMission(i){ if(!save.seenHow){pendingBrief=i; show('how'); return} showBrief(i) }
+function showTime(){
   const ul=$('missions'); ul.innerHTML='';
   M.forEach((m,i)=>{const li=document.createElement('li'), b=document.createElement('button'), n=save.stars[m.id]||0, open=unlocked(i);
     b.className='row'; b.type='button'; b.disabled=!open;
     b.innerHTML=`<span class="yr">${m.year}</span><span class="nm">${m.name}<small>${m.who}${save.badge[m.id]?' ・ 知識バッジ':''}</small></span><span class="st">${open?starStr(n):'未開放'}</span>`;
-    b.addEventListener('click',()=>{wake();showBrief(i)}); li.appendChild(b); ul.appendChild(li)});
+    b.addEventListener('click',()=>{wake();openMission(i)}); li.appendChild(b); ul.appendChild(li)});
   const total=M.reduce((a,m)=>a+(save.stars[m.id]||0),0), badges=Object.keys(save.badge).length;
   $('progress').textContent=`★ ${total} / ${M.length*3}   知識バッジ ${badges} / ${M.length}`;
-  if(!S||screen!=='home') newFlight(Math.min(M.length-1,M.findIndex((m,i)=>!save.stars[m.id]&&unlocked(i))>>>0)%M.length), S.state='idle';
-  show('home');
+  if(!S) newFlight(0), S.state='idle';
+  show('time');
 }
 function showBrief(i){
   newFlight(i); S.state='idle'; const m=M[i];
@@ -806,6 +912,7 @@ function showResult(){
   const m=S.m, r=S.res, card=$('result'); card.classList.toggle('fail',!r.ok);
   $('rEyebrow').textContent=`${m.year}  ・  ${m.name}`;
   $('sV').textContent=r.vs.toFixed(1)+' m/s'; $('sF').textContent=Math.round(r.fuel*100)+'%'; $('sD').textContent=r.dist.toFixed(1)+' m'; $('sDv').textContent=S.dv.toFixed(0)+' m/s'; $('sB').textContent=S.burn.toFixed(1)+' 秒'; $('sT').textContent=S.time.toFixed(0)+' 秒';
+  $('rDeepBox').hidden=!r.ok||!!m.lab; $('rDeepBox').open=false; $('rDeep').textContent=DEEP.land;
   if(m.lab){$('rTitle').textContent=r.ok?'着陸成功':r.why; $('rStars').hidden=true; $('rText').textContent=m.labText; $('quizBox').hidden=true; $('next').hidden=true; show('result'); return}
   if(r.ok){
     let n=1; if(r.fuel>=.18&&r.vs<=2.2) n=2; if(n===2&&r.dist<=S.t.pw*.22) n=3;
@@ -831,9 +938,12 @@ function quiz(m){
 $('go').addEventListener('click',()=>{wake();launch()});
 $('retry').addEventListener('click',()=>{wake();launch()});
 $('next').addEventListener('click',()=>{wake();showBrief(Math.min(M.length-1,level+1))});
-$('backHome').addEventListener('click',showHome); $('toHome').addEventListener('click',showHome);
+$('backHome').addEventListener('click',showTime); $('toHome').addEventListener('click',()=>S&&S.m.lab?show('lab'):showTime());
+$('timeBtn').addEventListener('click',()=>{wake();showTime()}); $('booksBtn').addEventListener('click',()=>show('books')); $('learnBtn').addEventListener('click',()=>show('learn')); $('numBtn').addEventListener('click',()=>show('numbers')); $('aboutBtn').addEventListener('click',()=>show('about'));
+for(const id of ['timeHome','booksHome','learnHome','aboutHome']) $(id).addEventListener('click',showHome); $('numHome').addEventListener('click',()=>show('learn'));
+$('wGo').addEventListener('click',()=>{wake();save.welcomed=true;store();showVoy()}); $('wMenu').addEventListener('click',()=>{save.welcomed=true;store();showHome()});
 $('howBtn').addEventListener('click',()=>show('how'));
-$('quit').addEventListener('click',()=>{prompt(''); sfx.engine(false); V?showVoy():showHome()});
+$('quit').addEventListener('click',()=>{prompt(''); sfx.engine(false); V?showVoy():S&&S.m.lab?show('lab'):showTime()});
 let zi=0;
 function showZukan(i){
   zi=(i+M.length)%M.length; const m=M[zi], z=Z[m.id], got=(save.stars[m.id]||0)>0; newFlight(zi); S.state='idle'; S.x=S.t.pc; S.y=S.t.ph+2.2; S.vx=S.vy=0;
@@ -842,15 +952,15 @@ function showZukan(i){
   $('zLook').textContent=got?z.look:'この任務で着陸に成功すると、くわしい記録とみどころが読めます。機体はぐるりと見られます。';
   show('zukan'); $('zukan').scrollTop=0;
 }
-$('zukanBtn').addEventListener('click',()=>{wake();showZukan(0)}); $('zPrev').addEventListener('click',()=>showZukan(zi-1)); $('zNext').addEventListener('click',()=>showZukan(zi+1)); $('zHome').addEventListener('click',showHome);
+$('zukanBtn').addEventListener('click',()=>{wake();showZukan(0)}); $('zPrev').addEventListener('click',()=>showZukan(zi-1)); $('zNext').addEventListener('click',()=>showZukan(zi+1)); $('zHome').addEventListener('click',()=>show('books'));
 LABS.forEach(lab=>{const li=document.createElement('li'), b=document.createElement('button'); b.className='row'; b.type='button';
   b.innerHTML=`<span class="yr">${lab.g.toFixed(2)}</span><span class="nm">${lab.name}<small>${lab.sub}</small></span><span class="st">飛ばす</span>`;
   b.addEventListener('click',()=>{wake(); newFlight(0,Object.assign({},M[0],{id:'lab',lab:true,model:'apollo11',year:'実験室',name:lab.name+'の重力',g:lab.g,labText:lab.labText,start:{x:80,alt:lab.g>3?60:95,vx:0,vy:-2},fuel:lab.g>3?22:16})); show('fly')});
   li.appendChild(b); $('labList').appendChild(li)});
-$('labBtn').addEventListener('click',()=>show('lab')); $('labHome').addEventListener('click',showHome);
+$('labBtn').addEventListener('click',()=>show('lab')); $('labHome').addEventListener('click',()=>show('learn'));
 for(const [k,v] of GLOSS){const dt=document.createElement('dt'), dd=document.createElement('dd'); dt.textContent=k; dd.textContent=v; $('glossList').appendChild(dt); $('glossList').appendChild(dd)}
-$('glossBtn').addEventListener('click',()=>show('gloss')); $('glossHome').addEventListener('click',showHome);
-$('howOk').addEventListener('click',()=>{save.seenHow=true;store();showHome()});
+$('glossBtn').addEventListener('click',()=>show('gloss')); $('glossHome').addEventListener('click',()=>show('learn'));
+$('howOk').addEventListener('click',()=>{save.seenHow=true;store(); if(pendingBrief!==null){const i=pendingBrief;pendingBrief=null;showBrief(i)} else showHome()});
 
 /* ---------- input: thrust button + tilt slider (two thumbs), keyboard, and press-drag on the scene ---------- */
 function sync(){input.thrust=src.cv||src.btn||src.key; input.tilt=src.padTilt!==null?src.padTilt:src.cv?src.cvTilt:src.keyTilt; $('burn').classList.toggle('on',input.thrust)}
@@ -1216,27 +1326,27 @@ function transDraw(){
   g.restore();
   if(screen!=='mini'){g.fillStyle='rgba(3,4,7,.55)';g.fillRect(0,0,W,H)}
 }
-const VOY=[{id:'cannon',name:'軌道ってなに?',sub:'大砲の実験で、地球を一周する速さをさがす',go:()=>showVb('cannon')},{id:'launch',name:'打ち上げ',sub:'地球を回る軌道に乗せる',go:()=>showVb('launch')},{id:'trans',name:'月へ向かう',sub:'月の先回りをして出発し、着いたら逆噴射',go:()=>showVb('trans')},{id:'land',name:'月面に降りる',sub:'年表の9つの任務へ',go:()=>showHome()},{id:'re',name:'地球へ帰る',sub:'大気圏に突入し、パラシュートで着水',go:()=>showVb('re')}];
+const VOY=[{id:'cannon',name:'軌道ってなに?',sub:'大砲の実験で、地球を一周する速さをさがす',go:()=>showVb('cannon')},{id:'launch',name:'打ち上げ',sub:'地球を回る軌道に乗せる',go:()=>showVb('launch')},{id:'trans',name:'月へ向かう',sub:'月の先回りをして出発し、着いたら逆噴射',go:()=>showVb('trans')},{id:'land',name:'月面に降りる',sub:'年表の9つの任務へ',go:()=>showTime()},{id:'re',name:'地球へ帰る',sub:'大気圏に突入し、パラシュートで着水',go:()=>showVb('re')}];
 function showVoy(){ save.voy=save.voy||{}; const ul=$('voyList'); ul.innerHTML='';
   VOY.forEach((s,i)=>{const li=document.createElement('li'), b=document.createElement('button'); b.className='row'; b.type='button';
     b.innerHTML=`<span class="yr">${i+1}</span><span class="nm">${s.name}<small>${s.sub}</small></span><span class="st">${s.id==='land'?'年表へ':starStr(save.voy[s.id]||0)}</span>`; b.addEventListener('click',()=>{wake();s.go()}); li.appendChild(b); ul.appendChild(li)});
   show('voy');
 }
 function showVres(){ const d=V.done, k=V.kind; save.voy=save.voy||{}; if(d.ok){save.voy[k]=Math.max(save.voy[k]||0,d.stars);store()}
-  $('vres').classList.toggle('fail',!d.ok); $('vEyebrow').textContent='月への旅  ・  '+VB[k][0]; $('vTitle').textContent=d.title; $('vStars').hidden=!d.ok; $('vStars').innerHTML=starStr(d.stars); $('vText').textContent=d.text; $('vStat').textContent=d.stat;
+  $('vres').classList.toggle('fail',!d.ok); $('vEyebrow').textContent='月への旅  ・  '+VB[k][0]; $('vTitle').textContent=d.title; $('vStars').hidden=!d.ok; $('vStars').innerHTML=starStr(d.stars); $('vText').textContent=d.text; $('vStat').textContent=d.stat; $('vDeep').textContent=DEEP[k]; $('vDeep').parentNode.open=false; $('vDeep').parentNode.hidden=!d.ok;
   $('vNext').hidden=!d.ok||k==='re'; $('vNext').textContent=k==='cannon'?'つぎへ: 打ち上げ':k==='launch'?'つぎへ: 月へ向かう':'つぎへ: 月面に降りる'; show('vres'); }
 $('voyBtn').addEventListener('click',()=>{wake();showVoy()}); $('voyHome').addEventListener('click',showHome); $('vBack').addEventListener('click',showVoy);
 $('vRetry').addEventListener('click',()=>{wake(); VB[V.kind][2]()});
 $('vbGo').addEventListener('click',()=>{wake(); VB[vbKind][2]()}); $('vbBack').addEventListener('click',showVoy);
-$('rzBtn').addEventListener('click',()=>{wake();showRz(rzi)}); $('rzPrev').addEventListener('click',()=>showRz(rzi-1)); $('rzNext').addEventListener('click',()=>showRz(rzi+1)); $('rzHome').addEventListener('click',showHome); $('rzFly').addEventListener('click',()=>{wake(); save.rocket=RIDS[rzi]; store(); showVb('launch')}); $('vNext').addEventListener('click',()=>{wake(); V.kind==='cannon'?showVb('launch'):V.kind==='launch'?showVb('trans'):showHome()});
+$('rzBtn').addEventListener('click',()=>{wake();showRz(rzi)}); $('rzPrev').addEventListener('click',()=>showRz(rzi-1)); $('rzNext').addEventListener('click',()=>showRz(rzi+1)); $('rzHome').addEventListener('click',()=>show('books')); $('rzFly').addEventListener('click',()=>{wake(); save.rocket=RIDS[rzi]; store(); showVb('launch')}); $('vNext').addEventListener('click',()=>{wake(); V.kind==='cannon'?showVb('launch'):V.kind==='launch'?showVb('trans'):showTime()});
 
 /* ---------- boot ---------- */
 function resize(){const r=cv.getBoundingClientRect(); W=Math.max(200,r.width); H=Math.max(240,r.height); dpr=Math.min(window.devicePixelRatio||1,3); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); if(G3){G3.r.setPixelRatio(Math.min(dpr,2));G3.r.setSize(W,H,false)}}
 let last=0;
 function frame(ts){const dt=Math.min(.05,(ts-last)/1000||0); last=ts; if(V){V.step(dt); V.draw()} else if(screen==='rz'&&G3){rzT+=dt; siteRender(0,0,rzT)} else {if(S.state==='idle'){S.time+=dt} else step(dt); hud(); draw(dt)} requestAnimationFrame(frame)}
-init3d(); showHome(); if(!save.seenHow) show('how'); resize(); addEventListener('resize',resize);
+init3d(); showHome(); if(!save.welcomed&&!Object.keys(save.stars).length) show('welcome'); resize(); addEventListener('resize',resize);
 if(window.ResizeObserver) new ResizeObserver(resize).observe(cv);
 requestAnimationFrame(frame);
-window.__tsuki={get V(){return V},startLaunch,startTransfer,startRe,startCannon,showRz,guideP,src,M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
+window.__tsuki={showTime,showHome,get V(){return V},startLaunch,startTransfer,startRe,startCannon,showRz,guideP,src,M,get S(){return S},input,step,launch,showBrief,ground,get screen(){return screen},save};
 })();
 </script>
