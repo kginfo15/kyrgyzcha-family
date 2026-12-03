@@ -27,6 +27,10 @@ p47SaveKnown=function(){var r=_p50SaveKnown.apply(this,arguments);p50Schedule();
 function p50Schedule(){if(!P50.coll)return;clearTimeout(P50.timer);P50.timer=setTimeout(p50Flush,4000);}
 async function p50Flush(){
   if(!P50.coll||P50.busy)return;
+  /* 2026-12-03：最初のクラウド読み込みが終わる前に保存しない。
+     前は読み込みが遅いと（4秒以上）、端末の空に近い設定でクラウドの設定を上書きしてしまい、
+     選んだ「学ぶ目的」などが消えて、開くたびに選ぶ画面が出ることがあった */
+  if(!P50.ready){clearTimeout(P50.timer);P50.timer=setTimeout(p50Flush,2000);return;}
   P50.busy=true;clearTimeout(P50.timer);
   try{
     var pl=p50Payloads(),ids=Object.keys(pl),changed=false,tooBig="";
@@ -72,11 +76,12 @@ async function p50Init(){
     });
     clearTimeout(to);
     lset(P50.metaKey,P50.meta);
-    P50.state="cloud";P50.err="";P50.lastAt=Date.now();
+    P50.state="cloud";P50.err="";P50.lastAt=Date.now();P50.ready=1;
     if(adopted){_p50SaveAll();toast("クラウドの記録を読み込みました");render();}
     p50Flush();
     document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")p50Flush();});
   }catch(e){clearTimeout(to);P50.state="local";P50.err="クラウドに接続できませんでした";}
+  P50.ready=1;                                   /* 読み込みが終わった（成功・失敗どちらでも）→ ここから保存してよい */
   if(ui.bnav==="settings")render();
 }
 setTimeout(p50Init,0);

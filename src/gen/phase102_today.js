@@ -178,9 +178,7 @@ if(typeof p85HomeHtml==="function"&&p102Ru()){
       /* 項目ごとの細い進みぐあいの棒 */
       P.forEach(function(it){var x=it.p102;if(!x||x.bin||it.done||!x.n)return;var pct=Math.round(x.n/x.g*100);
         h=h.replace('data-val="'+esc(it.act)+'"><span class="p85c-num">','data-val="'+esc(it.act)+'" style="--p102:'+pct+'%"><span class="p85c-num">');});
-      /* 目的とレベルを選び直す入口（このあとシートの中だけ） */
-      var S=p102S();
-      h+='<button type="button" class="p102-pur" data-act="p102pur"><span>学ぶ目的</span><b>'+(S.pur?P102_PUR[S.pur]:'まだ選んでいません')+(S.lv!=null?' ・ '+P102_LV[S.lv]:'')+'</b><em>選び直す ›</em></button>';
+      /* 目的の選び直しは 2026-12-03 から「設定」だけに移した（Yuta：一度選んだら設定からしか変えない） */
     }catch(_){}
     return h;
   };
@@ -296,7 +294,7 @@ function p102ObShow(){var m=document.getElementById("p102onb");if(!m){m=document
 function p102ObOpen(re){var S=p102S(),mn=30;try{mn=p85Set().min;}catch(_){}P102.ob={step:0,re:!!re,pur:S.pur||null,lv:S.lv==null?null:S.lv,min:mn};p102ObShow();}
 function p102ObEnd(){
   var O=P102.ob,S=p102S();if(!O)return;
-  if(O.pur)S.pur=O.pur;if(O.lv!=null)S.lv=O.lv;S.at=S.at||Date.now();
+  if(O.pur)S.pur=O.pur;if(O.lv!=null)S.lv=O.lv;S.at=S.at||Date.now();S.asked=1;try{lset(P102_ASKED,true);}catch(_){}
   try{if(O.min)p85Set().min=O.min;}catch(_){}
   try{var c=typeof p85Crs==="function"&&p85Crs();if(c&&O.pur)c.pur=O.pur;}catch(_){}
   settings.p83Onb=1;try{lset(K.onb,true);}catch(_){}
@@ -319,22 +317,48 @@ document.addEventListener("click",function(e){
   if(v==="test"){p102ObEnd();try{p58Start(O.lv>=3?"A2":"A1");}catch(_){}return;}
   if(v==="home"){p102ObEnd();try{render();}catch(_){}return;}
 },true);
+/* 「設定」に「学ぶ目的」の行を出す（2026-12-03：選び直しはここからだけ） */
+if(typeof renderSettings==="function"){var _p102Set=renderSettings;renderSettings=function(embed){
+  var h=String(_p102Set.apply(this,arguments));if(embed||!p102Ru())return h;
+  try{var S=p102S(),mn=30;try{mn=p85Set().min;}catch(_){}
+    var row='<div class="p96-grp p102-setg"><div class="p60-dirl">学ぶ目的</div>'+
+      '<button type="button" class="p102-pur p102-setrow" data-act="p102pur"><span>目的</span><b>'+(S.pur?P102_PUR[S.pur]:'まだ選んでいません')+(S.lv!=null?' ・ '+P102_LV[S.lv]:'')+' ・ 1日'+mn+'分</b><em>変える ›</em></button></div>';
+    var i=h.indexOf('<div class="p96-head">');
+    if(i>=0){var j=h.indexOf('</div>',h.indexOf('</b>',i))+6;h=h.slice(0,j)+row+h.slice(j);}else h=row+h;
+  }catch(_){}
+  return h;};}
 /* 初めての人（学習記録なし）は、元の説明スライドの代わりにこの案内を出す */
 if(typeof renderOnboardHost==="function"){
   var _p102Onb=renderOnboardHost;
   renderOnboardHost=function(){
     var r=_p102Onb.apply(this,arguments);
     try{if(p102Ru()){var host=document.getElementById("onboardHost");
-      if(host&&host.innerHTML.trim()){host.innerHTML="";if(!P102.ob)p102ObOpen(false);}}}catch(_){}
+      if(host&&host.innerHTML.trim()){host.innerHTML="";
+        /* 目的をもう選んでいる人（端末の印が消えただけ）には出さない。クラウドを読み終えるまでは判断しない */
+        if(p102Chosen()){settings.p83Onb=1;try{lset(K.onb,true);}catch(_){}}
+        else if(!P102.ob&&p102CloudReady())p102ObOpen(false);}}}catch(_){}
     return r;
   };
 }
-/* 前から使っている人：目的をまだ選んでいなければ、一度だけ聞く（「あとで」でも二度は聞かない） */
+/* 前から使っている人：目的をまだ選んでいなければ、一度だけ聞く（「あとで」でも二度は聞かない）
+   2026-12-03 Yuta「開くたびに学びたいことの項目が出てくるときがある」→ 原因と直し方：
+   ・クラウドの設定を読み込むと settings.p102 は新しい入れ物に置きかわる。前は読み込む前の古い入れ物（S）を見ていたので、
+     クラウドには目的が保存されていても「まだ選んでいない」と判断して出していた。「聞いた」印も古い入れ物に書いて消えていた。
+     → 判定のたびに p102S() で今の入れ物を見る。
+   ・クラウドの読み込みが12秒を過ぎて失敗扱いになったときも、空の端末データで判断して出していた。
+     → クラウドを読み終えたとき（またはクラウドを使わない環境）だけ判断する。
+   ・念のため「聞いた・選んだ」印を端末にも残し、どちらかにあれば二度と自動では出さない。変更は設定の「学ぶ目的」から。 */
+var P102_ASKED=K.set+"_p102asked";
+function p102CloudReady(){if(typeof P50==="undefined")return true;
+  if(P50.state==="cloud")return true;
+  return P50.state==="local"&&!P50.err;}             /* クラウドを使わない環境（ログインなし等）。接続失敗のときは判断しない */
+function p102Chosen(){var S=p102S();return !!(S.pur||S.asked||lget(K.set+"_p102asked",false));}
 setTimeout(function(){
-  try{if(!p102Ru())return;var S=p102S();
-    var wait=function(){if(typeof P50!=="undefined"&&P50.state==="connecting"){setTimeout(wait,800);return;}
-      if(S.pur||S.asked||P102.ob)return;if(!(settings.p83Onb||(typeof p83HasData==="function"&&p83HasData())))return;
-      S.asked=1;p102Save();p102ObOpen(true);};
+  try{if(!p102Ru())return;var n=0;
+    var wait=function(){
+      if(typeof P50!=="undefined"&&(P50.state==="connecting"||!p102CloudReady())){if(++n<60)setTimeout(wait,1000);return;}
+      if(p102Chosen()||P102.ob)return;if(!(settings.p83Onb||(typeof p83HasData==="function"&&p83HasData())))return;
+      p102S().asked=1;try{lset(P102_ASKED,true);}catch(_){}p102Save();p102ObOpen(true);};
     setTimeout(wait,1500);
   }catch(_){}
 },0);
@@ -346,6 +370,7 @@ setTimeout(function(){
   '.p85c-it[style*="--p102"]{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent) var(--p102),transparent var(--p102))}'+
   '.p102-pur{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:48px}.p102-pur *{pointer-events:none}'+
   '.p102-pur span{font-size:12px;color:var(--muted);flex:0 0 auto}.p102-pur b{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p102-pur em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent);flex:0 0 auto}'+
+  '.p102-setg .p102-pur{margin-top:0}.p102-setrow b{white-space:normal}'+
   '.p102-tl{font-weight:800;color:var(--accent)}.p102-inl{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:12.5px;color:var(--muted);min-width:0}.p102-inl b{color:var(--accent);font-weight:800;flex:0 0 auto}.p102-inl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p102-inl em{font-style:normal;font-weight:800;color:#fff;background:#C0392B;border-radius:999px;padding:1px 8px;font-size:11px}#p102bar{position:fixed;left:50%;top:calc(4px + env(safe-area-inset-top));transform:translate(-50%,-160%);z-index:150;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);box-sizing:border-box;padding:6px 12px;border-radius:999px;background:var(--card,#fff);border:1px solid var(--line,#ddd);box-shadow:0 6px 18px -10px rgba(0,0,0,.5);font-size:12px;color:var(--muted,#777);pointer-events:none;transition:transform .3s;white-space:nowrap}'+
   '#p102bar.show{transform:translate(-50%,0)}#p102bar b{color:var(--accent,#0a84ff);font-weight:800}#p102bar span{overflow:hidden;text-overflow:ellipsis}#p102bar em{font-style:normal;font-weight:800;color:#fff;background:#C0392B;border-radius:999px;padding:1px 8px;font-size:11px}'+
   '.p102-adv{display:flex;align-items:center;gap:8px;margin:8px 16px 0;padding:7px 10px 7px 12px;border-radius:12px;border:1.5px solid var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent);font-size:12.5px;color:var(--ink)}'+
