@@ -21493,21 +21493,33 @@ function g3Ok(){if(G3_OK!==null)return G3_OK;try{var c=document.createElement("c
 
 /* ---------------- 飾り ---------------- */
 var GOLD="#F2C230",DARK="#2B2233";
-function eyes(H,hr,o,fx,fy,fz,R){/* 目：瞳（色）＋黒目＋白い光。closed なら細い線。R があれば まばたき用に覚える */
+function eyes(H,hr,o,fx,fy,fz,R){/* 目：白目のふち＋瞳（色、下が明るい）＋黒目＋光2つ＋上まぶたの線。closed なら細い線。R があれば まばたき用に覚える
+  2026-12-03 描き直し：目の向きを顔の表面に合わせ（前は逆に傾いていて、横から見ると魚の目のようだった）、
+  上まぶたの線（アニメ風の太い線）とまつげ、瞳の下の明るい色、ほっぺを足した */
   var J=1-(o.a||0),es=o.es||1;
   [-1,1].forEach(function(sd){
-    if(o.closed){S(H,"tor:.25",DARK,[hr*fx,hr*fy+hr*.04,sd*hr*fz],[hr*.12*es,hr*.1,hr*.12*es],[0,sd*.5,Math.PI/2],{ol:0});if(J>.4)S(H,"sph","#F6A8A8",[hr*(fx-.1),hr*(fy-.28),sd*hr*(fz+.12)],[hr*.05,hr*.06,hr*.1],[0,sd*.6,0],{ol:0,al:.85});return;}
-    var ey=hr*.17*(1+.25*J)*es,ex=hr*.1*es,ez=hr*.13*(1+.15*J)*es,list=[];
-    var nl=Math.hypot(fx,fy,fz)||1,nx=fx/nl,nz=fz/nl;
-    if(o.eyec){list.push(S(H,"sph",o.eyec,[hr*fx,hr*fy,sd*hr*fz],[ex,ey,ez],[0,sd*.5,0],{ol:0}));
-      list.push(S(H,"sph","#14101A",[hr*fx+nx*ex*.5,hr*fy,sd*(hr*fz+nz*ex*.5)],[ex*.62,ey*(o.slit?.88:.66),ez*(o.slit?.26:.62)],[0,sd*.5,0],{ol:0}));}
-    else list.push(S(H,"sph","#1E1A24",[hr*fx,hr*fy,sd*hr*fz],[ex,ey,ez],[0,sd*.5,0],{ol:0}));
-    list.push(S(H,"sph","#FFFFFF",[hr*fx+nx*ex*.8,hr*fy+ey*.38,sd*(hr*fz+nz*ex*.8)-sd*ez*.25],[hr*.045*es,hr*.055*es,hr*.045*es],[0,0,0],{ol:0,em:.5}));
-    list.push(S(H,"sph","#FFFFFF",[hr*fx+nx*ex*.85,hr*fy-ey*.38,sd*(hr*fz+nz*ex*.85)-sd*ez*.1],[hr*.022*es,hr*.026*es,hr*.022*es],[0,0,0],{ol:0,em:.5}));
-    if(o.lid){/* 眠そうなまぶた */S(H,"sph",o.lidc||"#E8B48A",[hr*(fx-.01),hr*(fy+.09),sd*hr*fz],[ex*1.15,ey*.62,ez*1.15],[0,sd*.5,0],{ol:0});}
+    var th=-sd*Math.atan2(fz,fx),cy=Math.cos(th),sy=Math.sin(th);
+    /* 目のまわりの点（目の中の座標 lx,ly,lz → 頭の座標） */
+    var C=[hr*fx,hr*fy,sd*hr*fz],TP=function(lx,ly,lz){return [C[0]+cy*lx+sy*lz,C[1]+ly,C[2]-sy*lx+cy*lz];};
+    if(o.closed){S(H,"tor:.25",DARK,[hr*fx,hr*fy+hr*.04,sd*hr*fz],[hr*.12*es,hr*.1,hr*.12*es],[0,th,Math.PI/2],{ol:0});if(J>.4||o.blush)S(H,"sph","#F6A8A8",[hr*(fx-.1),hr*(fy-.28),sd*hr*(fz+.12)],[hr*.05,hr*.06,hr*.1],[0,th,0],{ol:0,al:.85});return;}
+    var ey=hr*.17*(1+.25*J)*es,ex=hr*.07*es,ez=hr*.13*(1+.15*J)*es,list=[];
+    if(o.eyec){list.push(S(H,"sph","#FFFFFF",C,[ex*.9,ey*1.02,ez*1.04],[0,th,0],{ol:0}));
+      list.push(S(H,"sph",o.eyec,TP(ex*.18,0,0),[ex*.86,ey*.92,ez*.86],[0,th,0],{ol:0}));
+      list.push(S(H,"sph",o.eyec2||"#FFF2B8",TP(ex*.3,-ey*.42,0),[ex*.6,ey*.36,ez*.56],[0,th,0],{ol:0,al:.55}));
+      list.push(S(H,"sph","#14101A",TP(ex*.42,ey*.04,0),[ex*.62,ey*(o.slit?.84:.6),ez*(o.slit?.22:.56)],[0,th,0],{ol:0}));}
+    else{list.push(S(H,"sph","#1E1A24",C,[ex,ey,ez],[0,th,0],{ol:0}));
+      list.push(S(H,"sph","#4A3A5A",TP(ex*.32,-ey*.45,0),[ex*.6,ey*.34,ez*.6],[0,th,0],{ol:0,al:.8}));}
+    /* 光：大きいのを上に、小さいのを下に */
+    list.push(S(H,"sph","#FFFFFF",TP(ex*.92,ey*.36,-sd*ez*.22),[hr*.05*es,hr*.06*es,hr*.05*es],[0,0,0],{ol:0,em:.6}));
+    list.push(S(H,"sph","#FFFFFF",TP(ex*.92,-ey*.4,sd*ez*.2),[hr*.024*es,hr*.028*es,hr*.024*es],[0,0,0],{ol:0,em:.6}));
+    /* 上まぶたの線：目のふちの上半分に、太めの線。外側の端は少しはね上げる（まつげ） */
+    if(o.lash!==0){var lw=ey*.12;for(var q=0;q<=18;q++){var ph=(.12+q/18*.76)*Math.PI,lz=ez*1.04*Math.cos(ph)*-sd,ly=ey*1.03*Math.sin(ph)+(o.cool?(sd*lz/ez)*ey*.12:0);
+        list.push(S(H,"sph",o.lashc||"#2A1E24",TP(ex*.5,ly,lz),[lw*.85,lw*(.75+.45*Math.sin(q/18*Math.PI)),lw*1.7],[0,0,0],{ol:0}));}
+      var oz=ez*1.04*Math.cos(.14*Math.PI)*sd;if(!o.cool)list.push(S(H,"sph",o.lashc||"#2A1E24",TP(ex*.45,ey*.62,oz+sd*ez*.06),[lw*.7,lw*.7,lw*1.6],[sd*.9,0,0],{ol:0}));}
+    if(o.lid){/* 眠そうなまぶた */S(H,"sph",o.lidc||"#E8B48A",TP(-ex*.05,ey*.52,0),[ex*1.25,ey*.6,ez*1.15],[0,th,0],{ol:0});}
     if(R)list.forEach(function(n){R.eyes.push({n:n,y:n.s[1]});});
-    if(o.brow)S(H,"box",o.browc||"#3A2A1A",[hr*(fx-.02),hr*(fy+.2*es+(o.cool?0:.03)),sd*hr*fz],[hr*.12,hr*.03,hr*.1],[o.cool?-sd*.3:sd*.2,sd*.5,-.25],{ol:0});
-    if(!o.brow&&!o.nob2&&J>.35)S(H,"sph","#F6A8A8",[hr*(fx-.08),hr*(fy-.3),sd*hr*(fz+.12)],[hr*.05,hr*.06,hr*.1],[0,sd*.6,0],{ol:0,al:.7});
+    if(o.brow)S(H,"box",o.browc||"#3A2A1A",TP(-ex*.2,ey*1.25+hr*(o.cool?0:.04),0),[hr*.03,hr*.03,ez*.95],[o.cool?-sd*.3:sd*.2,th,-.25],{ol:0});
+    if((o.blush||(!o.brow&&!o.nob2&&J>.35))&&!o.cool)S(H,"sph","#F7A0A8",TP(-ex*.6,-ey*1.25,sd*ez*.35),[hr*.035,hr*.06,hr*.11],[0,th,0],{ol:0,al:.6});
   });}
 /* カルパック（ак калпак）：白いフェルトの高い帽子。4枚をはぎ合わせた縫い目に黒い刺しゅう、
    黒いビロードの縁は前と後ろで割れていて、外へ反り返る。てっぺんに小さな房。
@@ -21545,7 +21557,7 @@ function bQuad(o){
   var a=o.a||0,J=1-a,R={t:"quad",legs:[],tail:[],wings:[],ears:[],eyes:[],o:o},root=N();
   if(o.cool==null&&CUR_COOL&&!o.rider){o.cool=1;if(o.brow==null){o.brow=1;o.browc=o.browc||(o.stripe||DARK);}}
   /* 2026-11-28 その3：頭と目を大きく、胴は1つのなめらかなカプセル、足は短め（育つと少しのびる） */
-  var cr=.17*(o.bh||1)*(1+.14*J),pr=cr*(o.hip||.92),L=(.05+.1*a)*(o.len||1),hr=(.21+.09*J)*(o.head||1)*(o.cool?.92:1);if(o.es==null)o.es=o.cool?1.2:1.45;
+  var cr=.17*(o.bh||1)*(1+.14*J),pr=cr*(o.hip||.92),L=(.05+.1*a)*(o.len||1),hr=(.21+.09*J)*(o.head||1)*(o.cool?.92:1);if(o.es==null)o.es=o.cool?1.05:1.22;if(o.blush==null)o.blush=!o.cool;
   var lgl=(.07+.12*a)*(o.leg||1),by=lgl+cr*.8,cy=(o.chY||0)*cr,py=(o.hipY||0)*cr,col=o.col,bel=o.bel||col;
   var B=S(root,null,null,[0,by,0]);R.body=B;R.by=by;R.bR=cr;R.L=L+cr*.3;R.cr=cr;
   /* 胴 */
@@ -21576,6 +21588,14 @@ function bQuad(o){
   S(M,"sph",o.snc2||bel,[ml*.42,-hr*.17*mw,0],[ml*.5+hr*.18,hr*.2*mw,hr*.33*mw],[0,0,0],{ol:0});
   var nx=ml+hr*.24;
   S(M,"sph",o.nose||DARK,[nx,hr*.1*mw,0],[hr*.09,hr*.075,hr*(o.ear==="horse"?.2:.12)*mw],[0,0,0],{ol:0});
+  S(M,"sph","#FFFFFF",[nx+hr*.035,hr*.14*mw,hr*.03],[hr*.025,hr*.018,hr*.035],[0,0,0],{ol:0,em:.5});/* 鼻の光 */
+  /* 口：鼻から下へ短い線、そこから左右へ笑った口（鼻づらの表面にそって点をならべる） */
+  if(!o.omega&&o.ear!=="horse"&&o.ear!=="yak"&&o.ear!=="drag"&&o.ear!=="sheep"){var mcx=ml*.5,mrx=ml*.55+hr*.26,mry=hr*.37*mw,mrz=hr*.43*mw,mlw=hr*.022;
+    var onS=function(y,z){var t=1-Math.pow(y/mry,2)-Math.pow(z/mrz,2);return [mcx+mrx*Math.sqrt(Math.max(.02,t))+mlw*.3,y,z];};
+    var mpts=[];for(var mq=0;mq<=3;mq++)mpts.push(onS(hr*(.03-.1*mq/3)*mw,0));
+    [-1,1].forEach(function(sd){for(var mq2=1;mq2<=6;mq2++){var u=mq2/6;mpts.push(onS(hr*(-.07-.06*Math.sin(u*Math.PI*.9)+.02*u)*mw,sd*hr*.17*u*mw));}});
+    mpts.forEach(function(q){S(M,"sph","#3A2228",q,[mlw,mlw,mlw*1.2],[0,0,0],{ol:0});});
+    if(o.tongue&&!o.cool){var tq=onS(-hr*.16*mw,0);S(M,"sph","#F28A9A",[tq[0]-mlw,tq[1],0],[hr*.04,hr*.06,hr*.07],[0,0,-.3],{ol:0});}}
   if(o.ear==="horse"||o.ear==="drag"||o.ear==="yak")[-1,1].forEach(function(sd){S(M,"sph","#2B2233",[nx-hr*.02,hr*.02,sd*hr*.2*mw],[hr*.05,hr*.06,hr*.04],[0,0,0],{ol:0});});
   if(o.omega)[-1,1].forEach(function(sd){S(M,"tor:.3",DARK,[nx-hr*.04,-hr*.06,sd*hr*.06],[hr*.055,hr*.055,hr*.055],[Math.PI/2,0,0],{ol:0});});
   if(o.whisk)[-1,1].forEach(function(sd){for(var w2=0;w2<3;w2++)S(M,"box",o.wkc||"#FFFFFF",[nx*.6,-hr*.02+w2*hr*.045,sd*hr*.42*mw],[hr*.28,.0016,.0016],[0,sd*(.3-w2*.12),.1-w2*.12],{ol:0,al:.75});});
@@ -21687,7 +21707,7 @@ function bBird(o){
     S(B,"sph",o.col,[0,0,0],[.26*s,.27*s,.25*s]);for(var f=0;f<7;f++){var fa=f/7*Math.PI*2;S(B,"sph",o.col,[Math.cos(fa)*.2*s,-.05*s+Math.sin(f*1.7)*.08*s,Math.sin(fa)*.2*s],[.09*s,.09*s,.09*s]);}
     var H=S(B,null,null,[.06*s,.22*s,0]);R.head=H;R.hr=.17*s;S(H,"sph",o.col,[0,0,0],[.18*s,.17*s,.18*s]);
     S(H,"tube:0","#E8B923",[.15*s,-.02*s,0],[.045*s,.09*s,.04*s],[0,0,-1.75]);
-    eyes(H,.18*s,{a:0,closed:o.closed},.62,.25,.5);
+    eyes(H,.18*s,{a:0,closed:o.closed,es:1.15,blush:1},.72,.22,.42);
     [-1,1].forEach(function(sd){var w=S(B,null,null,[0,.05*s,sd*.22*s],[1,1,1],[sd*.9,0,0]);S(w,"sph",o.col,[0,0,sd*.07*s],[.12*s,.03*s,.09*s]);R.wings.push({n:w,sd:sd,fold:.9});
       var lp=S(B,null,null,[0,-.2*s,sd*.08*s]);S(lp,"tube:.7","#E8B923",[0,0,0],[.022*s,.1*s,.022*s],[0,0,Math.PI]);S(lp,"sph","#E8B923",[.03*s,-.1*s,0],[.05*s,.015*s,.035*s]);R.legs.push({n:lp,ph:sd>0?0:Math.PI});});
     return {root:root,R:R};}
@@ -21704,7 +21724,7 @@ function bBird(o){
   var bk=S(H2,null,null,[.14*sz,-.01*sz,0],[1,1,1],[0,0,-1.75]);S(bk,"tube:.35","#5A5A62",[0,0,0],[.035*sz,.08*sz,.03*sz]);
   var bk2=S(bk,null,null,[0,.08*sz,0],[1,1,1],[0,0,-.9]);S(bk2,"tube:0","#3A3A42",[0,0,0],[.013*sz,.045*sz,.011*sz]);
   [-1,1].forEach(function(sd){S(H2,"box",o.col,[.06*sz,.06*sz,sd*.08*sz],[.06*sz,.014*sz,.03*sz],[sd*.25,0,-.15]);});
-  eyes(H2,.15*sz,{a:1,eyec:"#C88A2A",es:.9},.62,.22,.55,R);
+  eyes(H2,.15*sz,{a:1,eyec:"#E0A030",eyec2:"#FFE08A",es:1.12,cool:1,lashc:"#1E1610"},.7,.22,.46,R);
   if(o.hood){S(H2,"sph","#7A4A2A",[-.02*sz,.05*sz,0],[.15*sz,.12*sz,.15*sz]);S(H2,"tube:0","#B3202B",[-.02*sz,.16*sz,0],[.026*sz,.09*sz,.026*sz]);}
   if(o.mark)sparkMark(H2,.08*sz,.09*sz,0,.016*sz,o.mark);
   var w=.55*sz;[-1,1].forEach(function(sd){var wn=S(B2,null,null,[.02*sz,.18*sz,sd*.15*sz],[1,1,1],[sd*1.35,-sd*.45,0]);
@@ -21776,18 +21796,19 @@ function bHum(o){/* 人：頭が大きめ（約2.6頭身）のかわいい形。
     if(!o.hat||o.hat==="none")[-1,0,1].forEach(function(q){S(H,"sph",hair,[hh*.6,hh*.5-Math.abs(q)*hh*.06,q*hh*.38],[hh*.3,hh*.24,hh*.34],[q*.5,0,-.5],{ol:0});});
     [-1,1].forEach(function(sd){S(H,"sph",hair,[-hh*.22,hh*.0,sd*hh*.8],[hh*.3,hh*.4,hh*.18],[0,0,-.2],{ol:0});});}
   /* 顔 */
-  eyes(H,hh,{a:a,closed:o.sleep,eyec:o.eyec||"#4A2E20",es:.95,brow:o.brow!==0&&a>.4,browc:o.browc||hair,nob2:1,lid:o.lid,lidc:skin,cool:o.cool},.86,-.04,.33,R);
+  eyes(H,hh,{a:a,closed:o.sleep,eyec:o.eyec||"#5A3424",eyec2:"#C89A6A",es:1.12,brow:o.brow!==0&&a>.4,browc:o.browc||hair,nob2:1,lid:o.lid,lidc:skin,cool:o.cool,lash:o.lash},.86,-.04,.33,R);
   if(!o.sleep)[-1,1].forEach(function(sd){S(H,"sph","#F59A9A",[hh*.8,-hh*.3,sd*hh*.5],[hh*.07,hh*.08,hh*.15],[0,sd*.6,0],{ol:0,al:.75});});
   S(H,"sph",skin,[hh*.99,-hh*.15,0],[hh*.08,hh*.07,hh*.08],[0,0,0],{ol:0});/* 小さな鼻 */
-  var mouth=S(H,null,null,[hh*(o.beard?1.0:.93),-hh*(o.beard?.46:.36),0]);R.mouth=mouth;R.mouthS=S(mouth,"sph","#8A3434",[0,0,0],[hh*.04,hh*.028,hh*.11],[0,0,0],{ol:0});R.mouthY=hh*.028;
+  var mouth=S(H,null,null,[hh*(o.beard?1.0:.93),-hh*(o.beard?.46:.36),0]);R.mouth=mouth;R.mouthS=S(mouth,"sph","#8A3434",[0,0,0],[hh*.03,hh*.022,hh*.06],[0,0,0],{ol:0});
+  if(!o.sleep)for(var mq=-3;mq<=3;mq++){var mu=mq/3;S(mouth,"sph","#6A2A2E",[-Math.abs(mu)*hh*.05,Math.pow(mu,2)*hh*.05,mu*hh*.13],[hh*.016,hh*.016,hh*.022],[0,0,0],{ol:0});}/* 笑った口の線 */R.mouthY=hh*.028;
   if(o.beard){/* ひげ：くるんとした口ひげ＋丸いあごひげ */
     [-1,1].forEach(function(sd){S(H,"sph",o.beard,[hh*.93,-hh*.3,sd*hh*.18],[hh*.08,hh*.08,hh*.22],[sd*.5,0,0],{ol:0});});
     S(H,"sph",o.beard,[hh*.58,-hh*.68,0],[hh*.42,hh*.36,hh*.56]);}
   if(o.sleep)S(mouth,"sph","#6A2828",[0,0,0],[hh*.04,hh*.06,hh*.06],[0,0,0],{ol:0});
   /* 帽子 */
-  if(o.hat==="kalpak")kalpak(H,hh*1.3,hh*.42,{tall:.8,brim:.72});
-  else if(o.hat==="tebetei"){/* テベテイ：毛皮のふち＋布のてっぺん */S(H,"tube:.55",o.hatc||"#7A1F2B",[-hh*.04,hh*.42,0],[hh*.86,hh*.85,hh*.88],[0,0,.08]);
-    S(H,"tor:.6",o.furc||"#C97A3A",[-hh*.04,hh*.45,0],[hh*.98,hh*.95,hh*.98],[0,0,.08]);S(H,"sph",GOLD,[-hh*.0,hh*1.3,0],[hh*.1,hh*.1,hh*.1],[0,0,0],{ol:0,em:.2});}
+  if(o.hat==="kalpak")kalpak(H,hh*1.26,hh*.52,{tall:.78,brim:.6});
+  else if(o.hat==="tebetei"){/* テベテイ：毛皮のふち＋布のてっぺん */S(H,"tube:.6",o.hatc||"#7A1F2B",[-hh*.06,hh*.62,0],[hh*.7,hh*.62,hh*.72],[0,0,.08]);
+    S(H,"tor:.6",o.furc||"#C97A3A",[-hh*.06,hh*.66,0],[hh*.8,hh*1.25,hh*.8],[0,0,.08]);S(H,"sph",GOLD,[-hh*.02,hh*1.3,0],[hh*.08,hh*.08,hh*.08],[0,0,0],{ol:0,em:.2});}
   else if(o.sleep){var nc=S(H,null,null,[-hh*.1,hh*.5,0],[1,1,1],[0,0,.9]);S(nc,"tube:.15","#E8EEF4",[0,0,0],[hh*.82,hh*1.1,hh*.82]);S(nc,"tor:.3","#5E7F9A",[0,0,0],[hh*.84,hh*.5,hh*.84],[0,0,0],{ol:0});S(nc,"sph","#FFFFFF",[0,hh*1.15,0],[hh*.22,hh*.22,hh*.22]);}
   else if(o.hat==="batyr"||o.hat==="gold"){/* かぶと：丸いはち＋飾り＋首まもり */var hc=o.hat==="gold"?GOLD:(o.hatc||"#AEB8C2");
     S(H,"sph",hc,[-hh*.04,hh*.22,0],[hh*1.04,hh*.92,hh*1.06],[0,0,0],{em:o.hat==="gold"?.08:0});
@@ -21906,14 +21927,119 @@ function vilBuild(root,V){var H=V.has,U=V.used,P;
     pts.forEach(function(p){S(root,"tube:1","#8A5A2B",[p[0],0,p[1]],[.025,1.3,.025]);S(root,"sph",GOLD,[p[0],1.32,p[1]],[.04,.04,.04],[0,0,0],{em:.3});});
     for(var q4=0;q4<pts.length-1;q4++){var a4=pts[q4],b4=pts[q4+1];for(var t4=1;t4<8;t4++){var u4=t4/8,x4=lerp(a4[0],b4[0],u4),z4=lerp(a4[1],b4[1],u4),y4=1.25-Math.sin(u4*Math.PI)*.22;
       S(root,"tri",cs[(q4*7+t4)%5],[x4,y4,z4],[.06,.1,.01],[0,Math.atan2(-(b4[1]-a4[1]),b4[0]-a4[0]),Math.PI],{ol:0});}}}
+  try{vilBuild2(root,V);}catch(e){try{console.warn("vil2",e&&e.message);}catch(_){}}
   /* 遠くの岩はいつも */
   for(var k5=0;k5<6;k5++){var rp=vput(250+k5*14,6.2+(k5%3)*.7);if(!(H.field&&k5<3))rock(root,rp[0],rp[1],rnd(.3,.6),"#9A958E");}
+}
+var OLDP={wood:[152,4.7],stone:[160,4.9],fire:[145,4.7],sheep:[38,6.3],poles:[42,5],pen:[35,6.6],wool:[120,4.9],felt:[146,6.1],kerege:[130,6.7],uuk:[142,6.6],tunduk:[137,5.9],door:[126,6.2],yurt1:[136,6.4,1.4],horse:[308,6.4],sheep2:[35,6.6],field:[262,6.7,1.2],stream:[330,7.4],wheat:[262,6.7,1.2],flag:[118,5.7],horse2:[308,6.4],yurt2:[100,6.8,1.2],perch:[80,5.6],trees:[68,8.8,1.5],yak:[214,6.4],swing:[188,6],bees:[232,7],apples:[258,9,1.3],yurt3:[172,6.7,1.2],rug:[128,4.6],fest:[136,5.2]};
+/* ---------------- 村の物 その2（2026-12-03：A2 の追加と B1 の村。phase110 の PGR_VIL） ----------------
+   VPOS：置いた物の場所（村の中で物を押すと、その物の言葉のシートを開く） */
+var VPOS={};
+function vmark(id,p,r){VPOS[id]={x:p[0],z:p[1],r:r||1};}
+/* 家（板の壁＋三角屋根）。扉は +x 向き */
+function house(par,x,z,rot,o){var g=S(par,null,null,[x,0,z],[1,1,1],[0,rot||0,0]),w=o.w||1,d=o.d||.7,h=o.h||.7;
+  S(g,"box",o.wall||"#F1E6D0",[0,h/2,0],[d,h/2,w]);S(g,"box",o.base||"#9A8C7A",[0,.05,0],[d+.02,.05,w+.02],[0,0,0],{ol:0});
+  var rf=S(g,null,null,[0,h,0],[1,1,1],[Math.PI/2,0,0]);S(rf,"tube:0:3",o.roof||"#B3402B",[0,-w-.06,0],[d*1.5,w*2+.12,d*.72],[0,0,0]);
+  S(g,"box",o.door||"#7A4A2A",[d+.005,.22,0],[.01,.22,.13],[0,0,0],{ol:0});
+  [-1,1].forEach(function(sd){S(g,"box","#A8D4F0",[d+.005,h*.6,sd*w*.55],[.01,.1,.12],[0,0,0],{ol:0,em:.15});S(g,"box","#FFFFFF",[d+.008,h*.6,sd*w*.55],[.004,.1,.012],[0,0,0],{ol:0});});
+  return g;}
+/* ラクダ（フタコブラクダ：中央アジアの隊商のラクダ）。静かに立っている */
+function camel(par,x,z,rot,load){var c=S(par,null,null,[x,0,z],[1,1,1],[0,rot||0,0]),col="#C9A06A",dk="#A27A48";
+  S(c,"sph",col,[0,.78,0],[.42,.2,.2]);[.15,-.17].forEach(function(hx2){S(c,"sph",dk,[hx2,.98,0],[.12,.15,.12]);});
+  [[.3,.11],[.3,-.11],[-.3,.11],[-.3,-.11]].forEach(function(l){S(c,"tube:.8",col,[l[0],0,l[1]],[.045,.66,.045]);S(c,"sph",dk,[l[0]+.02,.02,l[1]],[.06,.025,.05],[0,0,0],{ol:0});});
+  var nk=S(c,null,null,[.36,.82,0],[1,1,1],[0,0,-.55]);S(nk,"tube:.75",col,[0,0,0],[.07,.42,.07]);S(nk,"sph",dk,[-.02,.2,0],[.07,.14,.08],[0,0,0],{ol:0});
+  var hd=S(c,null,null,[.6,1.18,0]);S(hd,"sph",col,[0,0,0],[.1,.08,.075]);S(hd,"sph",dk,[.1,-.02,0],[.06,.05,.055]);S(hd,"sph","#1E1A24",[.05,.03,.05],[.014,.016,.012],[0,0,0],{ol:0});S(hd,"sph","#1E1A24",[.05,.03,-.05],[.014,.016,.012],[0,0,0],{ol:0});
+  [-1,1].forEach(function(sd){S(hd,"sph",col,[-.05,.07,sd*.05],[.025,.04,.02],[0,0,sd*.3]);});
+  S(c,"tube:1",dk,[-.42,.82,0],[.02,.22,.02],[0,0,2.7]);
+  if(load){S(c,"box","#B3202B",[0,.86,0],[.16,.03,.24],[0,0,0],{ol:0});[-1,1].forEach(function(sd){S(c,"box",sd>0?"#2C5D8F":"#E8C050",[0,.68,sd*.25],[.13,.13,.07]);S(c,"box","#5A3A22",[0,.82,sd*.25],[.135,.012,.075],[0,0,0],{ol:0});});}
+  return c;}
+/* 小さな人（村の人・踊る人・語り手）。bHum をそのまま小さく置く */
+function villager(par,x,z,rot,o,u){var h=bHum(mx({a:1,lash:0},o));/* 村の人は小さいので、まつげを省いて軽くする */h.root.p=[x,0,z];h.root.r=[0,rot||0,0];h.root.u=u||.75;A(par,h.root);return h;}
+function vilBuild2(root,V){var H=V.has,P;VPOS={};
+  Object.keys(OLDP).forEach(function(id){if(H[id]&&!(V.used&&V.used[id])){var q=OLDP[id];vmark(id,vput(q[0],q[1]),q[2]||.9);}});
+  /* A2：村の暮らし */
+  if(H.milk){P=vput(92,5.9);var bk=S(root,null,null,[P[0],0,P[1]]);S(bk,"tube:1.15","#9A6A3A",[0,0,0],[.13,.22,.13]);[.05,.16].forEach(function(y){S(bk,"tor:.15","#5A3A22",[0,y,0],[.135+y*.12,.06,.135+y*.12],[0,0,0],{ol:0});});
+    S(bk,"tube:1","#FFFFFF",[0,.2,0],[.135,.01,.135],[0,0,0],{ol:0,em:.2});S(bk,"box","#7A5A3A",[.2,.06,0],[.06,.06,.06]);vmark("milk",P,.7);}
+  if(H.hay){P=vput(20,7.4);var hy=S(root,null,null,[P[0],0,P[1]]);S(hy,"tube:.62:14","#D9B65A",[0,0,0],[.5,.62,.5]);S(hy,"sph","#E3C268",[0,.62,0],[.31,.36,.31]);S(hy,"tube:1:14","#C9A04A",[0,.3,0],[.47,.04,.47],[0,0,0],{ol:0});
+    for(var k=0;k<10;k++){var a=k/10*Math.PI*2;S(hy,"tube:0","#C9A04A",[Math.cos(a)*.52,.25,Math.sin(a)*.47],[.02,.22,.02],[Math.sin(a)*.6,0,-Math.cos(a)*.6],{ol:0});}
+    S(hy,"tube:1","#8A6A4A",[0,0,0],[.025,1.05,.025]);vmark("hay",P,1);}
+  if(H.well){P=vput(182,7.8);var wl=S(root,null,null,[P[0],0,P[1]]);S(wl,"tube:1:14","#9A958E",[0,0,0],[.32,.38,.32]);S(wl,"tube:1:14","#3A6EA0",[0,.36,0],[.27,.02,.27],[0,0,0],{ol:0,em:.1});
+    [-1,1].forEach(function(sd){S(wl,"tube:1","#7A5230",[0,.35,sd*.3],[.03,.55,.03]);});S(wl,"tube:1","#7A5230",[0,.86,-.34],[.03,.68,.03],[Math.PI/2,0,0]);
+    var rf=S(wl,null,null,[0,.98,0],[1,1,1],[Math.PI/2,0,0]);S(rf,"tube:0:3","#8A3A2A",[0,-.42,0],[.42,.84,.2]);S(wl,"tube:1.1","#7A5A3A",[.1,.55,0],[.06,.1,.06]);vmark("well",P,.9);}
+  if(H.garden){P=vput(50,6.9);var gd=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]);S(gd,"box","#7A5A3E",[0,.015,0],[.55,.015,.75],[0,0,0],{ol:0});
+    for(var r=0;r<3;r++)for(var c=0;c<5;c++){var px=-.36+r*.36,pz=-.6+c*.3;if(r===1){S(gd,"tube:0:6","#F28C2A",[px,.03,pz],[.035,.12,.035],[Math.PI,0,0],{ol:0});S(gd,"sph","#5EA04A",[px,.1,pz],[.05,.07,.05],[0,0,0],{ol:0});}
+      else if(r===0)S(gd,"sph","#6FB050",[px,.07,pz],[.08,.06,.08],[0,c,0]);else{S(gd,"sph","#8CC060",[px,.08,pz],[.09,.08,.09]);S(gd,"sph","#B8E08A",[px,.11,pz],[.05,.05,.05],[0,0,0],{ol:0});}}
+    vmark("garden",P,1);}
+  if(H.hens){P=vput(84,7.3);[[0,0,0],[.35,.2,1.4],[-.25,.3,2.8]].forEach(function(q,qi){var hn=S(root,null,null,[P[0]+q[0],0,P[1]+q[1]],[1,1,1],[0,q[2],0]),wc=qi===1?"#B86A3A":"#F6F1E8";
+      S(hn,"sph",wc,[0,.13,0],[.1,.08,.08]);S(hn,"sph",wc,[.08,.21,0],[.05,.055,.05]);S(hn,"tube:0","#F2B030",[.13,.21,0],[.014,.03,.014],[0,0,-Math.PI/2],{ol:0});
+      S(hn,"sph","#E2483B",[.08,.27,0],[.03,.02,.012],[0,0,0],{ol:0});S(hn,"sph","#E2483B",[.11,.18,0],[.012,.02,.01],[0,0,0],{ol:0});S(hn,"sph",wc,[-.1,.18,0],[.04,.06,.03],[0,0,.6]);
+      [-1,1].forEach(function(sd){S(hn,"sph","#1E1A24",[.115,.225,sd*.032],[.009,.011,.007],[0,0,0],{ol:0});S(hn,"tube:1","#F2B030",[0,0,sd*.03],[.008,.07,.008],[0,0,0],{ol:0});});});vmark("hens",P,.8);}
+  if(H.tandyr){P=vput(156,7.6);var td=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]);S(td,"box","#B89A78",[0,.14,0],[.4,.14,.36]);S(td,"lth:kc","#D8B48A",[0,.27,0],[.34,.3,.34]);S(td,"tube:1:12","#C9A07A",[0,.27,0],[.35,.05,.35],[0,0,0],{ol:0});
+    S(td,"tube:1:12","#5A3A2A",[0,.52,0],[.1,.03,.1],[0,0,0],{ol:0});S(td,"sph","#3A2620",[.3,.4,0],[.03,.08,.09],[0,0,0],{ol:0});S(td,"sph","#F2A04A",[.31,.38,0],[.015,.04,.05],[0,0,0],{ol:0,em:.8});
+    [[-.05,.06],[.08,-.05]].forEach(function(q){S(td,"sph","#D9A060",[q[0],.3,q[1]+.25],[.08,.02,.08],[0,0,0],{ol:0});});vmark("tandyr",P,.8);}
+  /* B1：道と橋 */
+  if(H.road){for(var s2=0;s2<9;s2++){var pr2=vput(112+((s2*.37)%1)*2-1,7.5+s2*.8);S(root,"tube:1:8",s2%2?"#B8B0A2":"#A8A094",[pr2[0],0,pr2[1]],[.42,.012,.36],[0,s2,0],{ol:0});}P=vput(112,10);vmark("road",P,1.8);}
+  if(H.bridge){P=vput(318,7.15);var bg=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,-318*Math.PI/180,0]);
+    for(var b=0;b<7;b++){var bx=-.6+b*.2,by=.1+Math.sin((b/6)*Math.PI)*.16;S(bg,"box","#9A6A3A",[bx,by,0],[.09,.025,.36],[0,0,-Math.cos(b/6*Math.PI)*.5]);}
+    [-1,1].forEach(function(sd){for(var b2=0;b2<4;b2++){var bx2=-.6+b2*.4;S(bg,"tube:1","#7A5230",[bx2,0,sd*.36],[.025,.42+Math.sin(b2/3*Math.PI)*.14,.025]);}S(bg,"tube:1","#8A6040",[-.62,.4,sd*.36],[.018,1.24,.018],[0,0,-Math.PI/2+.0]);});vmark("bridge",P,1);}
+  if(H.lamps){[0,1,2,3].forEach(function(q){var lp=vput(112+(q%2?6:-6)*(7/(8+q*1.8)),8+q*1.8),g=S(root,null,null,[lp[0],0,lp[1]]);S(g,"tube:1","#3A3A44",[0,0,0],[.025,1.05,.025]);S(g,"box","#3A3A44",[0,1.06,0],[.07,.012,.07],[0,0,0],{ol:0});
+    S(g,"sph","#FFE6A0",[0,.98,0],[.06,.08,.06],[0,0,0],{ol:0,em:.95});S(g,"tube:0:4","#3A3A44",[0,1.06,0],[.08,.06,.08],[0,Math.PI/4,0]);});P=vput(112,9.5);vmark("lamps",P,1.6);}
+  if(H.inn){P=vput(124,12.6);var inn=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]);S(inn,"box","#B8A88E",[0,.4,0],[.9,.4,1.3]);S(inn,"box","#A8987E",[0,.82,0],[.92,.04,1.32],[0,0,0],{ol:0});
+    S(inn,"sph","#C8B89E",[0,.82,0],[.45,.36,.45]);S(inn,"tube:1","#A8987E",[0,1.15,0],[.08,.06,.08]);
+    S(inn,"box","#4A3A30",[.905,.28,0],[.01,.28,.18],[0,0,0],{ol:0});S(inn,"tor:.25","#C8B89E",[.9,.56,0],[.2,.2,.2],[Math.PI/2,0,Math.PI/2]);
+    [-1,1].forEach(function(sd){S(inn,"tube:.9:10","#C0B096",[.75,0,sd*1.2],[.16,.9,.16]);S(inn,"sph","#C0B096",[.75,.9,sd*1.2],[.16,.12,.16]);for(var w=0;w<2;w++)S(inn,"box","#5A4A3E",[.905,.5,sd*(.5+w*.3)],[.008,.1,.04],[0,0,0],{ol:0});});vmark("inn",P,1.8);}
+  if(H.market){P=vput(96,10.6);var mk=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]),AW=[["#E2483B","#FFFFFF"],["#2C5D8F","#F2C230"],["#5E9E4A","#FFFFFF"]],GO=[["#E8442E","#F2A03A"],["#F4F0E6","#B3202B"],["#7A4A9A","#F2C230"]];
+    [-1,0,1].forEach(function(q,qi){var st2=S(mk,null,null,[0,0,q*.9]);S(st2,"box","#9A6A3A",[0,.3,0],[.3,.04,.36]);[-1,1].forEach(function(a2){[-1,1].forEach(function(b2){S(st2,"tube:1","#7A5230",[a2*.28,0,b2*.34],[.022,.78,.022]);});});
+      for(var sp=0;sp<4;sp++)S(st2,"box",AW[qi][sp%2],[.06,.8,-.3+sp*.2],[.36,.02,.1],[0,0,.22],{ol:0});
+      for(var gq=0;gq<5;gq++)S(st2,"sph",GO[qi][gq%2],[-.1+(gq%2)*.14,.38,-.24+gq*.12],[.06,.05,.06]);});vmark("market",P,1.6);}
+  if(H.teahouse){P=vput(140,10.4);var th=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]);S(th,"box","#8A5A34",[0,.22,0],[.6,.05,.6]);
+    [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(q){S(th,"tube:1","#7A4A2A",[q[0]*.55,0,q[1]*.55],[.03,.95,.03]);});S(th,"tube:0:4","#3E6E4A",[0,.95,0],[.9,.32,.9],[0,Math.PI/4,0]);
+    S(th,"box","#B3202B",[0,.28,0],[.48,.012,.48],[0,0,0],{ol:0});S(th,"box","#F2C230",[0,.29,0],[.4,.012,.4],[0,0,0],{ol:0});S(th,"tube:1","#7A4A2A",[0,.3,0],[.22,.06,.22]);
+    S(th,"sph","#2C7DC4",[0,.42,0],[.07,.06,.07]);S(th,"tube:0","#2C7DC4",[.08,.43,0],[.015,.05,.015],[0,0,-1.2]);[0,1,2].forEach(function(q){var a=q*2.1;S(th,"tube:.8","#FFFFFF",[Math.cos(a)*.15,.36,Math.sin(a)*.15],[.022,.03,.022]);});vmark("teahouse",P,1.3);}
+  if(H.caravan){P=vput(104,12.4);[[0,0,0,1],[.75,.45,0,1],[-.75,-.4,0,0]].forEach(function(q){camel(root,P[0]+q[0],P[1]+q[1],vface(P)+Math.PI/2,q[3]);});
+    villager(root,P[0]+1.3,P[1]+.7,vface(P)+Math.PI/2,{coat:"#6A4A8A",trim:"#F2C230",hat:"tebetei",hatc:"#2E5E8A",beard:"#3A2A1A",hand:"stick"},.72);vmark("caravan",P,1.6);}
+  /* B1：学びの広場 */
+  if(H.square){P=vput(166,11.2);S(root,"tube:1:24","#CFC6B4",[P[0],0,P[1]],[1.6,.02,1.6],[0,0,0],{ol:0});S(root,"tube:1:24","#BDB3A0",[P[0],.005,P[1]],[1.25,.02,1.25],[0,0,0],{ol:0});vmark("square",P,1.6);}
+  if(H.flowers){var fc2=["#F48FB1","#FFE27A","#FFFFFF","#B39DDB","#E2483B","#FFB84D"],cP=vput(166,11.2);for(var f=0;f<46;f++){var fa=f/46*Math.PI*2,fr=1.75+(f%3)*.12;S(root,"tube:1","#5E9E4A",[cP[0]+Math.cos(fa)*fr,0,cP[1]+Math.sin(fa)*fr],[.01,.12,.01],[0,0,0],{ol:0});S(root,"sph",fc2[f%6],[cP[0]+Math.cos(fa)*fr,.13,cP[1]+Math.sin(fa)*fr],[.05,.035,.05],[0,0,0],{ol:0,em:.15});}P=vput(160,13);vmark("flowers",P,1.2);}
+  if(H.statue){P=vput(166,11.2);var stt=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P)+.4,0]);S(stt,"box","#8E8A84",[0,.35,0],[.36,.35,.5]);S(stt,"box","#A8A49E",[0,.72,0],[.4,.03,.54],[0,0,0],{ol:0});
+    var BR="#8A6A3A",hz=bQuad(mx(BODY.horse,{a:1,col:BR,bel:BR,mane:"#6A4E2A",hoofc:"#6A4E2A",nose:"#5A3E1E"})),rd=bHum({a:1,coat:BR,trim:"#A8844A",armor:BR,hat:"batyr",hatc:BR,hand:"bigspear",skin:"#9A7A48",boot:"#6A4E2A",pants:BR,beard:"#6A4E2A",hair:"#6A4E2A",cape:"#7A5A30",belt:"#6A4E2A"});
+    bRide(hz,rd);hz.root.p=[0,.75,0];hz.root.u=1.25;A(stt,hz.root);vmark("statue",P,1.1);}
+  if(H.school){P=vput(180,12.8);house(root,P[0],P[1],vface(P),{w:1.1,d:.6,h:.75,wall:"#F4EEDC",roof:"#3E6E9E"});var fp=vput(176,12.1);S(root,"tube:1","#DDD",[fp[0],0,fp[1]],[.02,1.5,.02]);S(root,"box","#E8112D",[fp[0],1.38,fp[1]+.2],[.005,.11,.2],[0,0,0],{ol:0});S(root,"sph","#FFE000",[fp[0]+.006,1.38,fp[1]+.2],[.002,.05,.05],[0,0,0],{ol:0});vmark("school",P,1.4);}
+  if(H.library){P=vput(194,11.9);var lb=house(root,P[0],P[1],vface(P),{w:.8,d:.55,h:.85,wall:"#E8DCC8",roof:"#7A3A5A"});[-1,1].forEach(function(sd){S(lb,"tube:1","#FFFFFF",[.62,0,sd*.3],[.05,.85,.05]);});
+    S(lb,"box","#2C5D8F",[.565,1.0,0],[.01,.12,.2],[0,0,0],{ol:0});S(lb,"box","#F2E6C8",[.57,1.0,0],[.005,.08,.14],[0,0,0],{ol:0});S(lb,"box","#2C5D8F",[.575,1.0,0],[.004,.08,.005],[0,0,0],{ol:0});vmark("library",P,1.2);}
+  if(H.komuz){P=vput(152,12.9);yurt(root,P[0],P[1],.8,vface(P));var kp=vput(150,11.9),kz=S(root,null,null,[kp[0],0,kp[1]],[1,1,1],[0,vface(kp),0]);S(kz,"tube:1","#7A5230",[0,0,0],[.03,.9,.03]);
+    var kk=S(kz,null,null,[.04,.62,0],[1,1,1],[0,0,.25]);S(kk,"sph","#A0612F",[0,0,0],[.11,.16,.05]);S(kk,"tube:1","#7A4A2A",[0,.13,0],[.02,.34,.02]);S(kk,"sph","#5A3A22",[0,.48,0],[.035,.045,.03]);for(var ks=0;ks<3;ks++)S(kk,"box","#F2EEE4",[.05,.18,(ks-1)*.012],[.002,.28,.002],[0,0,0],{ol:0});vmark("komuz",P,1.3);}
+  if(H.pond){P=vput(232,11.4);S(root,"sph","#5EA8DA",[P[0],.004,P[1]],[1.5,.012,1.0],[0,.6,0],{ol:0,em:.12});S(root,"sph","#8CC8EA",[P[0]+.3,.01,P[1]-.2],[.5,.01,.3],[0,.6,0],{ol:0,em:.3});
+    for(var rd2=0;rd2<9;rd2++){var ra2=rd2*.7,rp2=[P[0]+Math.cos(ra2)*1.45,P[1]+Math.sin(ra2)*.95];S(root,"tube:.3","#6E8E4A",[rp2[0],0,rp2[1]],[.02,.35,.02],[0,0,(rd2%3-1)*.15],{ol:0});}vmark("pond",P,1.5);}
+  /* B1：草原の大祭り */
+  if(H.stage){P=vput(204,12.6);var sg=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]);S(sg,"box","#8A5A34",[0,.18,0],[.7,.18,1.1]);S(sg,"box","#B3202B",[0,.37,0],[.66,.012,1.06],[0,0,0],{ol:0});
+    S(sg,"box","#7A1F2B",[-.6,1.0,0],[.04,.65,1.1]);S(sg,"sun:24","#F2C230",[-.555,1.15,0],[.35,.35,1],[0,Math.PI/2,0],{ol:0});S(sg,"ring:.72","#7A1F2B",[-.553,1.15,0],[.18,.18,1],[0,Math.PI/2,0],{ol:0});
+    villager(sg,0,0,0,{coat:"#2E3E6A",trim:"#E8B923",emb:"#E8B923",hat:"kalpak",beard:"#D8D8D8",hair:"#D8D8D8",pose:"up"},.8).root.p=[-.1,.38,0];vmark("stage",P,1.4);}
+  if(H.guests){[[64,12.8,.85],[74,13.6,.8],[84,12.9,.9],[54,13.7,.75]].forEach(function(q){var pp=vput(q[0],q[1]);yurt(root,pp[0],pp[1],q[2],vface(pp));});P=vput(70,13.2);vmark("guests",P,2);}
+  if(H.race){P=vput(282,13.2);var rc=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]);S(rc,"tor:.06","#C8A878",[0,.01,0],[1.0,.6,2.2],[0,0,0],{ol:0});
+    for(var rp=0;rp<12;rp++){var ra=rp/12*Math.PI*2;S(rc,"tube:1","#FFFFFF",[Math.cos(ra)*1.16,0,Math.sin(ra)*2.5],[.02,.3,.02],[0,0,0],{ol:0});}
+    var fin=S(rc,null,null,[1.1,0,0]);[-1,1].forEach(function(sd){S(fin,"tube:1","#E8E4DC",[0,0,sd*.25],[.025,.9,.025]);});S(fin,"box","#E2483B",[0,.85,0],[.012,.08,.27],[0,0,0],{ol:0});vmark("race",P,2);}
+  if(H.kokboru){P=vput(334,12.6);var kb=S(root,null,null,[P[0],0,P[1]],[1,1,1],[0,vface(P),0]);S(kb,"box","#8FB860",[0,.006,0],[1.1,.006,2.0],[0,0,0],{ol:0});
+    [-1,1].forEach(function(sd){var g2=S(kb,null,null,[0,0,sd*1.7]);S(g2,"tube:1:16","#B89A78",[0,0,0],[.42,.28,.42]);S(g2,"tube:1:16","#8A6A4A",[0,.28,0],[.33,.02,.33],[0,0,0],{ol:0});S(g2,"tube:1","#E8E4DC",[.38,0,0],[.018,.7,.018]);S(g2,"box",sd>0?"#2C5D8F":"#E2483B",[.38,.62,.1],[.006,.08,.1],[0,0,0],{ol:0});});vmark("kokboru",P,2);}
+  if(H.eagles){P=vput(30,11.6);[[0,0],[.7,.4]].forEach(function(q,qi){var pc2=S(root,null,null,[P[0]+q[0],0,P[1]+q[1]]);S(pc2,"tube:1","#8A5A2B",[0,0,0],[.035,.75,.035]);S(pc2,"box","#8A5A2B",[0,.76,0],[.035,.022,.18]);
+    var eg=bBird({a:1,col:"#5A3A1A",bel:"#8A5A30",head:qi?"#E8B860":"#D8A24A"});eg.root.p=[0,.78,0];eg.root.u=.5;eg.root.r=[0,vface(P)+qi,0];A(pc2,eg.root);});
+    villager(root,P[0]-.5,P[1]+.3,vface(P),{coat:"#5A4A2A",trim:"#C97A3A",fur:1,furc:"#C97A3A",hat:"tebetei",glove:1,beard:"#5A3A22",hair:"#5A3A22"},.7);vmark("eagles",P,1.3);}
+  if(H.lights){for(var lq=0;lq<5;lq++){var la=vput(96+lq*18,9.2),lb2=vput(96+(lq+1)*18,9.2);if(lq===0||true){S(root,"tube:1","#7A5230",[la[0],0,la[1]],[.022,1.4,.022]);}
+      for(var lt=1;lt<8;lt++){var u=lt/8,xx=lerp(la[0],lb2[0],u),zz=lerp(la[1],lb2[1],u),yy=1.32-Math.sin(u*Math.PI)*.28;S(root,"sph",["#FFE27A","#FF9A6A","#9AE0FF","#C8F59A"][lt%4],[xx,yy,zz],[.045,.045,.045],[0,0,0],{ol:0,em:.95});}}
+    var le=vput(186,9.2);S(root,"tube:1","#7A5230",[le[0],0,le[1]],[.022,1.4,.022]);P=vput(140,9.2);vmark("lights",P,2);}
+  if(H.dance){P=vput(216,12.2);var DC=[{coat:"#B3202B",trim:"#F2C230",hat:"tebetei",hatc:"#7A1F2B"},{coat:"#2C5D8F",trim:"#E8D5A8",hat:"kalpak"},{coat:"#6B3A8A",trim:"#F2C230",hat:"tebetei",hatc:"#3E2A6A"},{coat:"#3E6E4A",trim:"#E8D5A8",hat:"kalpak"},{coat:"#C9604E",trim:"#F2EEE4",hat:"tebetei",hatc:"#7A1F2B"},{coat:"#5E7F9A",trim:"#E8D5A8",hat:"kalpak",beard:"#5A3A22"}];
+    DC.forEach(function(o,qi){var a=qi/DC.length*Math.PI*2;villager(root,P[0]+Math.cos(a)*.75,P[1]+Math.sin(a)*.75,-a+Math.PI,mx(o,{pose:qi%2?"up":null}),.62);});felt(root,P[0],P[1],0);vmark("dance",P,1.3);}
+  if(H.bigfest){var cs2=["#E2483B","#F2C230","#2C5D8F","#5E9E4A","#F4F0E6"],np=16,rr2=10.2;
+    for(var bq=0;bq<np;bq++){var a5=vput(bq/np*360+11,rr2),b5=vput((bq+1)/np*360+11,rr2);S(root,"tube:1","#8A5A2B",[a5[0],0,a5[1]],[.03,1.8,.03]);S(root,"sph",GOLD,[a5[0],1.82,a5[1]],[.05,.05,.05],[0,0,0],{em:.4});
+      for(var t5=1;t5<9;t5++){var u5=t5/9,x5=lerp(a5[0],b5[0],u5),z5=lerp(a5[1],b5[1],u5),y5=1.72-Math.sin(u5*Math.PI)*.3;S(root,"tri",cs2[(bq*9+t5)%5],[x5,y5,z5],[.07,.12,.01],[0,Math.atan2(-(b5[1]-a5[1]),b5[0]-a5[0]),Math.PI],{ol:0});}}
+    P=vput(11,10.2);vmark("bigfest",P,1.2);}
 }
 /* 村の家畜（歩きまわる。タップしても反応しない） */
 function vilAnimals(v,V){var H=V.has,L=[];
   var add=function(o,sc,deg,r,wr){var p=vput(deg,r);try{var pt=v.addPet({f:bQuad(o),sc:sc,env:"steppe",ex:{},npc:1,i:9,k:"npc"},p[0]+rnd(-.2,.2),p[1]+rnd(-.2,.2));pt.npc=1;pt.st.wr=wr;L.push(pt);}catch(_){}};
   var sh=H.sheep2?4:H.sheep?1:0;for(var k=0;k<sh;k++)add(mx(BODY.sheep,{a:1}),.62,H.pen?35:40,H.pen?6.6:6.0,H.pen?.5:.9);
   var hs=H.horse2?3:H.horse?1:0,HC=[["#8A5A2B","#3A2420"],["#F2EEE4","#B8B0A0"],["#3A3030","#1E1A1E"]];for(k=0;k<hs;k++)add(mx(BODY.horse,{a:1,col:HC[k][0],bel:HC[k][0],mane:HC[k][1]}),.85,300+k*8,6.4,1.1);
+  if(H.cow){add(mx(BODY.yak,{a:1,col:"#F6F1E8",bel:"#FFFFFF",fcol:"#F6F1E8",patch:"#3A3234",snc:"#F4C8BC",snc2:"#F4C8BC",nose:"#C9807A",horn:.55,hcol:"#EFE4C8",hump:0,fluff:0,leg:1.35,legT:.95,len:1.3,bh:1.0,hip:.95,na:.45,neck:.5,muz:.95,mw:1.15,mt:.35,tail:"horse",mane:"#3A3234",hoofc:"#4A3A32"}),.82,250,6.0,.7);try{VPOS.cow={x:vput(250,6)[0],z:vput(250,6)[1],r:1};}catch(_){}}
   if(H.yak)add(mx(BODY.yak,{a:1,col:"#4A3A32",bel:"#5A4A40",fcol:"#2E2420",snc:"#6A5A4E"}),.85,214,6.4,.8);
   return L;}
 /* フェルトのじゅうたん（シルダク風の色の組み合わせ） */
@@ -21976,16 +22102,16 @@ var PA=(typeof PGA!=="undefined")?PGA:[0,.14,.28,.42,.56,.7,.82,.92,1,1];
 function sc0(i){return .78+.07*i;}
 /* 動物ごとの体つき */
 var BODY={
-  dog:{bh:1,hip:.86,len:1.15,leg:1.05,head:1.05,muz:.8,mw:.9,mt:.1,na:.85,neck:.5,ear:"dogf",tail:"dog",ef:[.68,.2,.42]},
-  taigan:{bh:.85,hip:.8,len:1.25,leg:1.35,legT:.88,head:1.1,muz:.75,mw:.92,mt:.08,na:.95,neck:.6,ear:"dogt",tail:"ring",hipY:.1,ef:[.66,.22,.42]},
-  guard:{bh:1.2,hip:.9,len:1.1,leg:1.0,legT:1.2,head:1.1,muz:.8,mw:1.05,mt:.12,na:.7,neck:.4,ear:"dogf",tail:"bush",ruff:1,ef:[.68,.22,.42]},
-  cat:{bh:.9,hip:.92,len:1.1,leg:.8,legT:.85,head:1.0,muz:.3,mw:1.15,cheek:1,na:1.0,neck:.35,ear:"cat",tail:"cat",whisk:1,omega:1,nose:"#E89A9A",ef:[.78,.24,.38],my:-.12,slit:1},
-  sheep:{bh:1.05,hip:.95,len:.95,leg:.62,legT:.75,head:.8,muz:.7,mw:.9,mt:.35,na:.55,neck:.3,ear:"sheep",tail:"pom",col:"#F4F1EA",wool:"#F4F1EA",hc:"#3A3234",sock:"#3A3234",paw:"#3A3234",bel:"#E8E2D4",ttip:"#F4F1EA",es:.9,ef:[.4,.2,.62]},
-  rabbit:{rab:1,bh:.95,hip:1.3,hipY:-.15,chY:.3,len:.7,leg:.5,legT:.7,head:1.0,muz:.3,mw:1.15,cheek:1,na:1.15,neck:.25,ear:"rab",tail:"pom",whisk:1,omega:1,nose:"#E89A9A",ef:[.62,.16,.52],my:-.14},
-  yak:{bh:1.3,hip:.88,len:1.2,leg:.72,legT:1.3,head:1.0,muz:.8,mw:1.15,mt:.3,na:.15,neck:.35,hump:1,fluff:1,ear:"yak",tail:"yak",hoof:1,ef:[.58,.22,.52]},
-  horse:{bh:.95,hip:.95,len:1.35,leg:1.55,legT:.8,head:.82,muz:.85,mw:1.0,mt:.7,na:1.05,neck:1.05,nw:1.1,ear:"horse",tail:"horse",hoof:1,ef:[.5,.22,.58]},
-  leopard:{bh:.95,hip:.95,len:1.4,leg:.8,legT:1.25,head:.85,muz:.36,mw:1.25,cheek:1,na:.6,neck:.35,ear:"round",tail:"leo",spots:1,rosette:1,whisk:1,omega:1,nose:"#C98A8A",ef:[.78,.24,.36],my:-.14},
-  dragon:{bh:1.05,hip:1.0,len:1.3,leg:.75,legT:1.25,head:1.0,muz:1.05,mw:.9,mt:.12,na:.95,neck:1.1,ear:"drag",tail:"drag",claws:1,ef:[.64,.28,.44]}};
+  dog:{tongue:1,bh:1,hip:.86,len:1.15,leg:1.05,head:1.05,muz:.8,mw:.9,mt:.1,na:.85,neck:.5,ear:"dogf",tail:"dog",ef:[.8,.2,.33]},
+  taigan:{bh:.85,hip:.8,len:1.25,leg:1.35,legT:.88,head:1.1,muz:.75,mw:.92,mt:.08,na:.95,neck:.6,ear:"dogt",tail:"ring",hipY:.1,ef:[.8,.22,.33]},
+  guard:{bh:1.2,hip:.9,len:1.1,leg:1.0,legT:1.2,head:1.1,muz:.8,mw:1.05,mt:.12,na:.7,neck:.4,ear:"dogf",tail:"bush",ruff:1,ef:[.8,.22,.33]},
+  cat:{bh:.9,hip:.92,len:1.1,leg:.8,legT:.85,head:1.0,muz:.3,mw:1.15,cheek:1,na:1.0,neck:.35,ear:"cat",tail:"cat",whisk:1,omega:1,nose:"#E89A9A",ef:[.84,.2,.32],my:-.12,slit:1},
+  sheep:{bh:1.05,hip:.95,len:.95,leg:.62,legT:.75,head:.8,muz:.7,mw:.9,mt:.35,na:.55,neck:.3,ear:"sheep",tail:"pom",col:"#F4F1EA",wool:"#F4F1EA",hc:"#3A3234",sock:"#3A3234",paw:"#3A3234",bel:"#E8E2D4",ttip:"#F4F1EA",es:.9,ef:[.6,.2,.5]},
+  rabbit:{rab:1,bh:.95,hip:1.3,hipY:-.15,chY:.3,len:.7,leg:.5,legT:.7,head:1.0,muz:.3,mw:1.15,cheek:1,na:1.15,neck:.25,ear:"rab",tail:"pom",whisk:1,omega:1,nose:"#E89A9A",ef:[.8,.15,.36],my:-.14},
+  yak:{bh:1.3,hip:.88,len:1.2,leg:.72,legT:1.3,head:1.0,muz:.8,mw:1.15,mt:.3,na:.15,neck:.35,hump:1,fluff:1,ear:"yak",tail:"yak",hoof:1,ef:[.7,.26,.42]},
+  horse:{bh:.95,hip:.95,len:1.35,leg:1.55,legT:.8,head:.82,muz:.85,mw:1.0,mt:.7,na:1.05,neck:1.05,nw:1.1,ear:"horse",tail:"horse",hoof:1,ef:[.64,.28,.44]},
+  leopard:{bh:.95,hip:.95,len:1.4,leg:.8,legT:1.25,head:.85,muz:.36,mw:1.25,cheek:1,na:.6,neck:.35,ear:"round",tail:"leo",spots:1,rosette:1,whisk:1,omega:1,nose:"#C98A8A",ef:[.84,.22,.31],my:-.14},
+  dragon:{bh:1.05,hip:1.0,len:1.3,leg:.75,legT:1.25,head:1.0,muz:1.05,mw:.9,mt:.12,na:.95,neck:1.1,ear:"drag",tail:"drag",claws:1,ef:[.72,.32,.38]}};
 /* 毛色などの個性（人によって違う。0 は今までの色） */
 var VAR={
   dog:[{n:"クリーム"},{n:"赤茶",col:"#C27F45",bel:"#F4DEC0",ecol:"#8A5228",snc:"#E8C8A0"},{n:"黒と茶",col:"#2E2A2E",bel:"#D9A066",ecol:"#2E2A2E",snc:"#D9A066",sock:"#D9A066"},{n:"白ぶち",col:"#F6F1E8",bel:"#FFFFFF",ecol:"#9A6A40",patch:"#B98B5E"}],
@@ -22209,6 +22335,7 @@ View.prototype.render=function(){var gl=this.gl,cv=this.cv,dpr=Math.min(window.d
   /* カメラ（見ている仲間を追う） */
   var ty=st.y+fo.h*(this.mode==="evo"?.5:.45),k=Math.min(1,(this.dt||.016)*3);
   this.tgt=[lerp(this.tgt[0],st.x,k),lerp(this.tgt[1],ty,k),lerp(this.tgt[2],st.z,k)];
+  if(this.ftgt)this.tgt=this.ftgt.slice();/* 点検用：見る場所を固定（ふだんは使わない） */
   var d=this.dist,cp=Math.cos(this.pitch),e=[this.tgt[0]+d*cp*Math.cos(this.yaw),this.tgt[1]+d*Math.sin(this.pitch),this.tgt[2]+d*cp*Math.sin(this.yaw)];
   if(E.inside){var rr=Math.hypot(e[0],e[2]);if(rr>4.2){e[0]*=4.2/rr;e[2]*=4.2/rr;}e[1]=Math.min(e[1],2.6);}
   if(!E.inside&&!E.stage){var er=Math.hypot(e[0],e[2]),cm=this.env&&this.env.ranch?5.7:9.5;if(er>cm){e[0]*=cm/er;e[2]*=cm/er;}}
@@ -22304,7 +22431,7 @@ function mountPage(){unmountPage();if(!g3Ok())return;var hero=document.querySele
     oth.forEach(function(id,ix){var K2=pGrKind(id),o2=S0.own[id],i2=pGrStage(pGrKP(id,T0)).i,b2=o2.br||null;if(K2.brAt&&i2>=K2.brAt&&!b2)i2=K2.brAt-1;
       var an=ix/Math.max(1,oth.length)*Math.PI*2+.6,rr=inside?2.4:2.5+(ix%2)*1.3;
       try{var pt=v.addPet(g3Spec(id,i2,b2||"a",o2.v||0),Math.cos(an)*rr,Math.sin(an)*rr);pt.kid=id;pt.ki=i2;}catch(_){}});
-    if(!inside&&VL){vilAnimals(v,VL);var FR=window.PGR_VFRESH||[];if(FR.length)setTimeout(function(){if(PV!==v)return;var c=vput(136,5.6);v.burst("gold",[c[0],.8,c[1]],36);v.burst("white",[c[0],.8,c[1]],16);},1800);}
+    if(!inside&&VL){vilAnimals(v,VL);var FR=window.PGR_VFRESH||[];if(FR.length)setTimeout(function(){if(PV!==v)return;var lf=VPOS[FR[FR.length-1]],c=lf?[lf.x,lf.z]:vput(136,5.6);v.burst("gold",[c[0],.8,c[1]],36);v.burst("white",[c[0],.8,c[1]],16);},1800);}
     v.kid=s.k;v.ki=s.i;if(oth.length){v.dgoal=v.dist;v.dist=Math.min(inside?3.8:10.5,v.dist+4+oth.length*.4);v.pitch=.42;}
     else if(!inside){v.dgoal=v.dist;v.dist=v.dist+3.5;v.pitch=.4;}
     var lab=document.createElement("div");lab.className="pgr-g3l";hero.appendChild(lab);
@@ -22344,6 +22471,8 @@ function fsBtn(el,fn){var t=0;function go(e){e.stopPropagation();e.preventDefaul
 document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement){var h=document.querySelector(".pgr-hero.fs");if(h)fsToggle(h,1);}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){var h=document.querySelector(".pgr-hero.fs");if(h){e.stopPropagation();FS_T=0;fsToggle(h,1);}}},true);
 function unmountPage(){var hf=document.querySelector("body > .pgr-hero.fs");if(hf){FS_T=0;try{fsToggle(hf,1);}catch(_){}}if(PV){PV.dispose();PV=null;}document.body.classList.remove("pgr-fs");try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(function(){});}catch(_){}}
+/* 村の物を押したか：押した地面の点にいちばん近い物（物の大きさ r の中） */
+function vilHit(x,z){var best=null,bd=1e9;Object.keys(VPOS).forEach(function(id){var q=VPOS[id],d=Math.hypot(q.x-x,q.z-z);if(d<q.r&&d<=bd+.05){bd=d;best={id:id,x:q.x,z:q.z};}});return best;}
 function input(v,cv){var pts={},start=null,pd=0,moved=0;
   function cnt(){return Object.keys(pts).length;}
   cv.addEventListener("pointerdown",function(e){pts[e.pointerId]=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId);}catch(_){}
@@ -22356,6 +22485,7 @@ function input(v,cv){var pts={},start=null,pd=0,moved=0;
     if(start&&!moved&&Date.now()-start.t<450&&cnt()===0){var r=cv.getBoundingClientRect(),hit=v.pick(e.clientX-r.left,e.clientY-r.top);
       var fo=v.foc||v;
       if(hit.hit){v.react(hit.hit);v.foc=hit.hit;if(v.showLab)v.showLab(hit.hit);v.dgoal=clamp(hit.hit.h*1.55+1.15,1.8,v.E&&v.E.inside?3.4:7);v.t=Math.max(v.t,1.7);}
+      else if(hit.g&&vilHit(hit.g[0],hit.g[1])&&window.p105OpenItem){var vh=vilHit(hit.g[0],hit.g[1]);v.parts.push({p:[vh.x,.4,vh.z],v:[0,.5,0],c:[1,.9,.4],s:.25,l:0,m:.7});window.p105OpenItem(vh.id);}
       else if(hit.g&&!fo.spec.cradle&&!fo.spec.egg&&fo.st.mode!=="fly"){var gx=hit.g[0],gz=hit.g[1],gr=Math.hypot(gx,gz);if(gr>4.2){gx*=4.2/gr;gz*=4.2/gr;}fo.st.tx=gx;fo.st.tz=gz;fo.st.mode="walk";
         v.parts.push({p:[gx,.05,gz],v:[0,.3,0],c:[1,1,1],s:.18,l:0,m:.6});}}
     start=null;}
@@ -26923,6 +27053,252 @@ if(typeof render==="function"){var _p103Render=render;render=function(){var r=_p
       '<rect x="-12" y="-6" width="24" height="20" rx="3" fill="#64748B"/><rect x="-5" y="0" width="10" height="6" rx="1" fill="'+GOLD+'"/><path d="M-12 0h-6v10M12 0h6v10M-6 14v12M6 14v12" stroke="#64748B" stroke-width="4" stroke-linecap="round"/>')+
     fig(24,40,0.56,{shirt:"#F59E0B",pose:"side"})+g(40,46,1,'<path d="M-4 0h10" stroke="#CBD5E1" stroke-width="2.4"/><circle cx="7" cy="0" r="3" fill="none" stroke="#CBD5E1" stroke-width="2"/>')+spark(86,18,0.8)+spark(46,22,0.6,CYAN));
 })(typeof P67_ART!=="undefined"?P67_ART:null);
+
+/* ===== Phase110：村づくりを B1 クリアまで続く形に（2026-12-03 Yuta の要望） =====
+   Yuta「村の方の1〜3はお願い。B1クリアまで続くように」
+   1) 長さ：これまでは成長ポイント 9,000 点（勉強 40〜50 時間ほど）で村が完成していた。
+      いまは「いまの現在地」（AIコーチの p90Level。キルギス語版は覚えた単語の p90KyData）の
+      A1 → A2 → B1 の進み具合で物が手に入る。A1 の村＝野宿〜ユルタ〜牧場、A2 の村＝村になる〜村のお祭り、
+      B1 の村＝道と橋〜学びの広場〜草原の大祭り。B1 に届くと村が完成する（全59個）。
+      ・はじめの3つ（薪・石・たき火）だけは、すぐ手に入るように今までどおり成長ポイント（10・30・60点）でも手に入る。
+      ・一度手に入れた物は消えない（settings.pGr.vid に id を残す。進み具合の最大値も settings.pGr.vmx に残す）。
+      ・前の方式（成長ポイント）で手に入っていた物は、開くたびに vid へ足し合わせる（村が減って見えないように）。
+   2) ことば：村の物を押すと（3Dの村の中でも、一覧でも）、キルギス語の名前・音声・例文が出る。
+      キルギス語版では、単語帳の意味が同じ語（なければ ky に書いた語）を出す。例文はキルギス語版だけ。
+      単語帳にない語には「単語帳の外」と小さく出す。
+   3) 物語：新しい物が届くと、いま育てている仲間が、村の物語のひとこまを話す（吹き出し）。
+   保存：settings.pGr.vid {id:1}（手に入れた物）、settings.pGr.vmx {A1,A2,B1}（進み具合の最大）、settings.pGr.vsn {id:1}（物語を見た物）。
+         settings なのでクラウドにも入る。 */
+(function(){
+if(typeof pGrSt!=="function"||typeof PGR_VIL==="undefined")return;
+
+/* ---------- 村の物（章ごと）----------
+   id：3D の置き物と同じ名前（phase93 の vilBuild）／n：名前／x：説明／u：作るのに使う材料（使うと消える）
+   ru：キルギス語（アクセント付き）／jp：その語の意味（キルギス語版はこの意味で単語帳を引く）／ky：キルギス語（分かっているものだけ）
+   ex：[キルギス語の例文, 日本語訳]／st：届いたときに仲間が話す、村の物語のひとこま
+   op：前の方式の成長ポイント（移すときだけ使う）／p：この点でも手に入る（はじめの3つだけ） */
+var V=[
+ {g:"草原で野宿",lv:"A1",L:[
+  {id:"wood",p:10,op:10,n:"薪",x:"草原で拾った枯れ枝。火をおこすのに使います。",ru:"де́рево",jp:"木",ex:["Это сухое дерево.","これは乾いた木です。"],st:"何もない草原に着いたよ。まずは枯れ枝を拾って、今夜の火の準備をしよう。"},
+  {id:"stone",p:30,op:30,n:"石",x:"火のまわりをかこむ石。",ru:"ка́мень",jp:"石",ex:["Это большой камень.","これは大きな石です。"],st:"火が風で消えないように、まわりを石でかこむんだって。重いけど、がんばって運んだよ。"},
+  {id:"fire",p:60,op:60,n:"たき火",x:"石でかこんだ火。夜も明るく、あたたかくなりました。",u:["wood","stone"],ru:"ого́нь",jp:"火",ex:["Огонь горячий.","火は熱い。"],st:"たき火ができた！夜の草原は寒いけど、これでみんなあったかいね。"},
+  {id:"sheep",op:100,n:"羊が1頭",x:"はじめての家畜。羊は毛も乳もくれる、遊牧の暮らしの宝です。",ru:"овца́",jp:"羊",ex:["Это наша первая овца.","これは私たちの最初の羊です。"],st:"羊が1頭やってきた。毛も乳もくれる、遊牧の暮らしの宝ものだよ。"},
+  {id:"poles",op:150,n:"柳の枝",x:"川べりで切った、しなやかな枝。",ru:"ве́тка",jp:"枝",ex:["Эта ветка длинная.","この枝は長いです。"],st:"川べりで、しなやかな柳の枝を切ってきた。これで何を作るか、わかるかな？"},
+  {id:"pen",op:220,n:"羊の囲い",x:"枝を組んだ囲い。夜も羊が迷子になりません。",u:["poles"],ru:"забо́р",jp:"柵",ex:["Это новый забор.","これは新しい柵です。"],st:"枝を組んで囲いにしたよ。これで夜も羊が迷子にならないね。"}]},
+ {g:"ユルタを建てる",lv:"A1",L:[
+  {id:"wool",op:300,n:"羊の毛",x:"春に刈った羊の毛。",ru:"шерсть",jp:"毛",ex:["Это шерсть овцы.","これは羊の毛です。"],st:"春になって、羊の毛を刈ったよ。ふわふわで、まだあったかい。"},
+  {id:"felt",op:400,n:"フェルト",x:"羊の毛に湯をかけ、巻いて転がし、力でかためて作る布。ユルタの壁と屋根をおおいます。",u:["wool"],ru:"во́йлок",jp:"フェルト",ky:"кийиз",ex:["Из шерсти делают войлок.","羊の毛からフェルトを作ります。"],st:"毛にお湯をかけて、巻いて、何度も転がす。みんなで力を合わせて、フェルトができた！"},
+  {id:"kerege",op:520,n:"格子の壁（ケレゲ）",x:"木を格子に組んだ、のび縮みする壁。たためば馬で運べます。",ru:"стена́",jp:"壁",ky:"кереге",ex:["Это стена юрты.","これはユルタの壁です。"],st:"木を格子に組んだ壁、ケレゲ。たためば馬で運べるから、引っこしも楽なんだ。"},
+  {id:"uuk",op:650,n:"屋根の棒（ウーク）",x:"壁から天窓へ、放射状にかける赤い棒。",ru:"кры́ша",jp:"屋根",ky:"үүк",ex:["У юрты будет красивая крыша.","ユルタにはきれいな屋根ができます。"],st:"壁から天窓へかける赤い棒、ウーク。これがユルタの屋根の骨組みになるよ。"},
+  {id:"tunduk",op:800,n:"天窓（トゥンドゥク）",x:"屋根のてっぺんの丸い木の枠。キルギスの国旗の真ん中にもえがかれています。",ru:"окно́",jp:"窓",ky:"түндүк",ex:["В крыше юрты есть круглое окно.","ユルタの屋根には丸い窓があります。"],st:"てっぺんの丸い天窓、トゥンドゥク。ここから光が入って、たき火の煙が出ていくんだ。"},
+  {id:"door",op:950,n:"扉",x:"模様を彫った木の扉。",ru:"дверь",jp:"ドア",ky:"эшик",ex:["Дверь красная.","ドアは赤いです。"],st:"模様を彫った赤い木の扉。お客さんを迎える、大事な入口だね。"},
+  {id:"yurt1",op:1100,n:"はじめてのユルタ",x:"材料がそろって、ユルタが建ちました！",u:["felt","kerege","uuk","tunduk","door"],ru:"ю́рта",jp:"ユルタ",ky:"боз үй",ex:["Это наш дом — юрта.","これが私たちの家、ユルタです。"],st:"材料がそろって、はじめてのユルタが建った！今日からここが、みんなの家だよ。"}]},
+ {g:"牧場と畑",lv:"A1",L:[
+  {id:"horse",op:1300,n:"馬が1頭",x:"草原の暮らしに馬は欠かせません。",ru:"ло́шадь",jp:"馬",ex:["У нас есть лошадь.","私たちには馬がいます。"],st:"馬が仲間になった。草原では、馬がいればどこへでも行けるよ。"},
+  {id:"sheep2",op:1500,n:"羊がふえた",x:"羊が4頭になりました。",ru:"живо́тное",jp:"動物",ex:["Здесь много животных.","ここにはたくさんの動物がいます。"],st:"羊が4頭にふえたよ。朝になると、メエメエにぎやかなんだ。"},
+  {id:"field",op:1750,n:"畑",x:"土を耕して、小麦の種をまきました。",ru:"по́ле",jp:"畑",ex:["Это наше поле.","これは私たちの畑です。"],st:"土を耕して、小麦の種をまいた。秋が楽しみだね。"},
+  {id:"stream",op:2000,n:"小川",x:"山の雪どけ水を引いた小川。畑と家畜に水をやれます。",ru:"река́",jp:"川",ex:["Вода в реке чистая.","川の水はきれいです。"],st:"山の雪どけ水を引いて、小川を作ったよ。冷たくて、おいしい水だ。"},
+  {id:"wheat",op:2300,n:"小麦が実った",x:"畑が金色になりました。",ru:"хлеб",jp:"パン",ex:["Скоро у нас будет хлеб.","もうすぐパンが食べられます。"],st:"畑が金色になった！この小麦で、おいしいパンが焼けるよ。"},
+  {id:"flag",op:2650,n:"キルギスの国旗",x:"赤地に太陽とトゥンドゥク。村の真ん中に立てました。",ru:"флаг",jp:"旗",ex:["Флаг красный и жёлтый.","旗は赤と黄色です。"],st:"村の真ん中に旗を立てたよ。これで A1 の村が完成！次は A2 で、村がもっと大きくなるんだって。"}]},
+ {g:"村になる",lv:"A2",L:[
+  {id:"horse2",op:3000,n:"馬がふえた",x:"馬が3頭になりました。",ru:"ло́шадь",jp:"馬",ex:["Лошади быстро бегают.","馬は速く走ります。"],st:"馬が3頭になった。みんなで草原を走ると、風になったみたいだよ。"},
+  {id:"cow",n:"牛",x:"毎朝、乳をしぼります。",ru:"коро́ва",jp:"牛",ex:["Корова даёт молоко.","牛は乳を出します。"],st:"牛がやってきた。のんびりしていて、なんだか気が合いそう。"},
+  {id:"yurt2",op:3400,n:"2つ目のユルタ",x:"家族がふえて、ユルタがもう1つ建ちました。",ru:"семья́",jp:"家族",ex:["Наша семья стала больше.","私たちの家族は大きくなりました。"],st:"家族がふえて、2つ目のユルタが建ったよ。となりに誰かが住んでいるって、うれしいね。"},
+  {id:"milk",n:"乳しぼりの桶",x:"毎朝、牛の乳をしぼる木の桶。",ru:"молоко́",jp:"牛乳",ex:["Утром мы пьём молоко.","朝、私たちは牛乳を飲みます。"],st:"朝いちばんの乳しぼり。ぼくも手伝ったよ。しぼりたては、ほんのりあまいんだ。"},
+  {id:"perch",op:3850,n:"ワシの止まり木",x:"鷹匠のイヌワシが休む木。",ru:"пти́ца",jp:"鳥",ex:["Это большая птица.","これは大きな鳥です。"],st:"鷹匠のイヌワシが休む止まり木を立てた。イヌワシは、狩りの大事な相棒なんだ。"},
+  {id:"hay",n:"干し草の山",x:"夏の草を刈って干したもの。冬のあいだの家畜のえさです。",ru:"трава́",jp:"草",ex:["Летом трава высокая.","夏、草は高く伸びます。"],st:"夏の草を刈って、干し草の山を作った。冬のあいだの、家畜のごはんだよ。"},
+  {id:"trees",op:4300,n:"トウヒの林",x:"天山に多い、まっすぐなトウヒの木を植えました。",ru:"лес",jp:"森",ex:["Рядом с деревней есть лес.","村のそばに森があります。"],st:"天山に多いトウヒを植えたよ。いつか大きな森になるかな。"},
+  {id:"yak",op:4800,n:"ヤク",x:"高い山でも元気なヤクが仲間入り。",ru:"як",jp:"ヤク",ex:["Як живёт в горах.","ヤクは山に住んでいます。"],st:"高い山でも元気なヤクが仲間入り。毛が長くて、とってもあったかそう。"},
+  {id:"swing",op:5300,n:"ブランコ",x:"お祭りのときに若者が乗る、大きなブランコ（селкинчек）。",ru:"игра́",jp:"遊び",ky:"селкинчек",ex:["Дети любят эту игру.","子どもたちはこの遊びが好きです。"],st:"お祭りのときに若者が乗る、大きなブランコ。ぼくも乗ってみたい！"}]},
+ {g:"豊かな村",lv:"A2",L:[
+  {id:"well",n:"井戸",x:"冬に川が凍っても水がくめるように掘りました。",ru:"вода́",jp:"水",ex:["Здесь чистая вода.","ここにはきれいな水があります。"],st:"井戸を掘ったよ。冬に川が凍っても、これで水がくめるね。"},
+  {id:"garden",n:"野菜の菜園",x:"ユルタのそばの小さな畑。にんじんやじゃがいもを育てます。",ru:"огоро́д",jp:"家庭菜園",ex:["В огороде растут овощи.","菜園で野菜が育っています。"],st:"ユルタのそばに小さな菜園を作った。にんじんとじゃがいも、どっちが先にとれるかな。"},
+  {id:"hens",n:"鶏",x:"朝いちばんに鳴いて、みんなを起こします。",ru:"ку́рица",jp:"鶏",ex:["У нас есть курица.","私たちには鶏がいます。"],st:"鶏がやってきた。明日からは、コケコッコーで目がさめるよ。"},
+  {id:"bees",op:5900,n:"はちの巣箱",x:"花の多い草原のはちみつは、キルギスの名物です。",ru:"мёд",jp:"はちみつ",ex:["Этот мёд очень сладкий.","このはちみつはとても甘いです。"],st:"花の多い草原のはちみつは、キルギスの名物。巣箱を置いてみたよ。"},
+  {id:"tandyr",n:"パン焼きがま（タンドゥル）",x:"粘土で作ったかまど。内側の熱い壁にパン生地を貼りつけて焼きます。",ru:"хлеб",jp:"パン",ky:"тандыр",ex:["Бабушка печёт хлеб.","おばあさんがパンを焼きます。"],st:"粘土のかまど、タンドゥルができた。内側の熱い壁にパンを貼りつけて焼くんだよ。いいにおい！"},
+  {id:"apples",op:6600,n:"りんごの木",x:"実のなる木がそだちました。",ru:"я́блоко",jp:"りんご",ex:["Эти яблоки вкусные.","このりんごはおいしいです。"],st:"りんごの木に実がなった。キルギスの山には、野生のりんごの森もあるんだって。"},
+  {id:"yurt3",op:7400,n:"お客さまのユルタ",x:"遠くから来たお客さまをもてなす、3つ目のユルタ。",ru:"гость",jp:"客",ex:["Мы ждём гостей.","私たちはお客さんを待っています。"],st:"お客さまをもてなす、3つ目のユルタ。キルギスでは、お客さまをとても大切にするんだ。"},
+  {id:"rug",op:8200,n:"広場のシルダク",x:"色フェルトを縫い合わせた模様のじゅうたん（шырдак）を、広場に広げました。",ru:"ковёр",jp:"じゅうたん",ky:"шырдак",ex:["Этот ковёр очень красивый.","このじゅうたんはとても美しいです。"],st:"色フェルトを縫い合わせたシルダクを広場に広げた。模様のひとつひとつに意味があるんだって。"},
+  {id:"fest",op:9000,n:"村のお祭り",x:"旗飾りをつけて、みんなでお祝い。豊かな村になりました！",ru:"пра́здник",jp:"祝日",ex:["Сегодня у нас праздник!","今日は私たちのお祭りです！"],st:"旗飾りをつけて、村のお祭り！これで A2 の村が完成。次の B1 では、村の外へ道がのびていくよ。"}]},
+ {g:"道と橋",lv:"B1",L:[
+  {id:"road",n:"石の道",x:"村から外へのびる、石をしいた道。",ru:"доро́га",jp:"道",ex:["Эта дорога ведёт в город.","この道は町へ続いています。"],st:"村から外へ、石をしいた道ができた。この道の先には、何があるんだろう。"},
+  {id:"bridge",n:"木の橋",x:"小川にかけた橋。荷物を積んだ馬も渡れます。",ru:"мост",jp:"橋",ex:["Через реку построили новый мост.","川に新しい橋がかけられました。"],st:"小川に木の橋をかけた。これで荷物を積んだ馬も、向こう岸へ渡れるよ。"},
+  {id:"lamps",n:"道のランプ",x:"夜に着く旅人が迷わないように、道に立てたランプ。",ru:"ла́мпа",jp:"ランプ",ex:["Вечером на дороге горят лампы.","夕方、道にはランプがともります。"],st:"道にランプを立てた。夜に着く旅人も、迷わずに村へ来られるね。"},
+  {id:"caravan",n:"ラクダの隊商",x:"荷物を積んだラクダと旅の商人。昔、天山の道はシルクロードの一部でした。",ru:"путеше́ственник",jp:"旅行者",ex:["Путешественники приехали издалека.","旅人たちが遠くからやって来ました。"],st:"ラクダの隊商がやってきた！昔、このあたりの山の道は、シルクロードの一部だったんだ。"},
+  {id:"inn",n:"石造りの隊商宿",x:"旅人と荷物を泊める石の宿。天山には昔の隊商宿が今も残っています。",ru:"гости́ница",jp:"ホテル",ex:["Путешественники отдыхают в гостинице.","旅人たちは宿で休みます。"],st:"旅人が泊まれる、石造りの宿を建てた。天山の山奥には、昔の隊商宿が今も残っているんだよ。"},
+  {id:"market",n:"市場",x:"羊の毛やフェルトと、遠くの国の品物を取りかえる市場。",ru:"ры́нок",jp:"市場",ky:"базар",ex:["На рынке продают фрукты и овощи.","市場では果物と野菜を売っています。"],st:"市場が開いた！フェルトや羊の毛と、遠くの国の品物を取りかえるんだ。"},
+  {id:"teahouse",n:"お茶の店（チャイハナ）",x:"旅人が熱いお茶を飲んで休む店。",ru:"чай",jp:"お茶",ex:["Давай выпьем чаю!","お茶を飲もうよ！"],st:"お茶の店ができた。熱いお茶を飲みながら、旅人の話を聞くのが楽しみなんだ。"}]},
+ {g:"学びの広場",lv:"B1",L:[
+  {id:"square",n:"村の広場",x:"村の真ん中の、石をしいた広場。",ru:"пло́щадь",jp:"広場",ex:["На площади собираются люди.","広場に人々が集まります。"],st:"村の真ん中に広場を作った。ここが、みんなの集まる場所になるよ。"},
+  {id:"school",n:"学校",x:"村の子どもたちが通う学校。",ru:"шко́ла",jp:"学校",ex:["Дети каждый день ходят в школу.","子どもたちは毎日学校に通っています。"],st:"学校ができた！子どもたちも、ぼくたちと同じように、毎日少しずつ学ぶんだ。"},
+  {id:"library",n:"図書館",x:"いろいろな国の本が読める図書館。",ru:"библиоте́ка",jp:"図書館",ex:["В библиотеке можно читать книги.","図書館では本を読むことができます。"],st:"図書館を建てたよ。キルギス語の本も、いつかすらすら読めるようになりたいな。"},
+  {id:"komuz",n:"コムズの工房",x:"3本の弦をもつ楽器、コムズを作る工房。",ru:"му́зыка",jp:"音楽",ex:["Мне нравится эта музыка.","私はこの音楽が好きです。"],st:"3本弦の楽器、コムズの工房ができた。やさしい音が、村じゅうに流れてくるよ。"},
+  {id:"flowers",n:"花畑",x:"広場のまわりの花畑。",ru:"цвето́к",jp:"花",ex:["Весной здесь много цветов.","春、ここにはたくさんの花が咲きます。"],st:"広場のまわりに花畑。春の草原は、ほんとうに花でいっぱいになるんだ。"},
+  {id:"pond",n:"小さな湖",x:"村のはずれの小さな湖。",ru:"о́зеро",jp:"湖",ex:["Озеро очень красивое.","湖はとても美しいです。"],st:"村のはずれに小さな湖。キルギスには、イシク・クルという、冬でも凍らない大きな湖があるんだって。"},
+  {id:"statue",n:"マナスの像",x:"英雄マナスの像。キルギスの多くの町に立っています。",ru:"па́мятник",jp:"記念碑・銅像",ex:["В центре стоит памятник Манасу.","中心にマナスの像が立っています。"],st:"広場に、英雄マナスの像を立てたよ。キルギスでは、たくさんの町にマナスの像があるんだ。"}]},
+ {g:"草原の大祭り",lv:"B1",L:[
+  {id:"stage",n:"語りの舞台",x:"語り手マナスチが叙事詩『マナス』を語る舞台。",ru:"сце́на",jp:"舞台",ex:["На сцене рассказывают историю Манаса.","舞台ではマナスの物語が語られます。"],st:"舞台ができた。語り手のマナスチが、長い長い叙事詩を語ってくれるんだ。"},
+  {id:"guests",n:"お客さまのユルタの列",x:"お祭りを聞いて、遠くから集まった人たちのユルタ。",ru:"го́род",jp:"都市",ex:["Гости приехали из города.","お客さんたちが町から来ました。"],st:"お祭りを聞いて、遠くの町からお客さんが集まってきた。ユルタがずらりと並んだよ。"},
+  {id:"race",n:"競馬の道",x:"長い距離を走る競馬（ат чабыш）の道。",ru:"соревнова́ние",jp:"競技会・試合",ky:"ат чабыш",ex:["Сегодня на лошадях будет соревнование.","今日は馬の競技があります。"],st:"長い距離を走る競馬、アト・チャブィシュ。馬たちがもう待ちきれないみたい。"},
+  {id:"kokboru",n:"コク・ボルの広場",x:"馬に乗った2つのチームが、ヤギをうばい合って相手のゴールに入れる競技（көк бөрү）。",ru:"кома́нда",jp:"チーム",ky:"көк бөрү",ex:["Наша команда победила!","私たちのチームが勝ちました！"],st:"馬に乗った2つのチームがヤギをうばい合う、コク・ボル。すごい迫力だ！"},
+  {id:"eagles",n:"鷹匠の大会",x:"鷹匠たちがイヌワシと腕前を見せ合う大会。",ru:"пти́ца",jp:"鳥",ex:["Эта птица очень сильная.","この鳥はとても強いです。"],st:"鷹匠たちが、イヌワシを空に放って腕前を見せ合うよ。翼を広げると、ぼくより大きい！"},
+  {id:"lights",n:"夜の明かり",x:"ユルタと道に、いっせいに明かりがともります。",ru:"свет",jp:"光・明かり",ex:["Ночью в деревне много света.","夜、村にはたくさんの明かりがあります。"],st:"夜になると、ユルタと道のランプにいっせいに明かりがともる。星みたいにきれいだね。"},
+  {id:"dance",n:"歌と踊りの輪",x:"コムズの音に合わせて、みんなで歌い踊ります。",ru:"танцева́ть",jp:"踊る",ex:["Все поют и танцуют.","みんなが歌い、踊っています。"],st:"コムズの音に合わせて、みんなで歌って踊る。ぼくも輪に入っちゃおう。"},
+  {id:"bigfest",n:"草原の大祭り",x:"何もない草原から始まった村の、大きなお祭り。B1 の村が完成しました！",ru:"фестива́ль",jp:"フェスティバル",ex:["Мы будем помнить этот фестиваль всю жизнь.","私たちはこのお祭りを一生忘れません。"],st:"B1 の村が完成！何もない草原から、ここまで来たね。毎日いっしょに勉強してくれて、ありがとう。"}]}];
+PGR_VIL=V;
+var LV=["A1","A2","B1"];
+var ALL=[];V.forEach(function(G,gi){var n=G.L.length;G.L.forEach(function(x,k){x.lv=G.lv;x.gi=gi;ALL.push(x);});});
+/* レベルの中での位置（0〜1）：レベルの物を順に、少しずつ間をあけて並べる。
+   A1 の最初の3つは成長ポイントでも手に入るので、レベルの位置は4つ目から数える */
+LV.forEach(function(lv){var L=ALL.filter(function(x){return x.lv===lv&&!x.p;}),n=L.length;
+  L.forEach(function(x,k){x.f=Math.round((0.03+0.95*Math.pow(n>1?k/(n-1):1,1.12))*1000)/1000;});});
+ALL.filter(function(x){return x.p;}).forEach(function(x){x.f=0.03*x.p/100;});
+/* キルギス語版で出すことば（単語帳にある語を優先。ないものは「単語帳の外」と出る） */
+var KYW={wood:"дарак",stone:"таш",fire:"от",sheep:"кой",poles:"бутак",pen:"тосмо",wool:"жүн",felt:"кийиз",kerege:"кереге",uuk:"үүк",tunduk:"түндүк",door:"эшик",
+  horse:"ат",field:"талаа",stream:"дарыя",wheat:"буудай",flag:"желек",cow:"уй",milk:"сүт",perch:"куш",hay:"чөп",trees:"токой",yak:"топоз",swing:"селкинчек",well:"суу",
+  garden:"бакча",hens:"тоок",bees:"бал",tandyr:"тандыр",apples:"алма",rug:"шырдак",fest:"майрам",road:"жол",bridge:"көпүрө",lamps:"лампа",caravan:"кербен",inn:"мейманкана",
+  market:"базар",teahouse:"чай",square:"аянт",school:"мектеп",library:"китепкана",komuz:"музыка",flowers:"гүл",pond:"көл",statue:"эстелик",stage:"сахна",guests:"шаар",
+  race:"мелдеш",kokboru:"команда",eagles:"куш",lights:"жарык",dance:"бийлөө",bigfest:"майрам"};
+var KYNOT={tunduk:1};/* 単語帳の түндүк は「北」の意味なので、単語帳の語とは数えない */
+ALL.forEach(function(x){if(KYW[x.id])x.ky=KYW[x.id];});
+var BYID={};ALL.forEach(function(x){BYID[x.id]=x;});
+window.P105_ITEM=function(id){return BYID[id]||null;};
+
+/* ---------- 進み具合（A1・A2・B1 それぞれ 0〜1） ---------- */
+function ky(){return typeof P47_LANG!=="undefined"&&P47_LANG==="ky";}
+var CACHE=null;
+function lvProg(){
+  if(CACHE&&Date.now()-CACHE.t<4000)return CACHE.v;
+  var out={f:{A1:0,A2:0,B1:0},seg:{},fac:1,u:"h",pos:0,ok:false};
+  try{
+    var P=null;
+    if(!ky()&&typeof p90Level==="function"){P=p90Level();out.pos=P.posX!=null?P.posX:P.pos;out.fac=P.fac||1;out.u="h";}
+    else if(ky()&&typeof p90KyData==="function"){P=p90KyData();out.pos=P.pos;out.u="w";}
+    if(P&&P.L){P.L.forEach(function(o){var f=o.st==="reached"?1:Math.max(0,Math.min(1,(out.pos-o.h0)/Math.max(1,o.h1-o.h0)));out.f[o.lv]=f;out.seg[o.lv]=[o.h0,o.h1];});out.ok=true;}
+    /* キルギス語版は単語帳が A1・A2 だけ：A2 の前半で「A2の村」、後半で「B1の村」が手に入るようにする（村が途中で止まらないように） */
+    if(out.ok&&!out.seg.B1&&out.seg.A2){var a=out.f.A2,g=out.seg.A2,mid=(g[0]+g[1])/2;out.f.A2=Math.min(1,a*2);out.f.B1=Math.max(0,Math.min(1,a*2-1));out.seg.A2=[g[0],mid];out.seg.B1=[mid,g[1]];out.split=true;}
+  }catch(_){}
+  CACHE={t:Date.now(),v:out};return out;}
+/* 手に入れた物：進み具合（最大値）＋はじめの3つの点数＋前に手に入れた物 */
+function vilState(){
+  var s=pGrSt(),T=0;try{T=pGrPts().p;}catch(_){}
+  /* 形が壊れていたら（配列・文字列など）作り直す。中身は id→1 だけ残す */
+  function obj(o){return o&&typeof o==="object"&&!Array.isArray(o);}
+  function clean(o){var r={};if(obj(o))Object.keys(o).forEach(function(k){if(o[k])r[k]=1;});return r;}
+  var before=JSON.stringify([s.vid,s.vsn,s.vmx]);var hadVsn=obj(s.vsn);s.vid=clean(s.vid);s.vsn=clean(s.vsn);
+  var vm={};LV.forEach(function(lv){var v=obj(s.vmx)?+s.vmx[lv]:0;vm[lv]=isFinite(v)?Math.max(0,Math.min(1,v)):0;});s.vmx=vm;
+  /* 前の方式（点数 op）で手に入れた物は、毎回足し合わせる（何かの都合で vid が空になっても戻る） */
+  var T0=Math.max(T,+s.pmx||0);ALL.forEach(function(x){if(x.op&&T0>=x.op)s.vid[x.id]=1;});
+  /* 前に「見た」数 vs の分は、物語を見たことにする（いきなり何十個も「新しく手に入った」と出ないように） */
+  if(!hadVsn){var seen=+s.vs||0,old=ALL.filter(function(x){return x.op;}).sort(function(a,b){return a.op-b.op;});old.slice(0,seen).forEach(function(x){s.vsn[x.id]=1;});}
+  var P=lvProg(),ch=false;
+  LV.forEach(function(lv){var f=P.f[lv]||0;if(f>(+s.vmx[lv]||0)){s.vmx[lv]=Math.round(f*1000)/1000;ch=true;}});
+  var got=[],has={},used={},next=null;
+  ALL.forEach(function(x){var ok=s.vid[x.id]||(x.p&&T>=x.p)||(+s.vmx[x.lv]||0)>=x.f;
+    if(ok){if(!s.vid[x.id]){s.vid[x.id]=1;ch=true;}got.push(x);has[x.id]=1;(x.u||[]).forEach(function(u){used[u]=1;});}
+    else if(!next)next=x;});
+  if(ch||JSON.stringify([s.vid,s.vsn,s.vmx])!==before){try{saveAll();}catch(_){}}
+  return {got:got,has:has,used:used,next:next,all:ALL,P:P,T:T,s:s};}
+/* phase93（3Dの村）と前の画面が使う形 */
+pGrVil=function(){var S=vilState();return {got:S.got,has:S.has,used:S.used,next:S.next,prevP:0,T:S.T,all:ALL};};
+pGrVilAll=function(){return ALL.slice();};
+
+/* ---------- ことば ---------- */
+function nz(s){return String(s||"").replace(/́/g,"").replace(/ё/g,"е").toLowerCase().trim();}
+var VIDX=null;
+function vocabIdx(){if(VIDX)return VIDX;VIDX={w:{},m:{}};try{VOCAB.forEach(function(w){var k=nz(w.word||w.accent);if(!VIDX.w[k])VIDX.w[k]=w;String(w.meaning||"").split(/[・／\/、]/).forEach(function(m){m=m.trim();if(m&&!VIDX.m[m])VIDX.m[m]=w;});if(!VIDX.m[w.meaning])VIDX.m[w.meaning]=w;});}catch(_){}return VIDX;}
+/* その物のことば：{w:表示する語, say:読み上げる語, inV:単語帳にあるか, lv:単語帳のレベル} */
+function wordOf(x){var I=vocabIdx();
+  if(ky()){if(x.ky){var v0=KYNOT[x.id]?null:I.w[nz(x.ky)];return {w:x.ky,say:x.ky,inV:!!v0,lv:v0&&v0.level};}
+    var w=(x.jp&&I.m[x.jp])||null;if(w)return {w:w.word,say:w.word,inV:true,lv:w.level};return null;}
+  var v=I.w[nz(x.ru)];return {w:v?(v.accent||v.word):x.ru,say:(v?(v.word||v.accent):x.ru).replace(/́/g,""),inV:!!v,lv:v&&v.level};}
+var SPK='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8q3 4 0 8M18.5 5.5q5 6.5 0 13" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+function escA(t){return esc(String(t)).replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
+function spk(t,lab){return '<button type="button" class="p105-spk" data-act="p105say" data-val="'+escA(t)+'" aria-label="'+escA(lab||"読み上げ")+'">'+SPK+'</button>';}
+/* 語と例文のカード */
+function wordCard(x){var W=wordOf(x),h='<div class="p105-word">';
+  if(W){h+='<div class="p105-wtop"><b lang="'+(ky()?"ky":"ru")+'">'+esc(W.w)+'</b>'+spk(W.say,"ことばを読み上げ")+'</div><div class="p105-wmean">'+esc(x.jp)+(W.inV?(W.lv?'<i>単語帳 '+esc(W.lv)+'</i>':''):'<i class="out">単語帳の外</i>')+'</div>';}
+  else h+='<div class="p105-wmean">'+esc(x.jp)+'<i class="out">単語帳の外</i></div>';
+  if(!ky()&&x.ex)h+='<div class="p105-ex"><div><span lang="ru">'+esc(x.ex[0])+'</span>'+spk(x.ex[0],"例文を読み上げ")+'</div><small>'+esc(x.ex[1])+'</small></div>';
+  return h+'</div>';}
+/* 仲間の吹き出し */
+function talkHtml(x){var K=null,i=0,b="a",nm="";try{K=pGrKind();var G=pGrStage(pGrKP(K.id,pGrPts().p));i=G.i;b=pGrBr(K.id)||"a";if(K.brAt&&i>=K.brAt&&!pGrBr(K.id))i=K.brAt-1;nm=(typeof pGrName==="function"&&pGrName(K.id))||K.name;}catch(_){}
+  return '<div class="p105-talk"><span class="p105-face">'+(K?pGrFigSvg(K.id,i,b):'')+'</span><div class="p105-bub"><small>'+esc(nm)+'</small><p>'+esc(x.st)+'</p></div></div>';}
+function itemBody(x,withTalk){var G=V[x.gi];
+  return '<div class="p105-ih"><small>'+esc(x.lv)+' の村 ・ '+esc(G.g)+'</small><b>'+esc(x.n)+'</b><p>'+esc(x.x)+'</p></div>'+(withTalk?talkHtml(x):'')+wordCard(x);}
+
+/* ---------- 村づくりの欄（育てる画面） ---------- */
+function hoursTxt(P,lv,f){var sg=P.seg[lv];if(!sg||!P.ok)return "";var tgt=sg[0]+(sg[1]-sg[0])*f,d=Math.max(0,tgt-P.pos);
+  if(P.u==="w")return d>0?'あと約'+Math.max(1,Math.round(d))+'語覚えると':'';
+  var hrs=d*(P.fac||1);if(hrs<=0)return "";return hrs<1?'あと1時間たらずの勉強で':'あと約'+Math.round(hrs)+'時間の勉強で';}
+pGrVilHtml=function(){
+  var S=vilState(),s=S.s,n=S.got.length,P=S.P,h='';
+  var fresh=S.got.filter(function(x){return !s.vsn[x.id];});window.PGR_VFRESH=fresh.map(function(x){return x.id;});
+  h+='<div class="pgr-h">村づくり<small>'+n+' / '+ALL.length+'</small></div>';
+  /* A1・A2・B1 の帯 */
+  h+='<div class="p105-lv">'+LV.map(function(lv){var f=Math.max(+s.vmx[lv]||0,0),gs=V.filter(function(G){return G.lv===lv;}).map(function(G){return G.g;}).join(' → ');
+    return '<div class="p105-lvc'+(f>=1?' done':'')+'"><b>'+lv+'</b><span class="p105-lvb"><i style="width:'+Math.round(Math.min(1,f)*100)+'%"></i></span><small>'+esc(gs)+'</small></div>';}).join('')+'</div>';
+  /* 新しく手に入った物：最新の1つは物語と言葉まで、ほかは名前だけ（押すと開く） */
+  if(fresh.length){var last=fresh[fresh.length-1];
+    h+='<div class="p105-new"><div class="p105-newh">新しく手に入った！'+(fresh.length>1?'<small>ほかに '+(fresh.length-1)+' 個</small>':'')+'</div>'+itemBody(last,true);
+    if(fresh.length>1)h+='<div class="p105-more">'+fresh.slice(0,-1).slice(-8).map(function(x){return '<button type="button" data-act="p105item" data-val="'+x.id+'">'+esc(x.n)+'</button>';}).join('')+'</div>';
+    h+='</div>';fresh.forEach(function(x){s.vsn[x.id]=1;});try{saveAll();}catch(_){}}
+  if(S.next){var x=S.next,f0=+s.vmx[x.lv]||0,prev=null;ALL.forEach(function(y){if(y.lv===x.lv&&!y.p&&y.f<x.f)prev=y;});var a=prev?prev.f:0,fr=Math.max(0,Math.min(1,(f0-a)/Math.max(.001,x.f-a)));
+    var ht=x.p?'あと '+Math.max(0,x.p-S.T).toLocaleString()+' ポイントで':(hoursTxt(P,x.lv,x.f)||x.lv+' をもう少し進めると');
+    h+='<div class="pgr-vnext"><span>次に手に入る：<b>'+esc(x.n)+'</b></span><div class="pgr-bar"><i style="width:'+Math.round(fr*100)+'%"></i></div><small>'+esc(ht)+'（'+esc(x.lv)+' の '+Math.round(f0*100)+'% → '+Math.round((x.p?0.03:x.f)*100)+'%）。村は「いまの現在地」の A1 → A2 → B1 と一緒に育ちます。</small></div>';}
+  else h+='<div class="pgr-vnext"><b>村が完成しました！</b><small>B1 まで勉強を続けた、あなたの村です。</small></div>';
+  if(!n)h+='<p class="pgr-note">いまは何もない草原です。勉強すると、薪や石から1つずつ物が手に入り、材料がそろうとユルタが建ちます。</p>';
+  else h+='<p class="pgr-note">村の物を押すと、'+(ky()?'キルギス語':'キルギス語')+'の名前と音声'+(ky()?'':'・例文')+'が出ます（上の3Dの村の中の物も押せます）。</p>';
+  h+='<details class="pgr-vlist"><summary>村づくりの順番を見る（全'+ALL.length+'個）</summary>';
+  V.forEach(function(G){h+='<div class="pgr-vg">'+esc(G.lv)+' ・ '+esc(G.g)+'</div><ul>';G.L.forEach(function(x){var ok=S.has[x.id];
+    h+='<li class="'+(ok?'ok':'')+'">'+(ok?'<button type="button" class="p105-li" data-act="p105item" data-val="'+x.id+'"><b>✓ '+esc(x.n)+'</b><span>'+esc((wordOf(x)||{}).w||'')+(S.used[x.id]?'（材料に使いました）':'')+'</span><i>›</i></button>':'<b>'+esc(x.n)+'</b><span>'+(x.p?x.p+' ポイント・':'')+esc(x.lv)+' の '+Math.round(x.f*100)+'% で</span>')+'</li>';});h+='</ul>';});
+  return h+'</details>';};
+
+/* ---------- 物のシート（一覧・3Dの村から開く） ---------- */
+function openItem(id){var x=BYID[id];if(!x)return;var S=vilState();if(!S.has[id])return;
+  var m=document.getElementById("p105sh");if(!m){m=document.createElement("div");m.id="p105sh";document.body.appendChild(m);}
+  m.innerHTML='<div class="p105-mask" data-act="p105close"></div><div class="p105-sheet" role="dialog" aria-modal="true" aria-label="'+escA(x.n)+'"><div class="p105-shh"><b>村の物</b><button type="button" class="p105-x" data-act="p105close" aria-label="閉じる">✕</button></div><div class="p105-shb">'+itemBody(x,true)+'</div></div>';
+  m.classList.add("on");try{var W=wordOf(x);if(W)setTimeout(function(){try{speak(W.say);}catch(_){}},200);}catch(_){}}
+function closeItem(){var m=document.getElementById("p105sh");if(m){m.classList.remove("on");m.innerHTML="";}}
+window.p105OpenItem=openItem;
+document.addEventListener("click",function(e){var el=e.target.closest&&e.target.closest("[data-act]");if(!el)return;var a=el.getAttribute("data-act");if(a.indexOf("p105")!==0)return;
+  e.stopImmediatePropagation();e.preventDefault();var v=el.getAttribute("data-val");
+  if(a==="p105say"){try{speak(v);}catch(_){}return;}
+  if(a==="p105item"){openItem(v);return;}
+  if(a==="p105close"){closeItem();return;}},true);
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){var m=document.getElementById("p105sh");if(m&&m.classList.contains("on")){e.stopPropagation();closeItem();}}},true);
+
+/* ---------- 見た目 ---------- */
+var css=document.createElement("style");css.textContent=
+'.p105-lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 10px}'+
+'.p105-lvc{border:1.5px solid var(--line);border-radius:12px;padding:7px 8px;background:var(--card);min-width:0}'+
+'.p105-lvc>b{font-size:13px;color:var(--ink)}.p105-lvc.done{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}'+
+'.p105-lvb{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,var(--muted) 22%,transparent);margin:4px 0 4px;overflow:hidden}.p105-lvb i{display:block;height:100%;background:var(--accent);border-radius:99px}'+
+'.p105-lvc small{display:block;font-size:11px;line-height:1.35;color:var(--muted)}'+
+'.p105-new{margin:8px 0 12px;padding:12px;border-radius:14px;background:color-mix(in srgb,#F2C230 13%,var(--card));border:1.5px solid color-mix(in srgb,#F2C230 55%,transparent)}'+
+'.p105-newh{font-weight:800;font-size:15px;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.p105-newh small{font-weight:600;font-size:12.5px;color:var(--muted)}'+
+'.p105-ih small{display:block;font-size:12px;color:var(--muted)}.p105-ih b{display:block;font-size:17px;color:var(--ink);margin:1px 0 2px}.p105-ih p{margin:0 0 8px;font-size:14px;line-height:1.65;color:var(--ink)}'+
+'.p105-talk{display:flex;gap:10px;align-items:flex-start;margin:8px 0 10px}'+
+'.p105-face{flex:0 0 64px;height:64px;border-radius:50%;overflow:hidden;background:linear-gradient(180deg,#BFE0F5,#F1EAD0);border:2px solid var(--line)}.p105-face svg{width:100%;height:100%;display:block}'+
+'.p105-bub{position:relative;flex:1;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:8px 11px}'+
+'.p105-bub:before{content:"";position:absolute;left:-8px;top:18px;border:7px solid transparent;border-right-color:var(--line);border-left:0}'+
+'.p105-bub small{display:block;font-size:11.5px;font-weight:700;color:var(--accent)}.p105-bub p{margin:2px 0 0;font-size:15px;line-height:1.7;color:var(--ink)}'+
+'.p105-word{border-radius:12px;background:var(--card);border:1.5px solid var(--line);padding:10px 12px}'+
+'.p105-wtop{display:flex;align-items:center;gap:8px}.p105-wtop b{min-width:0;overflow-wrap:anywhere;font-size:24px;font-weight:800;color:var(--ink);letter-spacing:.01em}'+
+'.p105-wmean{font-size:14px;color:var(--muted);margin-top:1px}.p105-wmean i{font-style:normal;font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:0 7px;margin-left:8px;color:var(--muted)}.p105-wmean i.out{border-style:dashed}'+
+'.p105-ex{margin-top:9px;padding-top:9px;border-top:1.5px dashed var(--line)}.p105-ex>div{display:flex;align-items:center;gap:6px}.p105-ex span{font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.5}.p105-ex small{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}'+
+'.p105-spk{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--accent);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}'+
+'.p105-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.p105-more button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;min-height:36px;cursor:pointer}'+
+'.pgr-vlist li .p105-li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;width:100%;text-align:left;background:transparent;border:0;color:inherit;font:inherit;padding:6px 0;min-height:44px;cursor:pointer}'+
+'.pgr-vlist li .p105-li span{flex:1}.pgr-vlist li .p105-li i{font-style:normal;color:var(--muted)}'+
+'#p105sh{display:none}#p105sh.on{display:block;position:fixed;inset:0;z-index:2147483000}'+
+'.p105-mask{position:absolute;inset:0;background:rgba(0,0,0,.45)}'+
+'.p105-sheet{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;background:var(--bg,#fff);border-radius:18px 18px 0 0;padding:0 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.25)}'+
+'@media(min-width:620px){.p105-sheet{left:50%;right:auto;width:560px;transform:translateX(-50%)}}'+
+'.p105-shh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px;background:var(--bg,#fff);z-index:1}.p105-shh b{font-size:16px;color:var(--ink)}'+
+'.p105-x{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;cursor:pointer}';
+document.head.appendChild(css);
+})();
 
 /* ===== init ===== */
 try{ if(!ui.view)ui.view="word"; if(!ui.bnav)ui.bnav="home"; applyDisplayPrefs(); render(); }catch(err){ showFatal((err&&err.stack)||err); }
