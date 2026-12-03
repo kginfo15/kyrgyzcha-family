@@ -195,4 +195,6 @@
     '<path d="M48 50q-16-14 0-30" stroke="'+GOLD+'" stroke-width="1" opacity=".5" fill="none"/>'+
     g(48,30,1,'<rect x="-12" y="-6" width="24" height="16" fill="#A78BFA"/><rect x="-16" y="-14" width="7" height="24" fill="#8B5CF6"/><rect x="9" y="-14" width="7" height="24" fill="#8B5CF6"/><path d="M-17 -14l4.5-7 4.5 7zM8 -14l4.5-7 4.5 7z" fill="'+PINK+'"/><path d="M-4 10v-6q4-4 8 0v6z" fill="'+DEEP+'"/>')+
     star(22,16,0.7)+star(76,14,0.6,CYAN)+spark(84,36,0.6)+spark(14,38,0.5,CYAN));
+  /* 次の描き直し（phase104_art_more.js）でも同じ部品を使う */
+  window.P92KIT={g:g,C:C,two:two,gauge:gauge,turtle:turtle,clock:clock,star:star,spark:spark,check:check,badge:badge,plate:plate,sapling:sapling,bigtree:bigtree,BG_NIGHT:BG_NIGHT,BG_ROAD:BG_ROAD,BG_ROOM:BG_ROOM,STARS:STARS};
 })(typeof P67_ART!=="undefined"?P67_ART:null);
