@@ -199,8 +199,11 @@ pGrVilHtml=function(){
   return h+'</details>';};
 
 /* ---------- 物のシート（一覧・3Dの村から開く） ---------- */
+/* シートの置き場所：3Dが全画面のときはその中（外に置くと全画面の下に隠れて見えない） */
+function sheetEl(){var m=document.getElementById("p105sh");if(!m){m=document.createElement("div");m.id="p105sh";}
+  var host=document.fullscreenElement||document.querySelector(".pgr-hero.fs")||document.body;if(m.parentNode!==host)host.appendChild(m);return m;}
 function openItem(id){var x=BYID[id];if(!x)return;var S=vilState();if(!S.has[id])return;
-  var m=document.getElementById("p105sh");if(!m){m=document.createElement("div");m.id="p105sh";document.body.appendChild(m);}
+  var m=sheetEl();
   m.innerHTML='<div class="p105-mask" data-act="p105close"></div><div class="p105-sheet" role="dialog" aria-modal="true" aria-label="'+escA(x.n)+'"><div class="p105-shh"><b>村の物</b><button type="button" class="p105-x" data-act="p105close" aria-label="閉じる">✕</button></div><div class="p105-shb">'+itemBody(x,true)+'</div></div>';
   m.classList.add("on");try{var W=wordOf(x);if(W)setTimeout(function(){try{speak(W.say);}catch(_){}},200);}catch(_){}}
 function closeItem(){var m=document.getElementById("p105sh");if(m){m.classList.remove("on");m.innerHTML="";}}
@@ -209,8 +212,62 @@ document.addEventListener("click",function(e){var el=e.target.closest&&e.target.
   e.stopImmediatePropagation();e.preventDefault();var v=el.getAttribute("data-val");
   if(a==="p105say"){try{speak(v);}catch(_){}return;}
   if(a==="p105item"){openItem(v);return;}
+  if(a==="p105ans"){var q=String(v).split(":");if(q[2]!==evDay()){evStale();return;}evAns(+q[0],+q[1]);return;}
   if(a==="p105close"){closeItem();return;}},true);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){var m=document.getElementById("p105sh");if(m&&m.classList.contains("on")){e.stopPropagation();closeItem();}}},true);
+
+/* ---------- 3Dの村から使う：物のことば ---------- */
+window.P105_WORD=function(id){var x=BYID[id];if(!x)return null;var W=wordOf(x);return {n:x.n,jp:x.jp,w:W?W.w:"",say:W?W.say:"",ky:ky()};};
+
+/* ---------- 今日の村のできごと（2026-12-03 Yuta「やってください」）
+   ・毎日1〜3個、3Dの村に小さな出来事が起きる（迷子の子羊・落ちたりんご・困っている村人・落とし物のカルパク）。
+   ・押すと仲間が走っていき、今日勉強した単語から1問（意味を3つから選ぶ）。正解で解決、ポイントが少し増える（1回目で正解 +5、2回目以降 +2）。
+   ・保存：settings.pGr.ev {d:日付, done:{番号:1}, miss:{番号:1}}、settings.pGr.evp（できごとでもらったポイントの合計）。 */
+var EVK=[{k:"lamb",t:"迷子の子羊",say:"子羊が迷子になってる。首の札のことばが読めたら、おうちが分かるかも！",ok:"おうちが分かったよ。子羊、よかったね！"},
+  {k:"apples",t:"落ちたりんご",say:"風でりんごが落ちちゃった。かごの札に書いてあることば、分かるかな？",ok:"これで、りんごを正しいおうちに届けられるね！"},
+  {k:"villager",t:"困っている村人",say:"村の人が、このことばの意味を知りたいんだって。教えてあげよう！",ok:"「ありがとう、よく分かったよ！」って喜んでる！"},
+  {k:"hat",t:"落とし物のカルパク",say:"だれかのカルパクが落ちてる。内側に書いてあることばで、持ち主が分かるよ。",ok:"持ち主に返せたよ。とても大事なカルパクだったんだって！"}];
+function evDay(){try{return todayKey(new Date());}catch(_){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}}
+function evObj(o){return o&&typeof o==="object"&&!Array.isArray(o);}
+function evSt(){var s=pGrSt(),d=evDay();if(!evObj(s.ev)||s.ev.d!==d)s.ev={d:d,done:{},miss:{}};if(!evObj(s.ev.done))s.ev.done={};if(!evObj(s.ev.miss))s.ev.miss={};return s.ev;}
+function evHash(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+/* 今日のできごと：日付から決まる（同じ日なら何度開いても同じ） */
+function evList(){var E=evSt(),h=evHash("ev"+E.d),n=1+h%3,st=(h>>>5)%EVK.length,out=[];
+  for(var i=0;i<n;i++)out.push({i:i,kind:EVK[(st+i)%EVK.length].k,done:!!E.done[i]});return out;}
+window.P110_EV=function(){try{return evList();}catch(_){return [];}};
+/* 問題にする単語：今日勉強した単語 → なければ覚えた単語 → なければ単語帳のはじめの方 */
+function evPool(){var ids=[];try{ids=ptwWords(evDay()).ids.slice();}catch(_){}
+  if(!ids.length){try{ids=Object.keys(p47Known).filter(function(k){return p47Known[k]&&WMAP[k];});}catch(_){}}
+  if(!ids.length){try{ids=VOCAB.slice(0,40).map(function(w){return w.id;});}catch(_){}}
+  return ids.filter(function(id){try{return WMAP[id]&&String(WMAP[id].meaning||"");}catch(_){return false;}});}
+function evMean(w){return String(w.meaning||"").split(/[／\/]/)[0].trim();}
+function evQ(i){var E=evSt();if(!evObj(E.q))E.q={};var S0=E.q[i];
+  /* 一度出した問題は、その日のあいだ同じにする（勉強して「今日の単語」が増えても変わらない） */
+  if(S0&&Array.isArray(S0.opt)&&S0.opt.length&&typeof S0.m==="string"&&S0.id){var w0=null;try{w0=WMAP[S0.id];}catch(_){}if(w0)return {id:S0.id,w:w0.accent||w0.word,say:String(w0.word||w0.accent||"").replace(/́/g,""),m:S0.m,opt:S0.opt.map(String)};}
+  var P=evPool();if(!P.length)return null;var h=evHash("q"+E.d+i),id=P[(h+i*7)%P.length],w=WMAP[id],m=evMean(w),opt=[m],tries=0;
+  while(opt.length<3&&tries<200){tries++;var o=VOCAB[(h+tries*131)%VOCAB.length];if(!o||(tries<120&&w.level&&o.level!==w.level))continue;/* なるべく同じレベルの語から選ぶ */var om=evMean(o);if(om&&opt.indexOf(om)<0&&om!==m)opt.push(om);}
+  for(var k=opt.length-1;k>0;k--){var j=(h>>>k)%(k+1),t=opt[k];opt[k]=opt[j];opt[j]=t;}
+  E.q[i]={id:id,m:m,opt:opt};try{saveAll();}catch(_){}
+  return {id:id,w:w.accent||w.word,say:String(w.word||w.accent||"").replace(/́/g,""),m:m,opt:opt};}
+function evSheet(i,res){var K=EVK.filter(function(x){return x.k===(evList()[i]||{}).kind;})[0];if(!K)return;var E=evSt(),Q=evQ(i);
+  var m=sheetEl();
+  var done=!!E.done[i],h='<div class="p105-ih"><small>今日の村のできごと</small><b>'+esc(K.t)+'</b></div>'+talkHtml({st:done?K.ok:K.say});
+  if(!Q)h+='<p class="p110-msg">まだ問題にできる単語がありません。少し勉強してから来てね。</p>';
+  else{h+='<div class="p105-word"><div class="p105-wtop"><b lang="'+(ky()?"ky":"ru")+'">'+esc(Q.w)+'</b>'+spk(Q.say,"ことばを読み上げ")+'</div><div class="p105-wmean">このことばの意味は？</div></div><div class="p110-opts">';
+    Q.opt.forEach(function(o,j){var c=done&&o===Q.m?' ok':(res&&res.j===j?(o===Q.m?' ok':' ng'):'');h+='<button type="button" class="p110-opt'+c+'" data-act="p105ans" data-val="'+i+':'+j+':'+E.d+'"'+(done?' disabled':'')+'>'+esc(o)+'</button>';});
+    h+='</div>';if(res&&!res.ok)h+='<p class="p110-msg">ちがうみたい。もう一度えらんでみよう。</p>';if(done)h+='<p class="p110-msg ok">解決！ '+(E.miss[i]?'+2':'+5')+' ポイント</p>';}
+  m.innerHTML='<div class="p105-mask" data-act="p105close"></div><div class="p105-sheet" role="dialog" aria-modal="true" aria-label="'+escA(K.t)+'"><div class="p105-shh"><b>村のできごと</b><button type="button" class="p105-x" data-act="p105close" aria-label="閉じる">✕</button></div><div class="p105-shb">'+h+'</div></div>';
+  m.classList.add("on");if(Q&&!res&&!done)setTimeout(function(){try{speak(Q.say);}catch(_){}},250);}
+function evAns(i,j){var E=evSt();if(E.done[i])return;var Q=evQ(i);if(!Q)return;var ok=Q.opt[j]===Q.m;
+  if(ok){E.done[i]=1;var s=pGrSt(),b=+s.evp||0;s.evp=(isFinite(b)?b:0)+(E.miss[i]?2:5);try{saveAll();}catch(_){}try{window.G3_EVDONE&&window.G3_EVDONE(i);}catch(_){}}
+  else{E.miss[i]=1;try{saveAll();}catch(_){}}
+  evSheet(i,{j:j,ok:ok});}
+/* 日付が変わったあとに前の日の「！」や問題を押したとき */
+function evStale(){var m=sheetEl();m.innerHTML='<div class="p105-mask" data-act="p105close"></div><div class="p105-sheet" role="dialog" aria-modal="true" aria-label="村のできごと"><div class="p105-shh"><b>村のできごと</b><button type="button" class="p105-x" data-act="p105close" aria-label="閉じる">✕</button></div><div class="p105-shb"><p class="p110-msg">日付が変わりました。育てる画面をいったん閉じて開き直すと、今日のできごとが出ます。</p></div></div>';m.classList.add("on");}
+window.P110_DAY=evDay;
+window.p110OpenEv=function(i,d){if(d&&d!==evDay()){evStale();return;}evSheet(+i);};
+/* できごとのポイントを合計に足す（育てるポイント p に入る） */
+var _pts=pGrPts;pGrPts=function(){var r=_pts.apply(this,arguments);try{var b=+pGrSt().evp||0;if(b>0&&isFinite(b)){r.p+=b;r.ev=b;}}catch(_){}return r;};
 
 /* ---------- 見た目 ---------- */
 var css=document.createElement("style");css.textContent=
@@ -228,6 +285,8 @@ var css=document.createElement("style");css.textContent=
 '.p105-bub:before{content:"";position:absolute;left:-8px;top:18px;border:7px solid transparent;border-right-color:var(--line);border-left:0}'+
 '.p105-bub small{display:block;font-size:11.5px;font-weight:700;color:var(--accent)}.p105-bub p{margin:2px 0 0;font-size:15px;line-height:1.7;color:var(--ink)}'+
 '.p105-word{border-radius:12px;background:var(--card);border:1.5px solid var(--line);padding:10px 12px}'+
+'.p110-opts{display:grid;gap:8px;margin:10px 0 4px}.p110-opt{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);font-size:16px;font-weight:700;padding:10px 12px;text-align:left;overflow-wrap:anywhere}.p110-opt.ok{border-color:#30D158;background:color-mix(in srgb,#30D158 18%,var(--card))}.p110-opt.ng{border-color:#FF453A;background:color-mix(in srgb,#FF453A 14%,var(--card))}.p110-opt:disabled{opacity:1}'+
+'.p110-msg{margin:8px 2px 0;font-size:14px;color:var(--muted)}.p110-msg.ok{color:#30D158;font-weight:800}'+
 '.p105-wtop{display:flex;align-items:center;gap:8px}.p105-wtop b{min-width:0;overflow-wrap:anywhere;font-size:24px;font-weight:800;color:var(--ink);letter-spacing:.01em}'+
 '.p105-wmean{font-size:14px;color:var(--muted);margin-top:1px}.p105-wmean i{font-style:normal;font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:0 7px;margin-left:8px;color:var(--muted)}.p105-wmean i.out{border-style:dashed}'+
 '.p105-ex{margin-top:9px;padding-top:9px;border-top:1.5px dashed var(--line)}.p105-ex>div{display:flex;align-items:center;gap:6px}.p105-ex span{font-size:16.5px;font-weight:600;color:var(--ink);line-height:1.5}.p105-ex small{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}'+
@@ -235,6 +294,7 @@ var css=document.createElement("style");css.textContent=
 '.p105-more{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.p105-more button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;min-height:36px;cursor:pointer}'+
 '.pgr-vlist li .p105-li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;width:100%;text-align:left;background:transparent;border:0;color:inherit;font:inherit;padding:6px 0;min-height:44px;cursor:pointer}'+
 '.pgr-vlist li .p105-li span{flex:1}.pgr-vlist li .p105-li i{font-style:normal;color:var(--muted)}'+
+'.pgr-hero #p105sh{line-height:1.5;font-size:14px}.pgr-hero #p105sh .p105-spk svg{width:18px;height:18px}'+
 '#p105sh{display:none}#p105sh.on{display:block;position:fixed;inset:0;z-index:2147483000}'+
 '.p105-mask{position:absolute;inset:0;background:rgba(0,0,0,.45)}'+
 '.p105-sheet{position:absolute;left:0;right:0;bottom:0;max-height:86vh;overflow:auto;background:var(--bg,#fff);border-radius:18px 18px 0 0;padding:0 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.25)}'+
