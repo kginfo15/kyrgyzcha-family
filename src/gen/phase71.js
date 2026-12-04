@@ -302,7 +302,8 @@ function p71Finish(){
   S.rv.forEach(function(id){st.seen[id]=t;try{answer(id,S.mist[id]?"no":"ok");}catch(_){}});
   try{saveAll();}catch(_){}
   try{p70CheckBadges();}catch(_){}
-  if(S.before<p47Target()&&p47DoneToday()>=p47Target())S.cele=1;
+  /* 2026-12-04：今日の分（固定の計画）がある言語では、お祝いは今日の分が全部済んだとき（phase112）に出す */
+  if(!(typeof p102Ru==="function"&&p102Ru())&&S.before<p47Target()&&p47DoneToday()>=p47Target())S.cele=1;
 }
 function p71Close(){var S=P71;P71=null;p71Render();try{render();}catch(_){}if(S&&S.cele)setTimeout(function(){try{p53Celebrate();}catch(_){}},300);}
 document.addEventListener("click",function(e){

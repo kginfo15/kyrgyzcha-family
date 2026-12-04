@@ -20,7 +20,7 @@ function p87Next(){
 }
 /* 大きなカード */
 function p87Main(){
-  var streak=0;try{streak=appHist.streak.count||0;}catch(_){}
+  var streak=0;try{streak=(typeof p112Streak==="function"?p112Streak():(appHist.streak.count||0));}catch(_){}
   var play='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
   var st='<span class="p87-streak'+(streak>0?" on":"")+'">'+streak+'<small>日連続</small></span>';
   if(p87Coach()){

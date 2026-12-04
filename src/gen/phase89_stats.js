@@ -41,7 +41,7 @@ function p89Build(h){
     byKey[k]=y;merged.push(y);});
   P89_SEC=merged;
   /* 上の数字 */
-  var streak=0,known=0;try{streak=appHist.streak.count||0;}catch(_){}try{known=p47KnownCount();}catch(_){}
+  var streak=0,known=0;try{streak=(typeof p112Streak==="function"?p112Streak():(appHist.streak.count||0));}catch(_){}try{known=p47KnownCount();}catch(_){}
   var first;
   if(p89Coach()){var D=p85DaySecs(1);first='<div><small>今日の勉強</small><b>'+p85Mins(D[0].s)+'<i>分</i></b></div>';}
   else{var d=0;try{d=p47DoneToday();}catch(_){}first='<div><small>今日の問題</small><b>'+d+'<i>問</i></b></div>';}

@@ -99,6 +99,8 @@ function p102Apply(base){
       else if(U.lec)done=n>=U.g||(cur?!!cur.done:false);
       else if(s.k==="test")done=n>=U.g||!cur;           /* 到達テストを終えると提案から消える */
       else done=n>=U.g||(cur?!!cur.done&&n>0:false);
+      /* 2026-12-04：復習の時期の語がもう残っていなければ済み（ほかの練習で復習した場合も。前は「あと2語」のまま終わらなかった） */
+      if(!done&&s.k==="rev"){try{if(!p85DueIds().length)done=true;}catch(_){}}
       if(done){s.dn=1;ch=true;}
     }
     var o={};Object.keys(s).forEach(function(kk){o[kk]=s[kk];});
@@ -268,7 +270,7 @@ function p102ObHtml(){
   h+='<div class="p102-obtop">'+back+dots+(O.re?'<span></span>':'<button type="button" class="p102-obskip" data-act="p102ob" data-val="skip">あとで</button>')+'</div>';
   var opt=function(val,ic,t,s,on){return '<button type="button" class="p102-opt'+(on?" on":"")+'" data-act="p102ob" data-val="'+val+'">'+(ic?'<span class="p102-oic">'+ic+'</span>':'')+'<span class="p102-otx"><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</span></button>';};
   if(st===0){
-    h+='<p class="p102-obk">ようこそ</p><h2>何のためにロシア語を学びますか？</h2><p class="p102-obl">選んだ目的に合わせて、毎日の練習を組み立てます。あとから「このあと」でいつでも変えられます。</p>';
+    h+='<p class="p102-obk">ようこそ</p><h2>何のためにロシア語を学びますか？</h2><p class="p102-obl">選んだ目的に合わせて、毎日の練習を組み立てます。あとから「設定」でいつでも変えられます。</p>';
     var pic=(typeof P85_PIC==="object")?P85_PIC:{};
     h+=opt("pur:trki",pic.trki,"検定（ТРКИ）に合格したい","本番と同じ形の問題と、合格までの計画",O.pur==="trki")+opt("pur:talk",pic.talk,"会話ができるようになりたい","日本語を見てすぐ言う練習・AIとの会話",O.pur==="talk")+opt("pur:both",pic.both,"両方","検定の問題と話す練習を少しずつ",O.pur==="both");
   }else if(st===1){

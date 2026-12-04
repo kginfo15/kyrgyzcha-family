@@ -278,7 +278,7 @@ function p85Plan(){
   var share={rev:0.3,weak:0.2,newl:0.5};
   /* ① 忘れかけの復習 */
   if(due.length){
-    var n=Math.max(5,Math.min(due.length,Math.round(q*share.rev)));
+    var n=Math.min(due.length,Math.max(5,Math.round(q*share.rev)));/* 2026-12-04 復習の時期の語より多くしない（5語に満たない日に「あと2語」が残って終わらなかった） */
     var doneN=todayL.filter(function(e){return e[1]==="card"||e[1]==="quiz";}).length;
     items.push({k:"rev",act:"rev:"+n,title:"忘れかけた言葉の復習",amt:n+"語 ・ 約"+Math.max(1,Math.round(n*per/60))+"分",
       sec:n*per,why:"前に覚えた言葉のうち "+due.length+" 語が、復習の日をすぎています。忘れる直前に思い出すと、記憶が長く残ります。",done:doneN>=n});

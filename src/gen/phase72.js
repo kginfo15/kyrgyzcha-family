@@ -540,7 +540,7 @@ p71Result=function(){var S=P71;
 var _p72Finish=p71Finish;
 p71Finish=function(){var S=P71;if(!S.fav)return _p72Finish();if(S.fin)return;S.fin=1;var st=p71St(),t=todayKey();
   S.ids.forEach(function(id){st.seen[id]=t;try{answer(id,S.mist[id]?"no":"ok");}catch(_){}});try{saveAll();}catch(_){}
-  if(S.before<p47Target()&&p47DoneToday()>=p47Target())S.cele=1;};
+  if(!(typeof p102Ru==="function"&&p102Ru())&&S.before<p47Target()&&p47DoneToday()>=p47Target())S.cele=1;};
 
 /* ---------- 描画のあとに追加する ---------- */
 var _p72Render=p71Render;

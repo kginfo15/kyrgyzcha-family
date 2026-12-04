@@ -9,7 +9,7 @@
 function p91Ru(){return typeof p90Level==="function"&&typeof P47_LANG!=="undefined"&&P47_LANG==="ru";}
 function p91Chip(lv,col){return '<i class="p91-lv" style="background:'+col+';color:'+p91TxtCol(col)+'">'+lv+'</i>';}
 function p91Data(){
-  var streak=0;try{streak=appHist.streak.count||0;}catch(_){}
+  var streak=0;try{streak=(typeof p112Streak==="function"?p112Streak():(appHist.streak.count||0));}catch(_){}
   var d={streak:streak,steps:[],cap:""};
   if(p91Ru()){
     var D=p85DaySecs(1),m=p85Mins(D[0].s),goal=(typeof p85Goal==="function"?p85Goal():p85Set().min);
