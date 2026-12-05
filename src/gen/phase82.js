@@ -17,7 +17,7 @@ window.P82_IDS={};P82_CH.forEach(function(c){P82_IDS[c.id]=1;c.t=c.t.replace(/\u
 /* 目次のアイコン：前からの章と同じ「色の四角＋文字」の形で、章の中身を表す短い語（オリジナル） */
 (function(){var I={fut:["#3B82C4","бу́ду","これから"],sya:["#2E9C8F","-ся","自分を"],plcase:["#C98A12","-ов","複数"],comp:["#E0503F","＞","より"],short:["#8A63C9","рад","短い形"],
   pron:["#5B8C3A","мне","代名詞"],svoy:["#3B82C4","свой","自分の"],pmotion:["#2E9C8F","при-","着く"],kotory:["#C98A12","кото́","〜する人"],conj:["#E0503F","что","つなぐ"],
-  cond:["#8A63C9","е́сли","もし"],speech:["#5B8C3A","«  »","伝える"],neg:["#3B82C4","ни-","ない"],time:["#2E9C8F","че́рез","時"],part:["#C98A12","-щий","読む用"]};
+  cond:["#8A63C9","е́сли","もし"],speech:["#5B8C3A","«  »","伝える"],neg:["#3B82C4","ни-","ない"],time:["#2E9C8F","че́рез","時"],part:["#C98A12","-щий","読む用"],gov:["#E0503F","+格","セット"],modal:["#8A63C9","на́до","できる"],pos:["#5B8C3A","лежи́т","置く"]};
   function sv(c,a,b){var n=a.replace(/\u0301/g,"");var fs=n.length>4?11:n.length>3?13:15;
     return '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="11" fill="'+c+'" opacity=".15"/><text x="22" y="22" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="'+c+'" font-family="system-ui,sans-serif">'+n+'</text><text x="22" y="35" text-anchor="middle" font-size="8" font-weight="700" fill="'+c+'" font-family="system-ui,sans-serif">'+b+'</text></svg>';}
   Object.keys(I).forEach(function(k){var r=I[k];P72_ICON[k]=function(){return sv(r[0],r[1],r[2]);};});})();
