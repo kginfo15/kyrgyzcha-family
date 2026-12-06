@@ -78,13 +78,24 @@ function rkSib(node,dir){var cur=node,s=dir<0?cur.previousSibling:cur.nextSiblin
   while(!s&&cur.parentNode&&cur.parentNode.nodeType===1&&RK_IN.test(cur.parentNode.tagName)){cur=cur.parentNode;s=dir<0?cur.previousSibling:cur.nextSibling;}
   return s?String(s.textContent||""):"";}
 var RK_W=/[А-Яа-яЁё́]/;
+/* 文字・語尾の読み：1文字ずつ、その文字の音で（ж＝ジュ、г＝グ、о＝オ、ы＝ゥイ）。子音＋母音はまとめて1音（ми＝ミ） */
+var RK_L={"а":"ア","б":"ブ","в":"ヴ","г":"グ","д":"ド","е":"エ","ё":"ヨ","ж":"ジュ","з":"ズ","и":"イ","й":"イ","к":"ク","л":"ル","м":"ム","н":"ン","о":"オ","п":"プ","р":"ル","с":"ス","т":"ト","у":"ウ","ф":"フ","х":"フ","ц":"ツ","ч":"チ","ш":"シュ","щ":"シ","ъ":"","ы":"ゥイ","ь":"","э":"エ","ю":"ユ","я":"ヤ"};
+function rkLetters(w){var t=String(w||"").replace(/́/g,"").toLowerCase();if(t.length===1)return RK_L[t]||"";
+  var o="",V={"а":"a","о":"o","у":"u","ы":"i","э":"e","я":"a","ё":"o","ю":"u","и":"i","е":"e"};
+  for(var i=0;i<t.length;i++){var c=t[i],n=t[i+1];
+    if(C[c]&&n==="ы"){o+=C[c][2]+"ィ";i++;}
+    else if(C[c]&&n&&V[n]){var soft="яёюие".indexOf(n)>=0;o+=C[c][soft?1:0].split(" ")[IDX[V[n]]];i++;}
+    else o+=RK_L[c]||"";}
+  return o;}
 function rkNode(tn){var s=tn.nodeValue,f=document.createDocumentFragment(),last=0,re=/[А-Яа-яЁё́]+(?:-[А-Яа-яЁё́]+)?/g,m;
   var pv=rkSib(tn,-1),nx=rkSib(tn,1),fromPrev=RK_W.test(pv.slice(-1)),intoNext=RK_W.test(nx.charAt(0));
   while((m=re.exec(s))){if(m.index>last)f.appendChild(document.createTextNode(s.slice(last,m.index)));
     var w=m[0],end=m.index+w.length;
     if(/^[А-ЯЁ]{2,}$/.test(w)||m.index===0&&fromPrev){f.appendChild(document.createTextNode(w));last=end;continue;}
     var full=w;if(end===s.length&&intoNext)full=w+(nx.match(/^[А-Яа-яЁё́]+/)||[""])[0];
-    var kn=ruKana(full),rb=document.createElement("ruby");rb.className="rk";rb.appendChild(document.createTextNode(w));
+    /* 文字の説明（.p72-lt）と語尾（-о・-ов など）は、単語の読み方の規則（о→ア、語末の г→ク）を使わず、文字の音で読む（2026-12-06） */
+    var lt=tn.parentNode&&tn.parentNode.closest&&tn.parentNode.closest(".p72-lt,.p72-endg"),dash=m.index>0?s.charAt(m.index-1)==="-":/-$/.test(pv);
+    var kn=(lt||dash)?rkLetters(w):ruKana(full),rb=document.createElement("ruby");rb.className="rk";rb.appendChild(document.createTextNode(w));
     var rt=document.createElement("rt");rt.setAttribute("data-k",kn||"");rb.appendChild(rt);f.appendChild(rb);last=end;}
   if(last<s.length)f.appendChild(document.createTextNode(s.slice(last)));tn.parentNode.replaceChild(f,tn);}
 window.ruKanaApply=function(root){

@@ -187,14 +187,29 @@ function p72InfoHtml(tok,ctx,full){
   return h;
 }
 /* ---------- 単語ポップアップ ---------- */
+/* 1文字のロシア語が「文字の説明」か（г, к, х の並び、「ы の代わりに и」）を、前後の文字で見分ける。前置詞の у・в などは単語のまま */
+function p72IsLetter(str,a,b){
+  var pv=str.slice(0,a).replace(/\s+$/,""),nx=str.slice(b).replace(/^\s+/,"");
+  if(/^[А-Яа-яЁё]/.test(nx)||/-$/.test(pv))return false;
+  var SEP=/^[,、・／\/]$/,one=function(x){return x&&p71N(x).length===1;};
+  /* 「、」「・」などでつながった並びは、並びの語が全部1文字のときだけ文字の説明（「в・на・с・о」は前置詞の並びなので単語のまま） */
+  var L=str.slice(0,a).match(/([А-Яа-яЁё́]+\s*[,、・／\/]\s*)+$/),Rr=str.slice(b).match(/^(\s*[,、・／\/]\s*[А-Яа-яЁё́]+)+/);
+  if(L||Rr){var items=((L?L[0]:"")+" "+(Rr?Rr[0]:"")).match(/[А-Яа-яЁё́]+/g)||[];return items.length>0&&items.every(one);}
+  /* 「ы の代わりに и」：相手の語も1文字のときだけ */
+  var nw=(nx.match(/^(?:の代わりに|ではなく)\s*([А-Яа-яЁё́]+)/)||[])[1],pw=(pv.match(/([А-Яа-яЁё́]+)\s*(?:の代わりに|ではなく)$/)||[])[1];
+  if(nw)return one(nw);if(pw)return one(pw);
+  return /^(を書|で終わ|に変わ)/.test(nx);
+}
 function p72Wrap(root,sel){
   if(!root)return;
   /* sel を渡すと、その部分だけに単語の小窓をつける（phase103 の新しい単語カードなど） */
   root.querySelectorAll(sel||".p71-sent,.p71-ex>div,.p71-gl-ru,.p72-art,.p72-ban,.p72-gru").forEach(function(el){
     var tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null),list=[],nd;
     while((nd=tw.nextNode()))if(!(nd.parentNode.closest&&nd.parentNode.closest("button,.p72-w,svg,em,.p72-nw"))&&/[А-Яа-яЁёҢңӨөҮү]/.test(nd.nodeValue))list.push(nd);
-    list.forEach(function(t){var parts=t.nodeValue.split(/([А-Яа-яЁёҢңӨөҮү́\-]*[А-Яа-яЁёҢңӨөҮү][А-Яа-яЁёҢңӨөҮү́\-]*)/),fr=document.createDocumentFragment();
-      parts.forEach(function(p,i){if(!p)return;if(i%2&&(/^-/.test(p)||/[＋+]\s*$/.test(parts[i-1]||""))&&el.closest(".p72-art")){var e2=document.createElement("em");e2.className="p72-endg";e2.textContent=p;fr.appendChild(e2);return;}if(i%2&&p.length===1&&!P72_FN[p71N(p)]&&el.closest(".p72-art")){fr.appendChild(document.createTextNode(p));return;}if(i%2){var s=document.createElement("span");s.className="p72-w";s.setAttribute("data-act","p72w");s.setAttribute("data-val",p);s.textContent=p;
+    list.forEach(function(t){var parts=t.nodeValue.split(/([А-Яа-яЁёҢңӨөҮү́\-]*[А-Яа-яЁёҢңӨөҮү][А-Яа-яЁёҢңӨөҮү́\-]*)/),fr=document.createDocumentFragment(),off=0;
+      parts.forEach(function(p,i){var st=off;off+=p.length;if(!p)return;
+        /* 文字そのものの説明（「г, к, х のあとでは ы の代わりに и」）の1文字は、単語ではないので押せる線を付けない。読みは文字の音（phase94） */
+        if(i%2&&p71N(p).length===1&&el.closest(".p72-art")&&p72IsLetter(t.nodeValue,st,st+p.length)){var lt=document.createElement("span");lt.className="p72-lt";lt.textContent=p;fr.appendChild(lt);return;}if(i%2&&(/^-/.test(p)||/[＋+]\s*$/.test(parts[i-1]||""))&&el.closest(".p72-art")){var e2=document.createElement("em");e2.className="p72-endg";e2.textContent=p;fr.appendChild(e2);return;}if(i%2&&p.length===1&&!P72_FN[p71N(p)]&&el.closest(".p72-art")){fr.appendChild(document.createTextNode(p));return;}if(i%2){var s=document.createElement("span");s.className="p72-w";s.setAttribute("data-act","p72w");s.setAttribute("data-val",p);s.textContent=p;
           if(t.parentNode.classList&&t.parentNode.classList.contains("p71-blank"))s.setAttribute("data-hit","1");fr.appendChild(s);}else fr.appendChild(document.createTextNode(p));});
       t.parentNode.replaceChild(fr,t);});
   });
@@ -374,6 +389,9 @@ function p72CtxGloss(ws,k){
     else ck=["dat","gen","acc","ins","nom"].filter(function(c){return c2.indexOf(c)>=0;})[0]||cands[0]||null;
     if(ck)jp=P72_DEFJP[ck];}
   if(!ck)return null;
+  /* 単数か複数か：「生格・主格複数」（шко́лы）のように単数と複数が同じ形のときは、選んだ格の形で決める（2026-12-06 шко́лы を「生格複数」と出していた誤り） */
+  try{var sg=w&&w.pos==="noun"?_p72Noun(p71Plain(w.word).toLowerCase(),true):null,cl=form.split("・").filter(function(l){return p72CaseOf(l)===ck;});
+    if(sg&&sg[x.n]&&sg[x.n].some(function(l){return p72CaseOf(l)===ck;}))pl=false;else if(cl.some(function(l){return /複数/.test(l);}))pl=true;}catch(_){}
   var mean=String(r.mean||"").split(/[／\/、,]/)[0].replace(/（.*?）/g,"").trim();
   var note="",nj="";
   /* 日本語の助詞と合わないところ */
@@ -382,8 +400,8 @@ function p72CtxGloss(ws,k){
   if(ck==="nom"&&/(^| )(нравится|нравятся|понравился|понравилась|нравилось)( |$)/.test(verbs)){note="нра́вится の文では、好きな「もの」が主語（主格）、好きな「人」が与格（мне＝私に）になります。直訳は「私に〜が気に入る」です。";}
   if(ck==="gen"&&how==="нет")note="「〜がない」の「〜」は、ロシア語では生格になります。日本語の「が」とは形が合わないので注意。";
   var label=(P72_CKN[ck]||"")+(pl?"複数":"");
-  var gl=esc(mean)+(jp?'<b class="p72-pt">'+esc(jp)+'</b>':'')+(nj?'<small>（日本語では「'+esc(mean+nj)+'」）</small>':'')+(how==="num"?'<small>（数のあと）</small>':'')+(how==="pred"?'<small>（これは〜です）</small>':'');
-  return {html:gl,label:label,note:note};
+  var gl=esc(mean)+(jp?'<b class="p72-pt">'+esc(jp)+'</b>':'')+(nj?'<small>（日本語では「'+esc(mean+nj)+'」）</small>':'')+(how==="num"?'<small>（数のあと）</small>':'')+(how==="pred"?'<small>（「これは〜です」の「〜」）</small>':'');
+  return {html:gl,label:label,note:note,ck:ck,how:how,pl:pl};
 }
 function p72SentNotes(ws){
   var s=ws.map(function(y){return y.n;}).join(" "),o=[];
