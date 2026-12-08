@@ -24,25 +24,15 @@ jobs:
           python3 - <<'PY'
           import urllib.request, re, ssl, json, hashlib
           UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
-          urls = [
-           "https://port.kg/tablo", "https://port.kg/", "https://oss.port.kg/", "https://port.kg/about/flight-map",
-           "https://port.kg/robots.txt", "https://www.airport.kg/", "https://airport.kg/",
-           "https://manasairport.com.ru/online-tablo/",
-           "https://aviationweather.gov/api/data/metar?ids=UCFM,UCFO,UCFL,UCFP,UAAA,UACC,UTTT,UTDD,UTSS&format=json&hours=3",
-           "https://aviationweather.gov/api/data/taf?ids=UCFM,UCFO,UAAA,UTTT,UTDD&format=json",
-           "https://opensky-network.org/api/states/all?lamin=42.6&lomin=74.1&lamax=43.4&lomax=75.0",
-           "https://opensky-network.org/api/flights/departure?airport=UCFM&begin=1765000000&end=1765080000",
-           "https://www.avionio.com/en/airport/BSZ/departures", "https://www.avionio.com/robots.txt",
-           "https://www.flightradar24.com/data/airports/bsz", "https://api.flightradar24.com/common/v1/airport.json?code=bsz&plugin[]=schedule&page=1&limit=100",
-           "https://www.alaport.com/", "https://alaport.com/ru/flights", "https://astanaairport.com/",
-           "https://www.uzairports.com/", "https://tashkent-airport.uz/", "https://airport.tj/", "https://www.dyb.tj/",
-           "https://www.flightradar24.com/robots.txt",
-           "https://davidmegginson.github.io/ourairports-data/airports.csv",
-           "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
-           "https://www.aviasales.ru/airports/manas-bsz",
-           "https://biletyplus.ru/aeroporty/kg/bishkek/bishkek-fru/tablo-vyleta",
-           "https://www.flightconnections.com/flights-from-bishkek-bsz",
-           "https://caa.kg/", "https://www.mofa.go.jp/mofaj/area/kyrgyz/",
+          base="https://airport.kg"
+          ch=["/_next/static/chunks/152-25611102d488d7c4.js","/_next/static/chunks/5556-c1846bce7b828927.js","/_next/static/chunks/6648-15f5fb3dd9c7542a.js","/_next/static/chunks/7023-4947631bcf0430a8.js","/_next/static/chunks/7138-edf19c28324753cd.js","/_next/static/chunks/8093-abd9a41379cda75f.js","/_next/static/chunks/8472-4575efefbd303825.js","/_next/static/chunks/app/%5Blocale%5D/layout-2923fe2823fac91a.js"]
+          urls = [base+c for c in ch] + [
+           "https://airport.kg/ru/airports", "https://airport.kg/ru/main", "https://airport.kg/ru/flightboard", "https://airport.kg/ru/airports/manas",
+           "https://www.uzairports.com/flights/departure", "https://tashkent-airport.uz/flights/departure",
+           "https://rasp.yandex.ru/informers/station/9623580/?size=25&color=1&type=tablo",
+           "https://www.avionio.com/en/airport/OSS/departures", "https://www.avionio.com/en/airport/IKU/departures", "https://www.avionio.com/en/airport/ALA/departures", "https://www.avionio.com/en/airport/DYU/departures",
+           "https://www.avionio.com/en/terms", "https://www.flightradar24.com/terms-and-conditions",
+           "https://cms.alaport.com/api/flights", "https://www.alaport.com/api/flights", "https://www.alaport.com/ru/flights/departures",
           ]
           ctx = ssl.create_default_context()
           rep = []
