@@ -1,8 +1,36 @@
-200 GET https://airport.kg/international-airports
-200 GET https://airport.kg/international-airports
-200 GET https://airport.kg/international-airports/2
-200 GET https://airport.kg/api/v1/airports/flights/manas/arrival/ru/
-200 GET https://airport.kg/api/v1/airports/flights/manas/departure/ru/
-200 GET https://airport.kg/api/v1/airports/flights/manas/arrival/ru/
-200 GET https://airport.kg/international-airports
+robots 200 b'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /private/\n\nSitemap: https://airport.kg/sitemap.xml'
+list '' 200 [{"id":2,"created_at":"2025-04-23T07:48:48.385309Z","updated_at":"2026-08-27T09:38:02.107164Z","longitude":"74.47760000000000","latitude":"43.06130000000000","category":"international","email":"vpmanas@airport.kg","phone_numbers":["0312 69 33 39","0999 69 39 00"],"organization_name":"Международный аэропорт «Манас»","city":"г. Бишкек","address":"Васильевский тракт, 105","metatag_title":"Международный аэропорт Манас","metatag_keywords":"Международный аэропорт Манас Расписание рейсов Расположение Класс аэродрома","metatag_description":"Информация относительно международного аэропорта Манас, также актуальная информация о прибывающих и отправляющихся рейсах"},{"id":3,"created_at":"2025-04-23T07:51:50.992855Z","updated_at":"2026-08-27T09:38:11.791705Z","longitude":"72.79300000000000","latitude":"40.60900000000000","category":"international","email":null,"phone_numbers":["0551 000 686"],"organization_name":"Международный аэропорт «Ош»","city":"г. Ош","address":"ул. Аэропортская, 1А.","metatag_title":"Международный аэропорт Ош","metatag_keywords":"адрес, табло, прилет, вылет, контакт , телефон.","metatag_description":"Страница 
+list 'a' 200 [{"id":4,"created_at":"2025-04-23T07:54:03.782470Z","updated_at":"2026-08-27T09:38:20.926820Z","longitude":"76.70118100000000","latitude":"42.58558400000000","category":"international","email":null,"phone_numbers":["0550 606 004"],"organization_name":"Международный аэропорт Иссык-Куль","city":"п. Тамчы","address":"расположен в 35 км. западнее г.Чолпон-Ата и 5км. восточнее п.Тамчы.","metatag_title":null,"metatag_keywords":"","metatag_description":""},{"id":6,"created_at":"2025-04-23T08:10:25.200480Z","updated_at":"2026-08-27T09:38:34.684306Z","longitude":"72.97778000000000","latitude":"40.94417000000000","category":"international","email":null,"phone_numbers":["0553 535 151"],"organization_name":"Международный аэропорт «Джалал-Абад»","city":"г. Джалал-Абад","address":"Абдурахманова, 18/4","metatag_title":"Международный аэропорт Джалал - Абад","metatag_keywords":"адрес, табло, прилет, вылет, контакт, телефон.","metatag_description":"Информация про Международный аэропорт Джалал - Абад"}]
+list 'Ош' 200 [{"id":3,"created_at":"2025-04-23T07:51:50.992855Z","updated_at":"2026-08-27T09:38:11.791705Z","longitude":"72.79300000000000","latitude":"40.60900000000000","category":"international","email":null,"phone_numbers":["0551 000 686"],"organization_name":"Международный аэропорт «Ош»","city":"г. Ош","address":"ул. Аэропортская, 1А.","metatag_title":"Международный аэропорт Ош","metatag_keywords":"адрес, табло, прилет, вылет, контакт , телефон.","metatag_description":"Страница с данными Международного Аэропорта \"Ош\""}]
+list 'Манас' 200 []
+manas departure ru 200 25345 106 {'ОТМЕНЕН': 7, 'ОТПРАВЛЕН': 38, 'ПЕРЕНЕСЕН': 1, 'ЗАДЕРЖАН': 4, None: 54, 'ОЖИДАЕТСЯ': 1, '': 1} ['07.12.26', '08.12.26', '09.12.26'] ['Flight', 'Airport', 'Sheduled date', 'Sheduled time', 'Status', 'Actual date', 'Actual time', 'Regularity']
+manas departure en 200 19851 106 {'CANCELLED': 7, 'DEPARTED': 38, 'DELAYED': 5, None: 55, 'ESTIMATED': 1} ['07.12.26', '08.12.26', '09.12.26'] ['Flight', 'Airport', 'Sheduled date', 'Sheduled time', 'Status', 'Actual date', 'Actual time', 'Regularity']
+manas departure ky 200 25601 106 {'АТКАРЫЛБАЙТ': 7, 'УЧУП КЕТТИ': 38, 'КОТОРУЛДУ': 1, 'КАРМАЛУУДА': 4, None: 55, 'КҮТҮЛҮҮДӨ': 1} ['07.12.26', '08.12.26', '09.12.26'] ['Flight', 'Airport', 'Sheduled date', 'Sheduled time', 'Status', 'Actual date', 'Actual time', 'Regularity']
+manas arrival ru 200 25495 109 {'ПРИЗЕМЛИЛСЯ': 4, 'ОТМЕНЕН': 7, 'ПРИБЫЛ': 32, None: 55, 'ЗАДЕРЖАН': 11} ['07.12.26', '08.12.26', '09.12.26'] ['Flight', 'Airport', 'Sheduled date', 'Sheduled time', 'Status', 'Actual date', 'Actual time', 'Regularity']
+osh departure ru 200 16358 66 {'ОТПРАВЛЕН': 17, None: 39, 'ПЕРЕНЕСЕН': 1, 'ОТМЕНЕН': 4, 'ЗАДЕРЖАН': 5} ['07.12.26', '08.12.26', '09.12.26'] ['Flight', 'Airport', 'Sheduled date', 'Sheduled time', 'Status', 'Actual date', 'Actual time', 'Regularity']
+osh arrival ru 200 16877 68 {'ПРИБЫЛ': 14, 'ЗАДЕРЖАН': 7, 'ОЖИДАЕТСЯ': 3, 'ПРИЗЕМЛИЛСЯ': 3, 'ОТМЕНЕН': 4, None: 37} ['07.12.26', '08.12.26', '09.12.26'] ['Flight', 'Airport', 'Sheduled date', 'Sheduled time', 'Status', 'Actual date', 'Actual time', 'Regularity']
+issyk-kul departure ru 404 179 nojson   
+issyk-kul arrival ru 404 179 nojson   
+issykkul departure ru 404 179 nojson   
+issykkul arrival ru 404 179 nojson   
+tamchy departure ru 404 179 nojson   
+tamchy arrival ru 404 179 nojson   
+karakol departure ru 200 973 1 {'ОТПРАВЛЕН': 1} ['08.12.26'] ['Рейс', 'Аэропорт', 'Дата план', 'Время план', 'Статус', 'Дата факт', 'Время факт', 'Регулярность', 'Flight', 'Airport', 'Sheduled date', 'Sheduled time', 'Status', 'Actual date', 'Actual time', 'Regularity']
+karakol arrival ru 200 2 0  [] 
+batken departure ru 404 179 nojson   
+batken arrival ru 404 179 nojson   
+jalal-abad departure ru 404 179 nojson   
+jalal-abad arrival ru 404 179 nojson   
+jalalabad departure ru 404 179 nojson   
+jalalabad arrival ru 404 179 nojson   
+razzakov departure ru 404 179 nojson   
+razzakov arrival ru 404 179 nojson   
+kazarman departure ru 404 179 nojson   
+kazarman arrival ru 404 179 nojson   
+naryn departure ru 404 179 nojson   
+naryn arrival ru 404 179 nojson   
+talas departure ru 404 179 nojson   
+talas arrival ru 404 179 nojson   
+kerben departure ru 404 179 nojson   
+kerben arrival ru 404 179 nojson   
 exit 0
