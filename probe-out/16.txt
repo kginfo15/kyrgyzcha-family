@@ -1,1 +1,496 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="preconnect" href="https://cdn.tav.aero" crossorigin="anonymous"><script type="importmap">{"imports":{"#entry":"/_nuxt/e9uuV-ib.js"}}</script><link rel="stylesheet" href="/_nuxt/entry.CsE364P9.css" crossorigin><link rel="stylesheet" href="/_nuxt/BaseButton.CzvJNc9A.css" crossorigin><link rel="stylesheet" href="/_nuxt/css.VNH59HzR.css" crossorigin><link rel="stylesheet" href="/_nuxt/css.Vm8AjrH_.css" crossorigin><link rel="stylesheet" href="/_nuxt/Header.B7JGREh3.css" crossorigin><link rel="stylesheet" href="/_nuxt/css.CFVceEj2.css" crossorigin><link rel="stylesheet" href="/_nuxt/css.IaEMTHyO.css" crossorigin><link rel="stylesheet" href="/_nuxt/css.Db356TaR.css" crossorigin><link rel="stylesheet" href="/_nuxt/css.Bf4hi8CL.css" crossorigin><link rel="modulepreload" as="script" crossorigin href="/_nuxt/e9uuV-ib.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/Bpd4S2KM.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/C7GyoLFY.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/PSAikm6F.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/KWwCnk93.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/3kRYyTR8.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/DfAdGFNk.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CMoWZEW6.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/eK6tcg4H.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CI1lLBvX.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BEThO5up.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/D8NnE8D7.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/mXAN4Pk2.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/DfoKuPSw.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CgA1S8km.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CJBrH-DU.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BEN4dUpp.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/ChtMxGip.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/D0pWh6gP.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CcdfBJKw.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CfOdzEWn.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/C2_lSuSx.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/ClzTL1Iz.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BwNTUWkB.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CZTAzSCI.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/H7LVcAwx.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/DgLP3hnZ.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/9z7tuRy7.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/Cuc-uMGZ.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/DnneG2Zo.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/QdRJA08Z.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/KkkQulSc.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/sAic5wMx.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BSa_kxO8.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/4ZF2GY0L.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BG6EOneB.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CQ8pjxiT.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/Cj37b04G.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CKkhXfaD.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BPkHZERR.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BAXlQ-uK.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BPh7R4Ko.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BWDN1Mzw.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/2837IZWO.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/DpeVdJua.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BzhLC93i.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/oMzofVlW.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BEF_vQRa.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BrdiKrCT.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/B8xjCv5C.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/CqsWfoz_.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/HNhlFFoS.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/Z_mrYDcY.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/BjDtjMLK.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/ddLuXIku.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/ngkRahR9.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/D1xckTRe.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/D6mFh2Hx.js"><link rel="modulepreload" as="script" crossorigin href="/_nuxt/DAIUeJkD.js"><script type="module" src="/_nuxt/e9uuV-ib.js" crossorigin></script><link rel="dns-prefetch" href="https://cdn.tav.aero"><link rel="prefetch" as="image" type="image/svg+xml" href="/_nuxt/flag_AL.Cxh7KTyv.svg"><link rel="prefetch" as="image" type="image/svg+xml" href="/_nuxt/flag_KZ.D_7JAvB_.svg"><link rel="prefetch" as="script" crossorigin href="/_nuxt/CTScP4mc.js"><link rel="prefetch" as="script" crossorigin href="/_nuxt/DgU1kRvC.js"><link rel="prefetch" as="script" crossorigin href="/_nuxt/B-joMO3f.js"><link rel="prefetch" as="script" crossorigin href="/_nuxt/BNOP6yqp.js"><link rel="prefetch" as="script" crossorigin href="/_nuxt/CvWO-OWL.js"><link rel="prefetch" as="style" crossorigin href="/_nuxt/SearchModal.BS2N_J1h.css"><link rel="prefetch" as="style" crossorigin href="/_nuxt/css.DpiwcHsi.css"><link rel="prefetch" as="script" crossorigin href="/_nuxt/QUB0WZXE.js"><link rel="prefetch" as="script" crossorigin href="/_nuxt/COlxIYsC.js"><meta name="format-detection" content="telephone=no"><link rel="icon" type="image/x-icon" href="/favicon.ico"><link rel="shortcut icon" type="image/x-icon" href="/favicon.ico"></head><body><div id="__nuxt"></div><div id="teleports"></div><script>window.__NUXT__={};window.__NUXT__.config={public:{apiBase:"https://alaport.com",strapiUrl:"https://cms.tav.aero",flightManagerApi:"https://publicgateway.trevaworld.com",carParkCalculatorApi:"https://mobileapp.tavitlab.com/tavmobilecms",tenants:{default:"ala",localHosts:["localhost","127.0.0.1"],configs:{ala:{airportCode:"ALA",siteName:"Almaty",locales:["kk","en","ru"],defaultLocale:"en",googleTagId:"",addressCountry:"KZ",addressLocality:"Almaty",sameAs:["https://www.facebook.com/tavalmaty","https://www.instagram.com/tavalmaty","https://twitter.com/tavalmaty"]},izmir:{match:"izmirairport",airportCode:"ADB",siteName:"İzmir Adnan Menderes Airport",locales:["tr","en"],defaultLocale:"tr",googleTagId:"",addressCountry:"TR",addressLocality:"İzmir"},bodrum:{match:"bodrumairport",airportCode:"BJV",siteName:"Milas-Bodrum Airport",locales:["tr","en"],defaultLocale:"tr",googleTagId:"",addressCountry:"TR",addressLocality:"Bodrum"},esb:{match:"esenbogaairport",airportCode:"ESB",siteName:"Esenboğa Airport",locales:["tr","en"],defaultLocale:"tr",googleTagId:"",addressCountry:"TR",addressLocality:"Ankara"},skp:{hosts:["airports.com.mk"],airportCode:"SKP",siteName:"Skopje Airport",locales:["mk","en","sq"],defaultLocale:"en",googleTagId:"",addressCountry:"MK",addressLocality:"Skopje"}}},strapi:{url:"https://cms.tav.aero",token:"",prefix:"/api",admin:"/admin",version:"v5",cookie:{},auth:{},cookieName:"strapi_jwt",devtools:false},i18n:{baseUrl:"",defaultLocale:"en",rootRedirect:"",redirectStatusCode:302,skipSettingLocaleOnNavigate:false,locales:[{code:"kk",iso:"kk-KZ",name:"Қазақша",language:""},{code:"en",iso:"en-US",name:"English",language:""},{code:"ru",iso:"ru-RU",name:"Русский",language:""},{code:"tr",iso:"tr-TR",name:"Türkçe",language:""},{code:"mk",iso:"mk-MK",name:"Македонски",language:""},{code:"sq",iso:"sq-AL",name:"Shqip",language:""}],detectBrowserLanguage:false,experimental:{localeDetector:"",typedPages:true,typedOptionsAndMessages:false,alternateLinkCanonicalQueries:true,devCache:false,cacheLifetime:"",stripMessagesPayload:false,preload:false,strictSeo:false,nitroContextDetection:true,httpCacheDuration:10},domainLocales:{kk:{domain:""},en:{domain:""},ru:{domain:""},tr:{domain:""},mk:{domain:""},sq:{domain:""}}}},app:{baseURL:"/",buildId:"1d1f5601-7209-4bd0-9789-f0b9226a1a20",buildAssetsDir:"/_nuxt/",cdnURL:""}}</script><script type="application/json" data-nuxt-data="nuxt-app" data-ssr="false" id="__NUXT_DATA__">[{"prerenderedAt":1,"serverRendered":2},1796651818889,false]</script></body></html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!DOCTYPE html>
+<html lang="en" data-ad="ao" >
+    <head>
+        <title>IKU • Tamchy Issyk-Kul - Live Departures</title>
+        <meta charset="utf-8">
+        <meta name="description" content="Live departures board for Tamchy Issyk-Kul (IKU): today&#x27;s and tomorrow&#x27;s flight statuses, delays and cancellations in real time.">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="robots" content="index, follow">
+        
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Avionio.com">
+        <meta property="og:title" content="IKU • Tamchy Issyk-Kul - Live Departures">
+        <meta property="og:url" content="https://www.avionio.com/en/airport/iku/departures">
+        <meta property="og:description" content="Live departures board for Tamchy Issyk-Kul (IKU): today&#x27;s and tomorrow&#x27;s flight statuses, delays and cancellations in real time.">
+        <meta property="og:image" content="https://www.avionio.com/images/maps/IKU-600x400.jpg">
+        <meta property="og:locale" content='en'>
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:site" content="Avionio.com">
+        <meta name="twitter:title" content="IKU • Tamchy Issyk-Kul - Live Departures">
+        <meta name="twitter:url" content="https://www.avionio.com/en/airport/iku/departures">
+        <meta name="twitter:description" content="Live departures board for Tamchy Issyk-Kul (IKU): today&#x27;s and tomorrow&#x27;s flight statuses, delays and cancellations in real time.">
+        <meta name="twitter:image" content="https://www.avionio.com/images/maps/IKU-600x400.jpg">
+        <link rel="canonical" href="https://www.avionio.com/en/airport/iku/departures">
+        <link rel="alternate" href="https://www.avionio.com/fr/airport/iku/departures" hreflang="fr"><link rel="alternate" href="https://www.avionio.com/pt/airport/iku/departures" hreflang="pt"><link rel="alternate" href="https://www.avionio.com/it/airport/iku/departures" hreflang="it"><link rel="alternate" href="https://www.avionio.com/de/airport/iku/departures" hreflang="de"><link rel="alternate" href="https://www.avionio.com/ru/airport/iku/departures" hreflang="ru"><link rel="alternate" href="https://www.avionio.com/en/airport/iku/departures" hreflang="en"><link rel="alternate" href="https://www.avionio.com/es/airport/iku/departures" hreflang="es"><link rel="alternate" href="https://www.avionio.com/ja/airport/iku/departures" hreflang="ja"><link rel="alternate" href="https://www.avionio.com/ro/airport/iku/departures" hreflang="ro"><link rel="alternate" href="https://www.avionio.com/pl/airport/iku/departures" hreflang="pl">
+        <link rel="alternate" href="https://www.avionio.com/en/airport/iku/departures" hreflang="x-default">
+        
+        <link rel="shortcut icon" type="image/png" href="/images/icon-196x196.png">
+        <link rel="shortcut icon" sizes="196x196" href="/images/icon-196x196.png">
+        <link rel="apple-touch-icon" href="/images/icon-196x196.png">
+        <link rel="manifest" href="/manifest.json">
+        <meta name="theme-color" content="#0D32F2">
+        
+                <link rel="preconnect" crossorigin="anonymous" href="https://pagead2.googlesyndication.com">
+                <link rel="preconnect" crossorigin="anonymous" href="https://googleads.g.doubleclick.net">
+                <link rel="preconnect" crossorigin="anonymous" href="https://tpc.googlesyndication.com">
+                <link rel="preconnect" crossorigin="anonymous" href="https://adservice.google.com">
+                <link rel="dns-prefetch" href="https://www.googletagservices.com">
+                <link rel="dns-prefetch" href="https://partner.googleadservices.com">
+                <link rel="dns-prefetch" href="https://fundingchoicesmessages.google.com">
+            
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+        <link rel="stylesheet" href='/assets/stylesheets/697f8587ce179f925346d828ef3eff8d-main.min.css'>
+        <script>
+            function safeScript(url) {
+                const s = document.createElement("script");
+                s.crossOrigin = "anonymous";
+                s.src = url;
+                document.head.append(s);
+            }
+            function isHardBot() {
+                try {
+                    const nav = navigator, ua = nav.userAgent || "";
+                    if (nav.webdriver) return true;
+                    if (Object.prototype.hasOwnProperty.call(nav, "webdriver")) return true;
+                    if (window.outerWidth === 0 && window.outerHeight === 0) return true;
+                    var gl = document.createElement("canvas").getContext("webgl");
+                    if (gl) {
+                        var debug = gl.getExtension("WEBGL_debug_renderer_info");
+                        if (debug) {
+                            var r = gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) || "";
+                            if (/SwiftShader|llvmpipe|mesa offscreen/i.test(r)) return true;
+                        }
+                    }
+                    if (!/(?:Android|Mobi)/i.test(ua) && /(?:Chrome|Chromium|Edg)\//i.test(ua)) {
+                        var d = Object.getOwnPropertyDescriptor(Navigator.prototype, "webdriver");
+                        if (!d || typeof d.get !== "function") return true;
+                        if (window.chrome === undefined) return true;
+                    }
+                    return false;
+                } catch (e) {
+                    return false;
+                }
+            }
+            if (!isHardBot()) {
+                
+                        safeScript("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8150699878927070");
+                    
+            }
+        </script>
+        <script async src='/assets/javascripts/3af76cb48d469e199e4b9682c876f938-main.min.js'></script>
+        
+<script type="application/ld+json">{"@context":"http://schema.org","@type":"Airport","name":"Tamchy Issyk-Kul International Airport","iataCode":"IKU","icaoCode":"UCFL","latitude":"42.585584","longitude":"76.701181"}</script>
+<script type="application/ld+json">{"@context":"http://schema.org","@type":"LocalBusiness","name":"Tamchy Issyk-Kul International Airport","geo":{"@type":"GeoCoordinates","latitude":"42.585584","longitude":"76.701181","elevation":"5425","addressCountry":"KG"},"address":{"@type":"PostalAddress","addressLocality":"Tamchy","addressCountry":"KG"},"aggregateRating":{"@type":"AggregateRating","worstRating":"1","bestRating":"5","ratingValue":"4.0","ratingCount":"6"},"image":"https://www.avionio.com/images/maps/IKU-600x400.jpg"}</script>
+    </head>
+    <body>
+        <header class="container flex">
+            <div id="header-brand"><a class="primary" href="/en"><strong>Avionio</strong></a></div>
+            <div id="header-menu" class="flex">
+                <a href="/en/airports">Airports</a>
+                <div id="header-lang" class="dropdown">
+                    <div class="dropdown-button color-primary flex-icon"><svg class="lang" width="19" height="19" viewBox="0 0 19 19" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M17.5 9.5C17.5 13.9183 13.9183 17.5 9.5 17.5M17.5 9.5C17.5 5.08172 13.9183 1.5 9.5 1.5M17.5 9.5H1.5M9.5 17.5C5.08172 17.5 1.5 13.9183 1.5 9.5M9.5 17.5C9.5 17.5 6.59091 15.9 6.59091 9.5C6.59091 3.1 9.5 1.5 9.5 1.5M9.5 17.5C9.5 17.5 12.4091 15.9 12.4091 9.5C12.4091 3.1 9.5 1.5 9.5 1.5M1.5 9.5C1.5 5.08172 5.08172 1.5 9.5 1.5" stroke="currentColor" stroke-width="1.7"/></svg><b>En</b></div>
+                    <div class="dropdown-content"><a href='/de/airport/IKU/departures' >Deutsch</a><a href='/en/airport/IKU/departures' class='active'>English</a><a href='/es/airport/IKU/departures' >Español</a><a href='/fr/airport/IKU/departures' >Français</a><a href='/it/airport/IKU/departures' >Italiano</a><a href='/ja/airport/IKU/departures' >日本語</a><a href='/pl/airport/IKU/departures' >Polski</a><a href='/pt/airport/IKU/departures' >Português</a><a href='/ro/airport/IKU/departures' >Română</a><a href='/ru/airport/IKU/departures' >Русский</a></div>
+                </div>
+            </div>
+            <div id="header-search" class="dropdown">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="15" viewBox="0 0 14 15" fill="none"><path d="M6.4165 12.1667C9.316 12.1667 11.6665 9.81616 11.6665 6.91666C11.6665 4.01717 9.316 1.66666 6.4165 1.66666C3.51701 1.66666 1.1665 4.01717 1.1665 6.91666C1.1665 9.81616 3.51701 12.1667 6.4165 12.1667Z" stroke="#BABCBE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.8333 13.3333L10.5 11" stroke="#BABCBE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <input id="header-search-input" class="input" placeholder='Airport or flight search'>
+                <div class="dropdown-content mt" id="header-search-suggestions"></div>
+                <svg class="cross" onclick='clearSearch()' xmlns="http://www.w3.org/2000/svg" width="16" height="17" viewBox="0 0 16 17" fill="none"><path d="M2.48511 14.0149L13.5149 2.98513" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5149 14.0149L2.48513 2.98513" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+        </header>
+        
+    <script type="application/ld+json">
+        {
+            "@context": "http://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Home",
+                    "item": "https://www.avionio.com/en"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Airports",
+                    "item": "https://www.avionio.com/en/airports"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 3,
+                    "name": "Kyrgyzstan",
+                    "item": "https://www.avionio.com/en/airports-by-country/kg"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 4,
+                    "name": "<span>Tamchy Issyk-Kul International Airport Departures</span>",
+                    "item": "https://www.avionio.com/en/airport/iku/departures"
+                }
+            ]
+        }
+    </script>
+    <main id="content" class="container">
+        <div id="breadcrumbs" class="p-margin">
+            <a href="/en">Home</a>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 16L13 10L7 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <a href="/en/airports">Airports</a>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 16L13 10L7 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <a href="/en/airports-by-country/kg">Kyrgyzstan</a>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 16L13 10L7 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            
+                <span>Tamchy Issyk-Kul International Airport Departures</span>
+            
+        </div>
+        <h1 class="h3-margin">Tamchy Issyk-Kul International Airport (IKU) — Live departures board</h1>
+         
+        <ins class="adsbygoogle adheader"
+        data-ad-client="ca-pub-8150699878927070"
+        data-ad-slot="7728130134"
+        data-full-width-responsive="true"></ins>
+     
+        <div class="flex h3-margin">
+            <nav class="tabs">
+                <a class="tab h3 no-margin active" href='/en/airport/iku/departures'>Departures</a>
+                <a class="tab h3 no-margin " href='/en/airport/iku/arrivals'>Arrivals</a>
+            </nav>
+            
+
+<div class="tt-actions flex gap-s">
+    <div id="tt-local-time" data-offset="21600">Local time: <span>11:55:02</span></div>
+    <div class="flex gap-s">
+        <div id="tt-date" class="dropdown-select" tabindex="-1" data-value="2026-10-15">
+            <div class="dropdown-button input flex-icon jc-c"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="19" viewBox="0 0 17 19" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M4.75 0.875C5.16421 0.875 5.5 1.21079 5.5 1.625V2.375H11.5V1.625C11.5 1.21079 11.8358 0.875 12.25 0.875C12.6642 0.875 13 1.21079 13 1.625V2.375H13.75C15.4069 2.375 16.75 3.71815 16.75 5.375V15.125C16.75 16.7819 15.4069 18.125 13.75 18.125H3.25C1.59315 18.125 0.25 16.7819 0.25 15.125V5.375C0.25 3.71815 1.59315 2.375 3.25 2.375H4V1.625C4 1.21079 4.33579 0.875 4.75 0.875ZM3.25 3.875C2.42157 3.875 1.75 4.54657 1.75 5.375V6.125H15.25V5.375C15.25 4.54657 14.5784 3.875 13.75 3.875H3.25ZM15.25 7.625H1.75V15.125C1.75 15.9534 2.42157 16.625 3.25 16.625H13.75C14.5784 16.625 15.25 15.9534 15.25 15.125V7.625ZM4.375 10.625C4.375 10.2108 4.71079 9.875 5.125 9.875H6.625C7.03921 9.875 7.375 10.2108 7.375 10.625C7.375 11.0392 7.03921 11.375 6.625 11.375H5.125C4.71079 11.375 4.375 11.0392 4.375 10.625ZM9.625 10.625C9.625 10.2108 9.96079 9.875 10.375 9.875H11.875C12.2892 9.875 12.625 10.2108 12.625 10.625C12.625 11.0392 12.2892 11.375 11.875 11.375H10.375C9.96079 11.375 9.625 11.0392 9.625 10.625ZM4.375 13.625C4.375 13.2108 4.71079 12.875 5.125 12.875H6.625C7.03921 12.875 7.375 13.2108 7.375 13.625C7.375 14.0392 7.03921 14.375 6.625 14.375H5.125C4.71079 14.375 4.375 14.0392 4.375 13.625ZM9.625 13.625C9.625 13.2108 9.96079 12.875 10.375 12.875H11.875C12.2892 12.875 12.625 13.2108 12.625 13.625C12.625 14.0392 12.2892 14.375 11.875 14.375H10.375C9.96079 14.375 9.625 14.0392 9.625 13.625Z" fill="currentColor"/></svg> <span>15 Oct 2026</span></div>
+            <div class="dropdown-content mt">
+                
+                    
+                        <p class='a dsv ' data-value="2026-12-09"><nobr>09 Dec 2026</nobr></p>
+                    
+                
+                    
+                        <p class='a dsv ' data-value="2026-12-08"><nobr>08 Dec 2026</nobr></p>
+                    
+                
+                    
+                        <p class='a dsv ' data-value="2026-12-07"><nobr>07 Dec 2026</nobr></p>
+                    
+                
+                    
+                        <p class='a dsv ' data-value="2026-12-06"><nobr>06 Dec 2026</nobr></p>
+                    
+                
+                    
+                        <p class='a dsv ' data-value="2026-12-05"><nobr>05 Dec 2026</nobr></p>
+                    
+                
+                    
+                        <p class='a dsv ' data-value="2026-12-04"><nobr>04 Dec 2026</nobr></p>
+                    
+                
+                    
+                        <p class='a dsv ' data-value="2026-12-03"><nobr>03 Dec 2026</nobr></p>
+                    
+                
+            </div>
+        </div>
+        <div id="tt-time" class="dropdown-select" tabindex="-1" data-value="16:00">
+            <div class="dropdown-button input flex-icon jc-c"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M9.25 5.09091C9.25 4.6767 8.91421 4.34091 8.5 4.34091C8.08579 4.34091 7.75 4.6767 7.75 5.09091H9.25ZM8.5 9.18182H7.75C7.75 9.38073 7.82902 9.5715 7.96967 9.71215L8.5 9.18182ZM9.67422 11.4167C9.96711 11.7096 10.442 11.7096 10.7349 11.4167C11.0278 11.1238 11.0278 10.6489 10.7349 10.356L9.67422 11.4167ZM15.25 8.5C15.25 12.2279 12.2279 15.25 8.5 15.25V16.75C13.0563 16.75 16.75 13.0563 16.75 8.5H15.25ZM8.5 15.25C4.77208 15.25 1.75 12.2279 1.75 8.5H0.25C0.25 13.0563 3.94365 16.75 8.5 16.75V15.25ZM1.75 8.5C1.75 4.77208 4.77208 1.75 8.5 1.75V0.25C3.94365 0.25 0.25 3.94365 0.25 8.5H1.75ZM8.5 1.75C12.2279 1.75 15.25 4.77208 15.25 8.5H16.75C16.75 3.94365 13.0563 0.25 8.5 0.25V1.75ZM7.75 5.09091V9.18182H9.25V5.09091H7.75ZM7.96967 9.71215L9.67422 11.4167L10.7349 10.356L9.03033 8.65149L7.96967 9.71215Z" fill="currentColor"/></svg> <span>16:00</span></div>
+            <div class="dropdown-content mt scroll">
+                
+                    <p class='a dsv ' data-value="00:00"><nobr>00:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="01:00"><nobr>01:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="02:00"><nobr>02:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="03:00"><nobr>03:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="04:00"><nobr>04:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="05:00"><nobr>05:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="06:00"><nobr>06:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="07:00"><nobr>07:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="08:00"><nobr>08:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="09:00"><nobr>09:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="10:00"><nobr>10:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="11:00"><nobr>11:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="12:00"><nobr>12:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="13:00"><nobr>13:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="14:00"><nobr>14:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="15:00"><nobr>15:00</nobr></p>
+                
+                    <p class='a dsv active' data-value="16:00"><nobr>16:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="17:00"><nobr>17:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="18:00"><nobr>18:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="19:00"><nobr>19:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="20:00"><nobr>20:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="21:00"><nobr>21:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="22:00"><nobr>22:00</nobr></p>
+                
+                    <p class='a dsv ' data-value="23:00"><nobr>23:00</nobr></p>
+                
+            </div>
+        </div>
+        <a class="btn tt-go" rel="nofollow" href='/en/airport/iku/departures' title="Go to time"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 16L13 10L7 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+</div>
+
+
+        </div>
+        
+    
+
+
+
+<a href="https://tp.media/r?campaign_id=121&amp;marker=160658&amp;p=8980&amp;trs=195000&amp;u=https%3A%2F%2Fwww.trip.com%2Fhotels&amp;sub_id=en-iku----hotel1" rel="nofollow" class="card card-section blue tc primary s-margin b" data-stat="en-iku----hotel1" target="_blank">Hotels in Tamchy</a>
+
+
+        <table class="tt">
+            
+            <thead class="hidden-m"><tr>
+                <th class="tl">Time</th>
+                <th class="tl">Date</th>
+                <th>IATA</th>
+                
+                    <th class="tl">Destination</th>
+                
+                <th class="tl">Flight</th>
+                <th class="tl">Airline</th>
+                <th class="tl">Status</th>
+            </tr></thead>
+            <tbody>
+                
+                    <tr class="tt-nav" id="tt-nav-prev">
+                        <td colspan="7">
+                            <a class="prev-flights flex-icon jc-c" rel="nofollow" href="/en/airport/iku/departures" data-ts="1792080000000" data-page="-1"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 5.33829L10 15.8928L10 5.33829Z" fill="currentColor"/><path d="M15.5 9.63809L10 4.10711L4.5 9.63809M10 5.33829L10 15.8928" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ Previous flights</a>
+                        </td>
+                    </tr>
+                
+                
+                
+                    
+                        
+    <tr class="tt-row ">
+        <td class="tt-t si departed warn">
+            
+                16:00
+            
+        </td>
+        <td class="tt-d">
+            
+                15 Oct
+            
+        </td>
+        <td class="tt-i">
+            
+                <a class="chip mono" href="/en/airport/gyd/arrivals" title='GYD • Baku - Live Arrivals'>GYD</a>
+            
+        </td>
+        <td class="tt-ap">Baku</td>
+        <td class="tt-f"><a class="chip mono flight-ts" href='/en/flight/esw-280' data-ts="1792080000000" title='Live status: Flight ESW280 ASG Business Aviation'>ESW280</a></td>
+        <td class="tt-al">ASG Business Aviation </td>
+        <td class="tt-s sc departed warn">Departed 16:58 </td>
+    </tr>
+
+                        
+                    
+                    
+                    
+                
+                    
+                        
+    <tr class="tt-row ">
+        <td class="tt-t si scheduled ">
+            
+                11:00
+            
+        </td>
+        <td class="tt-d">
+            
+                23 Nov
+            
+        </td>
+        <td class="tt-i">
+            
+                <a class="chip mono" href="/en/airport/dwc/arrivals" title='DWC • Dubai - Live Arrivals'>DWC</a>
+            
+        </td>
+        <td class="tt-ap">Dubai</td>
+        <td class="tt-f"><a class="chip mono flight-ts" href='/en/flight/agi-5' data-ts="1795431600000" title='Live status: Flight AGI5 Alex Jet'>AGI5</a></td>
+        <td class="tt-al">Alex Jet </td>
+        <td class="tt-s sc scheduled ">Scheduled  </td>
+    </tr>
+
+                        
+                    
+                    
+                    
+                
+                    
+                        
+    <tr class="tt-row ">
+        <td class="tt-t si scheduled ">
+            
+                03:30
+            
+        </td>
+        <td class="tt-d">
+            
+                02 Dec
+            
+        </td>
+        <td class="tt-i">
+            
+                <a class="chip mono" href="/en/airport/ist/arrivals" title='IST • Istanbul - Live Arrivals'>IST</a>
+            
+        </td>
+        <td class="tt-ap">Istanbul</td>
+        <td class="tt-f"><a class="chip mono flight-ts" href='/en/flight/agi-5' data-ts="1796182200000" title='Live status: Flight AGI5 Alex Jet'>AGI5</a></td>
+        <td class="tt-al">Alex Jet </td>
+        <td class="tt-s sc scheduled ">Scheduled  </td>
+    </tr>
+
+                        
+                    
+                    
+                    
+                
+                
+            </tbody>
+        </table>
+        
+    
+
+
+
+<a href="https://tp.media/r?campaign_id=121&amp;marker=160658&amp;p=8980&amp;trs=195000&amp;u=https%3A%2F%2Fwww.trip.com%2Fhotels&amp;sub_id=en-iku----hotel2" rel="nofollow" class="card card-section blue tc primary s-margin b" data-stat="en-iku----hotel2" target="_blank">Hotels in Tamchy</a>
+
+
+        <div class="h1-margin">
+            
+
+        </div>
+        <div class="tt-info h1-margin">
+            <img src="https://www.avionio.com/images/maps/IKU-600x400.jpg" width="600" height="400" alt="Issyk-Kul" loading="lazy">
+            <div>
+                
+
+
+
+<div id="airport-rating" data-iata="IKU" data-rating="4.0" data-votes="6">
+    <div><b>Rate this airport:</b></div>
+    <div class="flex jc-s s-margin">
+        <div id="airport-rating-stars"><svg data-rating="1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 18.584 5.82 22 7 14.764 2 9.639 8.91 8.584 12 2 15.09 8.584 22 9.639 17 14.764 18.18 22"></polygon></svg><svg data-rating="2" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 18.584 5.82 22 7 14.764 2 9.639 8.91 8.584 12 2 15.09 8.584 22 9.639 17 14.764 18.18 22"></polygon></svg><svg data-rating="3" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 18.584 5.82 22 7 14.764 2 9.639 8.91 8.584 12 2 15.09 8.584 22 9.639 17 14.764 18.18 22"></polygon></svg><svg data-rating="4" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 18.584 5.82 22 7 14.764 2 9.639 8.91 8.584 12 2 15.09 8.584 22 9.639 17 14.764 18.18 22"></polygon></svg><svg data-rating="5" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 18.584 5.82 22 7 14.764 2 9.639 8.91 8.584 12 2 15.09 8.584 22 9.639 17 14.764 18.18 22"></polygon></svg></div>
+        <div><span id="airport-rating-rating">4.0 / 5 - 6</span> votes</div>
+    </div>
+</div>
+                <h2 class="h3 h3-margin">Live departures board — Tamchy Issyk-Kul International Airport (IKU)</h2>
+                <p class="tt-info-facts color-grey">
+                    <span class="mono">IKU</span>
+                     <span aria-hidden="true"> · </span><span class="mono">UCFL</span> 
+                     <span aria-hidden="true"> · </span>Tamchy 
+                    <span aria-hidden="true"> · </span>Kyrgyzstan
+                     <span aria-hidden="true"> · </span>Asia/Bishkek 
+                </p>
+                <p>Live departures board for Tamchy Issyk-Kul International Airport (IKU), Kyrgyzstan: local times, destinations, airlines, delays and cancellations.</p>
+                <p class="tt-info-nav">
+                    
+                        <a class="primary" href='/en/airport/iku/arrivals'>Arrivals</a>
+                    
+                    <span aria-hidden="true"> · </span>
+                    <a class="primary" href="/en/airports-by-country/kg">Kyrgyzstan</a>
+                    
+                        <span aria-hidden="true"> · </span>
+                        <a class="primary" href="/en/airport/iku/departures">Live</a>
+                    
+                </p>
+            </div>
+        </div>
+        
+
+<a href="https://tp.media/r?campaign_id=121&amp;marker=160658&amp;p=8980&amp;trs=195000&amp;u=https%3A%2F%2Fwww.trip.com%2F&amp;sub_id=en-iku----more" rel="nofollow" class="card card-section blue tc primary s-margin b" data-stat="en-iku----more" target="_blank">Activities, trains, transfers, and more in Tamchy</a>
+
+        
+        <p class="color-grey h2-margin">Disclaimer: The information provided on this page is a compilation of data from many different sources, including flight scheduling systems, airline booking systems, airports, airlines, and other third-party data providers. The data is provided &quot;as is&quot;, and there are no guarantees that the information is fully correct or up to date. Changes and errors may occur. Therefore, Avionio.com cannot be held liable either for the accuracy of the information or for ensuring that the information is up to date at all times. Some of the flights presented may be charter, cargo, air ambulance, or other types of flights not available for passenger travel.</p>
+        <p class="h2-margin"><a class="primary" href='/en/widgets/iku/departures/en'>Add Tamchy Issyk-Kul International Airport (IKU) departures widget to your website</a></p>
+    </main>
+    
+
+        <div id="pwa" class="flex col ai-st">
+  <div class="flex jc-s nw">
+    <div class="svg-bg-round">
+      <img src="/images/icon-196x196.png" width="30" height="30" alt="Avionio">
+    </div>
+    <div>
+      <p class="h4 no-margin">Install Avionio on your device</p>
+      <p class="no-margin" id="pwa-ios">Tap Share → Add to Home Screen</p>
+    </div>
+    <svg class="cross" onclick='closePWA()' xmlns="http://www.w3.org/2000/svg" width="16" height="17" viewBox="0 0 16 17" fill="none"><path d="M2.48511 14.0149L13.5149 2.98513" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5149 14.0149L2.48513 2.98513" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <button id="pwa-btn" class="a btn" onclick="installApp()">👉 Install</button>
+</div>
+
+        <footer class="container">
+            <div class="flex-s ai-c">
+                <div id="footer-brand">
+                    <a href="/en"><strong>Avionio</strong></a>
+                </div>
+                <div id="footer-menu" class="flex-m">
+                    <a class="flex-icon" href="/en/widgets"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="17" viewBox="0 0 18 17" fill="none"><path d="M10.4167 12.0416H14.6667M12.5417 9.91659V14.1666M3.33337 3.54159C3.33337 3.35372 3.408 3.17356 3.54084 3.04072C3.67368 2.90788 3.85385 2.83325 4.04171 2.83325H6.87504C7.0629 2.83325 7.24307 2.90788 7.37591 3.04072C7.50875 3.17356 7.58337 3.35372 7.58337 3.54159V6.37492C7.58337 6.56278 7.50875 6.74295 7.37591 6.87579C7.24307 7.00862 7.0629 7.08325 6.87504 7.08325H4.04171C3.85385 7.08325 3.67368 7.00862 3.54084 6.87579C3.408 6.74295 3.33337 6.56278 3.33337 6.37492V3.54159ZM10.4167 3.54159C10.4167 3.35372 10.4913 3.17356 10.6242 3.04072C10.757 2.90788 10.9372 2.83325 11.125 2.83325H13.9584C14.1462 2.83325 14.3264 2.90788 14.4592 3.04072C14.5921 3.17356 14.6667 3.35372 14.6667 3.54159V6.37492C14.6667 6.56278 14.5921 6.74295 14.4592 6.87579C14.3264 7.00862 14.1462 7.08325 13.9584 7.08325H11.125C10.9372 7.08325 10.757 7.00862 10.6242 6.87579C10.4913 6.74295 10.4167 6.56278 10.4167 6.37492V3.54159ZM3.33337 10.6249C3.33337 10.4371 3.408 10.2569 3.54084 10.1241C3.67368 9.99121 3.85385 9.91659 4.04171 9.91659H6.87504C7.0629 9.91659 7.24307 9.99121 7.37591 10.1241C7.50875 10.2569 7.58337 10.4371 7.58337 10.6249V13.4583C7.58337 13.6461 7.50875 13.8263 7.37591 13.9591C7.24307 14.092 7.0629 14.1666 6.87504 14.1666H4.04171C3.85385 14.1666 3.67368 14.092 3.54084 13.9591C3.408 13.8263 3.33337 13.6461 3.33337 13.4583V10.6249Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Airport Arrivals &amp; Departures Widgets</a>
+                    <a class="flex-icon" href="mailto:support@avionio.com"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="17" viewBox="0 0 18 17" fill="none"><path d="M2.625 4.95841C2.625 4.58269 2.77426 4.22236 3.03993 3.95668C3.30561 3.691 3.66594 3.54175 4.04167 3.54175H13.9583C14.3341 3.54175 14.6944 3.691 14.9601 3.95668C15.2257 4.22236 15.375 4.58269 15.375 4.95841V12.0417C15.375 12.4175 15.2257 12.7778 14.9601 13.0435C14.6944 13.3092 14.3341 13.4584 13.9583 13.4584H4.04167C3.66594 13.4584 3.30561 13.3092 3.03993 13.0435C2.77426 12.7778 2.625 12.4175 2.625 12.0417V4.95841Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.625 4.9585L9 9.2085L15.375 4.9585" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> support@avionio.com</a>
+                    <a class="flex-icon" href="/en/pages/privacy"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="17" viewBox="0 0 18 17" fill="none"><path d="M6.875 8.49992L8.29167 9.91659L11.125 7.08325" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.00005 2.125C10.6546 3.58882 12.814 4.35098 15.0209 4.25C15.3422 5.34297 15.4405 6.48937 15.31 7.62109C15.1795 8.7528 14.8228 9.84673 14.2611 10.8379C13.6995 11.829 12.9443 12.6971 12.0405 13.3907C11.1367 14.0842 10.1028 14.589 9.00005 14.875C7.89732 14.589 6.86334 14.0842 5.95956 13.3907C5.05577 12.6971 4.30061 11.829 3.73897 10.8379C3.17732 9.84673 2.82064 8.7528 2.69012 7.62109C2.55961 6.48937 2.65792 5.34297 2.97921 4.25C5.18604 4.35098 7.3455 3.58882 9.00005 2.125Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg> Privacy Policy</a>
+                </div>
+            </div>
+            
+        </footer>
+        <script>
+            
+                    document.querySelectorAll('.adsbygoogle').forEach(() => (adsbygoogle = window.adsbygoogle || []).push({}));
+                
+        </script>
+    </body>
+</html>
