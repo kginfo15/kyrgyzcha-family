@@ -1,0 +1,9 @@
+User-agent: *
+Disallow: /*?*
+
+Allow: /
+
+Host: https://www.avionio.com
+Sitemap: https://www.avionio.com/sitemaps/pages.xml.gz
+Sitemap: https://www.avionio.com/sitemaps/countries.xml.gz
+Sitemap: https://www.avionio.com/sitemaps/airlines.xml.gz

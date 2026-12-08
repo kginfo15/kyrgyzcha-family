@@ -1,0 +1,406 @@
+[
+ {
+  "i": 0,
+  "url": "https://port.kg/tablo",
+  "code": "ERR",
+  "ct": "",
+  "len": 138,
+  "hints": [],
+  "head": "URLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)'))"
+ },
+ {
+  "i": 1,
+  "url": "https://port.kg/",
+  "code": "ERR",
+  "ct": "",
+  "len": 138,
+  "hints": [],
+  "head": "URLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)'))"
+ },
+ {
+  "i": 2,
+  "url": "https://oss.port.kg/",
+  "code": "ERR",
+  "ct": "",
+  "len": 138,
+  "hints": [],
+  "head": "URLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)'))"
+ },
+ {
+  "i": 3,
+  "url": "https://port.kg/about/flight-map",
+  "code": "ERR",
+  "ct": "",
+  "len": 138,
+  "hints": [],
+  "head": "URLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)'))"
+ },
+ {
+  "i": 4,
+  "url": "https://port.kg/robots.txt",
+  "code": "ERR",
+  "ct": "",
+  "len": 138,
+  "hints": [],
+  "head": "URLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)'))"
+ },
+ {
+  "i": 5,
+  "url": "https://www.airport.kg/",
+  "code": 200,
+  "ct": "text/html; charset=utf-8",
+  "len": 440333,
+  "hints": [],
+  "head": "<!DOCTYPE html><html lang=\"ru\" dir=\"ltr\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><link rel=\"stylesheet\" href=\"/_next/static/css/394fab5cccd18016.css\" data-precedence=\"next\"/"
+ },
+ {
+  "i": 6,
+  "url": "https://airport.kg/",
+  "code": 200,
+  "ct": "text/html; charset=utf-8",
+  "len": 440333,
+  "hints": [],
+  "head": "<!DOCTYPE html><html lang=\"ru\" dir=\"ltr\"><head><meta charSet=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><link rel=\"stylesheet\" href=\"/_next/static/css/394fab5cccd18016.css\" data-precedence=\"next\"/"
+ },
+ {
+  "i": 7,
+  "url": "https://manasairport.com.ru/online-tablo/",
+  "code": 200,
+  "ct": "text/html; charset=UTF-8",
+  "len": 118063,
+  "hints": [
+   "https://api.w.org/",
+   "https://manasairport.com.ru/online-tablo/",
+   "https://manasairport.com.ru/wp-content/themes/egyptair/includes/postviews/ajax-request.php",
+   "https://manasairport.com.ru/wp-json/",
+   "https://manasairport.com.ru/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fmanasairport.com.ru%2Fonline-tablo%2F",
+   "https://manasairport.com.ru/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fmanasairport.com.ru%2Fonline-tablo%2F&#038;format=xml",
+   "https://manasairport.com.ru/wp-json/wp/v2/pages/361",
+   "https://rasp.yandex.ru/informers/station/9623580/?size=25&amp;color=1&amp;type=tablo"
+  ],
+  "head": "<!DOCTYPE html>\n<html lang=\"ru\" prefix=\"og: http://ogp.me/ns# article: http://ogp.me/ns/article# profile: http://ogp.me/ns/profile#\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <style>\n    html, body, div, span, applet, object, iframe, "
+ },
+ {
+  "i": 8,
+  "url": "https://aviationweather.gov/api/data/metar?ids=UCFM,UCFO,UCFL,UCFP,UAAA,UACC,UTTT,UTDD,UTSS&format=json&hours=3",
+  "code": 200,
+  "ct": "application/json; charset=utf-8",
+  "len": 17373,
+  "hints": [],
+  "head": "[{\"icaoId\":\"UCFL\",\"receiptTime\":\"2026-12-08T05:35:34.988Z\",\"obsTime\":1796707800,\"reportTime\":\"2026-12-08T05:30:00.000Z\",\"temp\":3,\"dewp\":-11,\"wdir\":130,\"wspd\":4,\"visib\":\"6+\",\"altim\":1021,\"qcField\":0,\"metarType\":\"METAR\",\"rawOb\":\"METAR UCFL 080530Z 13002MPS 050V170 9999 FEW030CB 03/M11 Q1021\",\"lat\":42."
+ },
+ {
+  "i": 9,
+  "url": "https://aviationweather.gov/api/data/taf?ids=UCFM,UCFO,UAAA,UTTT,UTDD&format=json",
+  "code": 200,
+  "ct": "application/json; charset=utf-8",
+  "len": 8124,
+  "hints": [],
+  "head": "[{\"icaoId\":\"UAAA\",\"dbPopTime\":\"2026-12-08T05:21:23.093Z\",\"bulletinTime\":\"2026-12-08T05:00:00.000Z\",\"issueTime\":\"2026-12-08T05:05:00.000Z\",\"validTimeFrom\":1796709600,\"validTimeTo\":1796796000,\"rawTAF\":\"TAF UAAA 080505Z 0806/0906 VRB01MPS 3100 BR FU SCT011 BKN030 TXM03/0810Z TNM08/0901Z TEMPO 0806/0809"
+ },
+ {
+  "i": 10,
+  "url": "https://opensky-network.org/api/states/all?lamin=42.6&lomin=74.1&lamax=43.4&lomax=75.0",
+  "code": 200,
+  "ct": "application/json",
+  "len": 33,
+  "hints": [],
+  "head": "{\"time\":1796709109,\"states\":null}"
+ },
+ {
+  "i": 11,
+  "url": "https://opensky-network.org/api/flights/departure?airport=UCFM&begin=1765000000&end=1765080000",
+  "code": 403,
+  "ct": "text/plain;charset=UTF-8",
+  "len": 36,
+  "hints": [],
+  "head": "You cannot access historical flights"
+ },
+ {
+  "i": 12,
+  "url": "https://www.avionio.com/en/airport/BSZ/departures",
+  "code": 200,
+  "ct": "text/html; charset=UTF-8",
+  "len": 35050,
+  "hints": [
+   "/en/flight/c6-220",
+   "/en/flight/hy-776",
+   "/en/flight/mn-5",
+   "/en/flight/su-1887",
+   "/en/flight/tk-345",
+   "/manifest.json"
+  ],
+  "head": "\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n<!DOCTYPE html>\r\n<html lang=\"en\" data-ad=\"at\" >\r\n    <head>\r\n        <title>BSZ • Bishkek Manas - Live Departures</title>\r\n        <meta charset=\"utf-8\">\r\n        <meta name=\"description\" content=\"Live departures board for Bishkek Manas (BSZ): today&"
+ },
+ {
+  "i": 13,
+  "url": "https://www.avionio.com/robots.txt",
+  "code": 200,
+  "ct": "text/plain; charset=UTF-8",
+  "len": 242,
+  "hints": [],
+  "head": "User-agent: *\nDisallow: /*?*\n\nAllow: /\n\nHost: https://www.avionio.com\nSitemap: https://www.avionio.com/sitemaps/pages.xml.gz\nSitemap: https://www.avionio.com/sitemaps/countries.xml.gz\nSitemap: https://www.avionio.com/sitemaps/airlines.xml.gz\n"
+ },
+ {
+  "i": 14,
+  "url": "https://www.flightradar24.com/data/airports/bsz",
+  "code": 200,
+  "ct": "text/html; charset=utf-8",
+  "len": 417741,
+  "hints": [
+   "https://bsky.app/profile/flightradar24.com",
+   "https://careers.flightradar24.com/",
+   "https://dn0qt3r0xannq.cloudfront.net/flightradar-dUamLAHdCp/flightradar-default/prebid-load.js",
+   "https://forum.flightradar24.com",
+   "https://fr24.detect.gravito.fi/api/v1/events",
+   "https://fr24api.flightradar24.com/",
+   "https://fr24api.flightradar24.com/?utm_source=premium_page&utm_medium=faq_cta&utm_id=api",
+   "https://fr24api.flightradar24.com/subscriptions-and-credits",
+   "https://fr24api.flightradar24.com/subscriptions-and-credits?utm_source=premium_page&utm_medium=faq_cta_available_separately&utm_id=api",
+   "https://maps.google.com/maps/api/js?language=en&amp;region=US&amp;libraries=geometry,places&amp;loading=async&amp;callback=Function.prototype&amp;v=3.65&amp;key=AIzaSyAQAome9d_GONf6GCBl0reB7nD5x7r4UoI",
+   "https://my.flightradar24.com",
+   "https://play.google.com/store/apps/details?id=com.flightradar24free&amp;hl=en&amp;referrer=utm_source=fr24_left_panel_social",
+   "https://twitter.com/flightradar24",
+   "https://www.facebook.com/flightradar24",
+   "https://www.flightradar24.com",
+   "https://www.flightradar24.com/account/billing",
+   "https://www.flightradar24.com/add-coverage",
+   "https://www.flightradar24.com/airport/bsz",
+   "https://www.flightradar24.com/blog",
+   "https://www.flightradar24.com/blog/avtalk-podcast",
+   "https://www.flightradar24.com/blog/flightradar24-videos",
+   "https://www.flightradar24.com/blog/newsletter",
+   "https://www.flightradar24.com/blog/press-and-media-center/",
+   "https://www.flightradar24.com/build/assets/__modulepreload__-9gTDCRLT.css",
+   "https://www.flightradar24.com/build/assets/__modulepreload__-E9tE2qXC.js",
+   "https://www.flightradar24.com/build/assets/app-CiUZjfpd.js",
+   "https://www.flightradar24.com/build/assets/app-DtZjzLtn.css",
+   "https://www.flightradar24.com/build/assets/documentTitle-C9aEiOul.js",
+   "https://www.flightradar24.com/build/assets/dom-BItkNnJ9.js",
+   "https://www.flightradar24.com/build/assets/init-CiVV1Gv8.js",
+   "https://www.flightradar24.com/build/assets/openGraph-CFfF-w2w.js",
+   "https://www.flightradar24.com/commercial-services/data-services",
+   "https://www.flightradar24.com/contact-us",
+   "https://www.flightradar24.com/data",
+   "https://www.flightradar24.com/data/airlines/c6-mfx",
+   "https://www.flightradar24.com/data/airlines/iq-qaz",
+   "https://www.flightradar24.com/data/airlines/s7-sbi",
+   "https://www.flightradar24.com/data/airlines/su-afl",
+   "https://www.flightradar24.com/data/airports",
+   "https://www.flightradar24.com/data/airports/1111/bishkek-manas-international-airport"
+  ],
+  "head": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\">\n    <meta name=\"keywords\"\n        content=\"flightradar, flight, radar, plane, tracker, spotter, live, coverage, airplane, air, traffic, real, time\">\n            <meta name=\"vi"
+ },
+ {
+  "i": 15,
+  "url": "https://api.flightradar24.com/common/v1/airport.json?code=bsz&plugin[]=schedule&page=1&limit=100",
+  "code": 200,
+  "ct": "application/json; charset=utf-8",
+  "len": 163688,
+  "hints": [],
+  "head": "{\"result\":{\"request\":{\"callback\":null,\"code\":\"BSZ\",\"device\":null,\"fleet\":null,\"format\":\"json\",\"limit\":100,\"page\":1,\"pk\":null,\"plugin\":[\"schedule\"],\"plugin-setting\":{\"schedule\":{\"mode\":null,\"timestamp\":1796709060},\"satelliteImage\":{\"scale\":1}},\"token\":null},\"response\":{\"airport\":{\"pluginData\":{\"sched"
+ },
+ {
+  "i": 16,
+  "url": "https://www.alaport.com/",
+  "code": 200,
+  "ct": "text/html",
+  "len": 9118,
+  "hints": [
+   "/api"
+  ],
+  "head": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><link rel=\"preconnect\" href=\"https://cdn.tav.aero\" crossorigin=\"anonymous\"><script type=\"importmap\">{\"imports\":{\"#entry\":\"/_nuxt/e9uuV-ib.js\"}}</script><link rel=\"stylesheet\" href=\"/_"
+ },
+ {
+  "i": 17,
+  "url": "https://alaport.com/ru/flights",
+  "code": 200,
+  "ct": "text/html",
+  "len": 9118,
+  "hints": [
+   "/api"
+  ],
+  "head": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><link rel=\"preconnect\" href=\"https://cdn.tav.aero\" crossorigin=\"anonymous\"><script type=\"importmap\">{\"imports\":{\"#entry\":\"/_nuxt/e9uuV-ib.js\"}}</script><link rel=\"stylesheet\" href=\"/_"
+ },
+ {
+  "i": 18,
+  "url": "https://astanaairport.com/",
+  "code": 403,
+  "ct": "text/html; charset=UTF-8",
+  "len": 5275,
+  "hints": [],
+  "head": "<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><meta http-equiv=\"X-UA-Compatible\" content=\"IE=Edge\"><meta name=\"robots\" content=\"noindex,nofollow\"><meta name=\"viewport\" content=\"width=device-width,initial-scal"
+ },
+ {
+  "i": 19,
+  "url": "https://www.uzairports.com/",
+  "code": 200,
+  "ct": "text/html; charset=utf-8",
+  "len": 155102,
+  "hints": [
+   "https://fonts.googleapis.com/css2?family=Montserrat&display=swap",
+   "https://www.uzairports.com/flights/arrival?status=arrival&amp;searchTerm=[SEARCH_TERM]&amp;time=all&amp;terminal=all",
+   "https://www.uzairports.com/flights/departure",
+   "https://www.uzairports.com/flights/departure?status=departure&amp;searchTerm=[SEARCH_TERM]&amp;time=all&amp;terminal=all"
+  ],
+  "head": "<!DOCTYPE HTML>\n<html lang=\"uz\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\"\n          content=\"width=device-width, initial-scale=1.0\">\n    <meta http-equiv=\"X-UA-Compatible\" content=\"ie=edge\">\n\n    <title>Uzbekistan Airports - Rasmiy sayti</title>\n\n    <meta name=\"format-detection\""
+ },
+ {
+  "i": 20,
+  "url": "https://tashkent-airport.uz/",
+  "code": 200,
+  "ct": "text/html; charset=UTF-8",
+  "len": 81036,
+  "hints": [
+   "https://fonts.googleapis.com/css2?family=Montserrat&display=swap",
+   "https://tashkent-airport.uz/flights/arrival?status=arrival&amp;searchTerm=[SEARCH_TERM]&amp;time=all&amp;terminal=all",
+   "https://tashkent-airport.uz/flights/departure",
+   "https://tashkent-airport.uz/flights/departure?status=departure&amp;searchTerm=[SEARCH_TERM]&amp;time=all&amp;terminal=all"
+  ],
+  "head": "<!DOCTYPE HTML>\n<html lang=\"uz\">\n\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\"\n          content=\"width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0\">\n    <meta http-equiv=\"X-UA-Compatible\" content=\"ie=edge\">\n\n    <title>Toshkent aeroporti  -"
+ },
+ {
+  "i": 21,
+  "url": "https://airport.tj/",
+  "code": "ERR",
+  "ct": "",
+  "len": 35,
+  "hints": [],
+  "head": "URLError(TimeoutError('timed out'))"
+ },
+ {
+  "i": 22,
+  "url": "https://www.dyb.tj/",
+  "code": "ERR",
+  "ct": "",
+  "len": 51,
+  "hints": [],
+  "head": "URLError(gaierror(-2, 'Name or service not known'))"
+ },
+ {
+  "i": 23,
+  "url": "https://www.flightradar24.com/robots.txt",
+  "code": 200,
+  "ct": "text/plain; charset=utf-8",
+  "len": 617,
+  "hints": [],
+  "head": "Sitemap: https://www.flightradar24.com/sitemap/sitemap.xml\nSitemap: https://www.flightradar24.com/blog/sitemap_index.xml\n\nUser-agent: *\nDisallow: /mobile/\nDisallow: /auth/\nDisallow: /account/\nDisallow: /redir.php\nDisallow: /aircraft-icons/sprite*\nDisallow: /assets/aircraft/*\nDisallow: /multiview/\nDi"
+ },
+ {
+  "i": 24,
+  "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+  "code": 200,
+  "ct": "text/csv; charset=utf-8",
+  "len": 12778106,
+  "hints": [
+   "http://alimessapia.altervista.org/alimessapia/",
+   "http://arathusa.co.za/getting-to-arathusa-by-scheduled-flight/",
+   "http://capitoldriveairport.com/",
+   "http://ci.park-rapids.mn.us/i_want_to/airport/index.php",
+   "http://grandrapids.govoffice.com/vertical/Sites/%7B938C328A-AD1C-45AA-A862-764C60A37DEF%7D/uploads/%7B7E8C4920-D1DC-4696-9A43-FF",
+   "http://microflight.co.uk",
+   "http://uvaldeflightcenter.com/",
+   "http://wikimapia.org/20229335/cs/Leti%C5%A1t%C4%9B-Ostrov",
+   "http://wikimapia.org/2159949/Edwin-Andrews-Air-Base-Heliport",
+   "http://wikimapia.org/5696165/pt/SNCV-Aeródromo-de-Campina-Verde",
+   "http://wikimapia.org/6966644/Port-of-Chernofski-Harbor",
+   "http://www.airsafaris.co.nz/flights/Tekapo/",
+   "http://www.airventuremuseum.org/flightops/pioneerairport/",
+   "http://www.apilul.fr/",
+   "http://www.californiapineslodge.com/indexd651.html?id=10636&fuseaction=browse&pageid=34",
+   "http://www.creelake.com/map-and-flight.html",
+   "http://www.edenflight.com/",
+   "http://www.flightstats.com/go/Airport/airportDetails.do?airportCode=BCV",
+   "http://www.harbourflights.com",
+   "http://www.heliflight-vorpommern.de",
+   "http://www.japi-airport.com",
+   "http://www.liveuptehachapi.com/index.aspx?nid=26",
+   "http://www.turwestonflight.com/",
+   "http://www.wirapids.org/department/?fDD=27-0",
+   "https://airportus.ru/board/?airport=nogliki",
+   "https://asn.flightsafety.org/wikibase/514344",
+   "https://en.wikipedia.org/w/index.php?title=Sangapi_Airport",
+   "https://en.wikipedia.org/wiki/Abraham_Lincoln_Capital_Airport",
+   "https://en.wikipedia.org/wiki/Attawapiskat_Airport",
+   "https://en.wikipedia.org/wiki/Beijing_Capital_International_Airport",
+   "https://en.wikipedia.org/wiki/Boardman_Airport",
+   "https://en.wikipedia.org/wiki/Boyer_Flight_Park",
+   "https://en.wikipedia.org/wiki/Caniapiscau_Aerodrome",
+   "https://en.wikipedia.org/wiki/Capit%C3%A1n_Av._Vidal_Villagomez_Toledo_Airport",
+   "https://en.wikipedia.org/wiki/Capit%C3%A1n_FAP_Ren%C3%A1n_El%C3%ADas_Olivera_Airport",
+   "https://en.wikipedia.org/wiki/Capit%C3%A1n_Fuentes_Mart%C3%ADnez_Airport",
+   "https://en.wikipedia.org/wiki/Capit%C3%A1n_Jos%C3%A9_Daniel_Vazquez_Airport",
+   "https://en.wikipedia.org/wiki/Capit%C3%A1n_Omar_Dar%C3%ADo_Gerardi_Airport",
+   "https://en.wikipedia.org/wiki/Capit%C3%A1n_Vicente_Almandos_Almonacid_Airport",
+   "https://en.wikipedia.org/wiki/Capital_City_Airport_"
+  ],
+  "head": "\"id\",\"ident\",\"type\",\"name\",\"latitude_deg\",\"longitude_deg\",\"elevation_ft\",\"continent\",\"iso_country\",\"iso_region\",\"municipality\",\"scheduled_service\",\"icao_code\",\"iata_code\",\"gps_code\",\"local_code\",\"home_link\",\"wikipedia_link\",\"keywords\"\n6523,\"00A\",\"heliport\",\"Total RF Heliport\",40.070985,-74.933689,11"
+ },
+ {
+  "i": 25,
+  "url": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
+  "code": 200,
+  "ct": "text/plain; charset=utf-8",
+  "len": 2377148,
+  "hints": [],
+  "head": "2B,410,AER,2965,KZN,2990,,0,CR2\r\n2B,410,ASF,2966,KZN,2990,,0,CR2\r\n2B,410,ASF,2966,MRV,2962,,0,CR2\r\n2B,410,CEK,2968,KZN,2990,,0,CR2\r\n2B,410,CEK,2968,OVB,4078,,0,CR2\r\n2B,410,DME,4029,KZN,2990,,0,CR2\r\n2B,410,DME,4029,NBC,6969,,0,CR2\r\n2B,410,DME,4029,TGK,\\N,,0,CR2\r\n2B,410,DME,4029,UUA,6160,,0,CR2\r\n2B,41"
+ },
+ {
+  "i": 26,
+  "url": "https://www.aviasales.ru/airports/manas-bsz",
+  "code": 200,
+  "ct": "text/html",
+  "len": 186264,
+  "hints": [
+   "https://rasp.yandex.ru/informers/station/9623580/?size=15&amp;amp;color=1&amp;amp;type=schedule"
+  ],
+  "head": "<!DOCTYPE html><html lang=\"ru\" data-astro-cid-ju4pidww> <head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><link rel=\"icon\" href=\"https://static.aviasales.com/seo-salo-party/favicon.ico\" sizes=\"any\"><link rel=\"icon\" type=\"image/svg+xml\" href=\"https://stati"
+ },
+ {
+  "i": 27,
+  "url": "https://biletyplus.ru/aeroporty/kg/bishkek/bishkek-fru/tablo-vyleta",
+  "code": 200,
+  "ct": "text/html;charset=UTF-8",
+  "len": 61870,
+  "hints": [
+   "/aeroporty/kg/bishkek/bishkek-fru/tablo-prileta",
+   "https://biletyplus.ru/aeroporty/kg/bishkek/bishkek-fru/tablo-vyleta",
+   "https://biletyplus.ru/res/img/social_sharing/flight.jpg",
+   "https://play.google.com/store/apps/details?id=com.itt_us.biletyplus.flights",
+   "https://rasp.yandex.ru/informers/station/9623580/?size=25;color=1;type=tablo",
+   "https://selectelcdn.itt-us.com/res/css/pack/flight_landing_pages_route_c.d01519f1640a87f02fcd.css",
+   "https://selectelcdn.itt-us.com/res/js/bundle/flight_airport_timetable_from.53ab0420cf57946329fb.min.js"
+  ],
+  "head": "<!DOCTYPE html>\r\n<html lang=\"ru\">\r\n    \r\n        \r\n        \r\n            \r\n<head>\r\n    \r\n<meta charset=\"utf-8\" />\r\n<!-- Version #1.2.384.1 (Monday Dec 07, 2026 00:03:20 MSK) , page: 2026-12-08 06:47 , isMobile: true, boxId: .150.8182 -->\r\n\r\n    \r\n        \r\n        \r\n    \r\n    \r\n\r\n<title>Онлайн-табло"
+ },
+ {
+  "i": 28,
+  "url": "https://www.flightconnections.com/flights-from-bishkek-bsz",
+  "code": 202,
+  "ct": "text/html; charset=UTF-8",
+  "len": 0,
+  "hints": [],
+  "head": ""
+ },
+ {
+  "i": 29,
+  "url": "https://caa.kg/",
+  "code": 200,
+  "ct": "text/html; charset=UTF-8",
+  "len": 43324,
+  "hints": [
+   "/sites/default/files/styles/270x200/public/activity/flight_exp.jpg?itok=Kp1aI546",
+   "/sites/default/files/styles/270x200/public/activity/flight_prof.jpg?itok=BZjmJGNO"
+  ],
+  "head": "\n<!DOCTYPE html>\n<html lang=\"ky\" dir=\"ltr\" class=\"h-100\">\n  <head>\n    <meta charset=\"utf-8\" />\n<noscript><style>form.antibot * :not(.antibot-message) { display: none !important; }</style>\n</noscript><meta name=\"Generator\" content=\"Drupal 10 (https://www.drupal.org)\" />\n<meta name=\"MobileOptimized\" "
+ },
+ {
+  "i": 30,
+  "url": "https://www.mofa.go.jp/mofaj/area/kyrgyz/",
+  "code": 403,
+  "ct": "text/html",
+  "len": 402,
+  "hints": [],
+  "head": "<HTML><HEAD>\n<TITLE>Access Denied</TITLE>\n</HEAD><BODY>\n<H1>Access Denied</H1>\n \nYou don't have permission to access \"http&#58;&#47;&#47;www&#46;mofa&#46;go&#46;jp&#47;mofaj&#47;area&#47;kyrgyz&#47;\" on this server.<P>\nReference&#32;&#35;18&#46;a7c1c917&#46;1796709157&#46;e34a3f26\n<P>https&#58;&#47;"
+ }
+]

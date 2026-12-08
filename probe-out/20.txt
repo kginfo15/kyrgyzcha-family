@@ -1,0 +1,1350 @@
+<!DOCTYPE HTML>
+<html lang="uz">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+
+    <title>Toshkent aeroporti  - Rasmiy sayti</title>
+
+    <meta name="format-detection" content="telephone=no"/>
+
+    <link rel="icon" href="https://tashkent-airport.uz/storage/images/fav_icon_1638169758230866356.ico" type="image/x-icon"/>
+
+    <meta name="keywords"
+          content="Tashkent Airport, Arrival, Departure, Transit, Flight Planner, Facilities and Services, Attractions, Shop, Dine, Discover"/>
+
+    <meta name="description"
+          content="Experience Tashkent Airport, a world-class service icon and destination in itself. Get flight status, travel guides, shopping and dining tips, and more!"/>
+    <meta name="template" content="cag-home-page"/>
+
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat&display=swap" rel="stylesheet"/>
+
+    <!--====== Fontawesome Pro css ======-->
+    <link rel="stylesheet" href="https://tashkent-airport.uz/styles/front/css/all.css">
+
+    <link rel="stylesheet" href="https://tashkent-airport.uz/clientlibs/cag/clientlibs/cag-base/resources/css/bootstrap-3.4.1.min.css"/>
+
+    <link rel="stylesheet" href="https://tashkent-airport.uz/clientlibs/cag/clientlibs/cag-base-5.min.css" type="text/css">
+
+    <script src="https://tashkent-airport.uz/clientlibs/cag/clientlibs/cag-base/resources/js/jquery-3.7.1.min.js"></script>
+    <script src="https://tashkent-airport.uz/clientlibs/cag/clientlibs/cag-base/resources/js/bootstrap-3.4.1.min.js"></script>
+
+    <script type="application/ld+json">
+         { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"item":{"@type":"Thing","@id":"/content/cag"},"@type":"listItem","name":"www.uzairports.com","position":1},{"item":{"@type":"Thing","@id":"/en"},"@type":"listItem","name":"Uzbekistan Airports","position":2}] }
+    </script>
+
+    <script>
+        (function(w,d,u){
+            var s=d.createElement('script');s.async=true;s.src=u+'?'+(Date.now()/60000|0);
+            var h=d.getElementsByTagName('script')[0];h.parentNode.insertBefore(s,h);
+        })(window,document,'https://cc.uzairports.com/upload/crm/site_button/loader_2_xrc1cf.js');
+    </script>
+
+</head>
+
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="container-header">
+
+            <div class="android-modal active" id="modal_android">
+        <a class="android-modal__close" id="android_close" onclick="closeApp();">
+            <svg xmlns="http://www.w3.org/2000/svg" height="48" viewBox="0 -960 960 960" width="48">
+                <path d="m249-207-42-42 231-231-231-231 42-42 231 231 231-231 42 42-231 231 231 231-42 42-231-231-231 231Z"></path>
+            </svg>
+        </a>
+        <div class="android-modal__img"><img src="https://tashkent-airport.uz/storage/images/service/ilova.webp" alt=""></div>
+        <div class="android-modal__info"><p>UzAirports</p><p>iPhone ilovani</p></div>
+        <a class="android-modal__download" href="https://apps.apple.com/uz/app/uzairports/id6474986598">Yuklash</a>
+    </div>
+
+<script>
+    function closeApp() {
+        const currentTheme = document.getElementById("modal_android");
+        currentTheme.className = 'android-modal';
+    }
+</script>
+
+            <!--Header -->
+            <header class="dark">
+
+    <div class="header">
+        <div class="header-bar">
+            <div class="header__container">
+                <div class="navigate">
+
+                    <div class="cag_logo_comp hidden-lg position-relative">
+                        <a data-tracking-link-section="header" data-tracking-link-name="home-logo" href="/">
+                            <div class="nvg-logo nvg-logo--mb">
+                                <img class="logo-light" title="logo" src="https://tashkent-airport.uz/storage/images/header_logo_17328563581701845737.svg" alt="logo"/>
+                                <img class="logo-dark" title="logo" src="https://tashkent-airport.uz/storage/images/header_logo_17328563581701845737.svg" alt="logo"/>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="indexglas" id="indexglas">
+                        <span class="dropdown-toggle" aria-expanded="true" onclick="openDropmenu();">
+                            <img id="specialButton" style="cursor:pointer; max-width: 3.7vh; background: white; border-radius: 20px;"
+                                 src="https://tashkent-airport.uz/storage/images/ic-remove.png"
+                                 alt="Ko&#039;zi ojizlar uchun versiya"/>
+                        </span>
+                        <div class="dropdown-menu dropdown-menu-right" style="margin: 15px; padding: 15px; min-width: 250px">
+                            <a class="typeView_a default" href="#" id="colorWhite"><span class="typeView_span">A</span> Oddiy versiyasi</a>
+                            <a class="typeView_a blackWhite" href="#" id="blackWhite"><span class="typeView_span">A</span> Kontrast versiyasi</a>
+                            <a class="typeView_a blackGraund" href="#" id="blackGraund"><span class="typeView_span">A</span> Qoraytirilgan versiya</a>
+                            <br/>
+                            <ul class="typeSize_ul">
+                                <li class="typeSize_li" id="inc1">
+                                    <input class="typeSize_label inc1 typeSize_input" size="1" type="text" id="inc1" value="A" readonly>
+                                </li>
+                                <li class="typeSize_li" id="inc2">
+                                    <input class="typeSize_label inc2 typeSize_input" size="1" type="text" id="inc2" value="A" readonly>
+                                </li>
+                                <li class="typeSize_li" id="inc3">
+                                    <input class="typeSize_label inc3 typeSize_input" size="1" type="text" id="inc3" value="A" readonly>
+                                </li>
+                            </ul>
+                            <span class="typeSize_span">Shrift o&#039;lchami</span>
+
+                            <div class="appearance">
+                                <div class="block">
+                                    <div class="sliderZoom">Sahifa kattalashtirish <span class="range">0</span>%
+                                    </div>
+                                    <div id="zoomSizer" class="defaultSlider ui-slider ui-slider-horizontal ui-widget ui-widget-content ui-corner-all">
+                                        <div class="ui-slider-range ui-widget-header ui-corner-all ui-slider-range-min" style="width: 0%;"></div>
+                                        <span class="ui-slider-handle ui-state-default ui-corner-all" tabindex="0" style="left: 0%;"></span>
+                                        <div class="ui-slider-range ui-widget-header ui-corner-all ui-slider-range-min" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="appearance volume_control" style="margin-top: 20px;">
+                                <p class="specialTitle">Ekran suxandoni</p>
+                                <div class="vol_cont">
+                                    <input type="checkbox" id="darkSwitch">
+                                    <div class="sliderText" id="vol_off" style="display: block;">O‘chiq</div>
+                                    <div class="sliderText" id="vol_on" style="display: none;">Yoqilgan</div>
+                                </div>
+                                <p class="simpleInfo" style="display: none;">Ekran suhandoni foydalanish uchun tinglamoqchi bolgan matn ustiga kursorni olib boring.</p>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <style>
+                        .site-footer{
+                            background-image: url(https://tashkent-airport.uz/storage/images/footer_bg_image_17328614532123976786.png);
+                            background-repeat: no-repeat
+                        }
+                    </style>
+
+                    <div class="nvg" data-module="Navigate">
+                        <div class="nvg-wraper">
+                            <div class="container nvg-container clearfix">
+                                <div class="row full-height">
+                                    <!-- Logo container -->
+                                    <div class="logo_container">
+                                        <div class="row">
+                                            <div class="cag_logo_comp">
+                                                <a data-tracking-link-section="header"
+                                                   data-tracking-link-name="home-logo" href="/">
+                                                    <div class="nvg-logo">
+                                                        <img class="logo-light"
+                                                             src="https://tashkent-airport.uz/storage/images/header_logo_17328563581701845737.svg"
+                                                             alt="logo" title="logo"/>
+                                                        <img class="logo-dark"
+                                                             src="https://tashkent-airport.uz/storage/images/header_logo_17328563581701845737.svg"
+                                                             alt="logo" title="logo"/>
+                                                    </div>
+                                                </a>
+                                            </div>
+
+                                            <div class="nvg__lang hidden-lg">
+                                                <span class="flag-container">
+                                                    <img src="https://tashkent-airport.uz/storage/images/uz.svg" style="width:16px">
+                                                </span>
+
+                                                <select name="NavigateSelect" data-tracking-hpinteraction class="nvg-select"
+                                                        data-module="NavigateSelect">
+                                                    <option value="https://tashkent-airport.uz/language/uz" selected disabled>uz</option>
+                                                                                                        <option value="https://tashkent-airport.uz/language/en">&nbsp;English</option>
+                                                                                                                                                            <option value="https://tashkent-airport.uz/language/ru">&nbsp;Русский</option>
+                                                                                                                                                        </select>
+                                            </div>
+
+                                        </div>
+                                    </div>
+
+                                    <!-- Main Navigation container -->
+                                    <div class="pull-right main-nav_container nvg__menu-container clearfix main-navigation col-lg-12">
+                                                                                <ul id="left-nav" class="nvg-menu col-lg-12">
+
+                                            
+                                                <li class="nvg-item  nvg-item--has-child ">
+                                                    <div class="nvg-item__a">
+                                                        <a data-tracking-hpinteraction
+                                                           data-tracking-hpinteraction-value="Menu: Hamkorlar uchun"
+                                                           data-tracking-link-section="header"
+                                                                                                                            style="pointer-events: none; cursor: default;"
+                                                                                                                            >Hamkorlar uchun</a>
+                                                    </div>
+
+                                                                                                            <div class="sub-nvg">
+                                                            <div class="container sub-nvg__container">
+                                                                <div class="row row-flex">
+                                                                                                                                                                                                                <ul class="sub-nvg__menu col-lg-3 col-lg-push-2">
+                                                                            
+                                                                                
+                                                                                <li class="sub-nvg__menu-item">
+                                                                                    <a data-tracking-hpinteraction
+                                                                                       data-tracking-hpinteraction-value="Menu: Hamkorlar uchun>Auksionlar va tenderlar"
+                                                                                       data-tracking-link-section="navigation: Hamkorlar uchun"
+                                                                                       class="sub-nvg__menu-item__a"
+                                                                                       href="https://tashkent-airport.uz/tender">Auksionlar va tenderlar</a>
+                                                                                </li>
+                                                                                                                                                    </ul>
+                                                                    
+                                                                    
+                                                                                                                                    </div>
+                                                            </div>
+                                                        </div>
+                                                                                                    </li>
+                                            
+                                                <li class="nvg-item ">
+                                                    <div class="nvg-item__a">
+                                                        <a data-tracking-hpinteraction
+                                                           data-tracking-hpinteraction-value="Menu: Yangiliklar"
+                                                           data-tracking-link-section="header"
+                                                                                                                           href="https://tashkent-airport.uz/blog"
+                                                                                                                            >Yangiliklar</a>
+                                                    </div>
+
+                                                                                                    </li>
+                                            
+                                                <li class="nvg-item  nvg-item--has-child ">
+                                                    <div class="nvg-item__a">
+                                                        <a data-tracking-hpinteraction
+                                                           data-tracking-hpinteraction-value="Menu: Yuk tashuvlari"
+                                                           data-tracking-link-section="header"
+                                                                                                                            style="pointer-events: none; cursor: default;"
+                                                                                                                            >Yuk tashuvlari</a>
+                                                    </div>
+
+                                                                                                            <div class="sub-nvg">
+                                                            <div class="container sub-nvg__container">
+                                                                <div class="row row-flex">
+                                                                                                                                                                                                                <ul class="sub-nvg__menu col-lg-3 col-lg-push-2">
+                                                                            
+                                                                                
+                                                                                <li class="sub-nvg__menu-item">
+                                                                                    <a data-tracking-hpinteraction
+                                                                                       data-tracking-hpinteraction-value="Menu: Yuk tashuvlari>Yuk tashuvlari bo&#039;yicha ma&#039;lumot"
+                                                                                       data-tracking-link-section="navigation: Yuk tashuvlari"
+                                                                                       class="sub-nvg__menu-item__a"
+                                                                                       href="https://tashkent-airport.uz/page/https://tracking.cargouz.com">Yuk tashuvlari bo&#039;yicha ma&#039;lumot</a>
+                                                                                </li>
+                                                                                                                                                    </ul>
+                                                                    
+                                                                    
+                                                                                                                                    </div>
+                                                            </div>
+                                                        </div>
+                                                                                                    </li>
+                                            
+                                                <li class="nvg-item  nvg-item--has-child ">
+                                                    <div class="nvg-item__a">
+                                                        <a data-tracking-hpinteraction
+                                                           data-tracking-hpinteraction-value="Menu: Kompaniya"
+                                                           data-tracking-link-section="header"
+                                                                                                                            style="pointer-events: none; cursor: default;"
+                                                                                                                            >Kompaniya</a>
+                                                    </div>
+
+                                                                                                            <div class="sub-nvg">
+                                                            <div class="container sub-nvg__container">
+                                                                <div class="row row-flex">
+                                                                                                                                                                                                                <ul class="sub-nvg__menu col-lg-3 col-lg-push-2">
+                                                                            
+                                                                                
+                                                                                <li class="sub-nvg__menu-item">
+                                                                                    <a data-tracking-hpinteraction
+                                                                                       data-tracking-hpinteraction-value="Menu: Kompaniya>Kompaniya haqida"
+                                                                                       data-tracking-link-section="navigation: Kompaniya"
+                                                                                       class="sub-nvg__menu-item__a"
+                                                                                       href="https://tashkent-airport.uz/page/1">Kompaniya haqida</a>
+                                                                                </li>
+                                                                                                                                                    </ul>
+                                                                    
+                                                                    
+                                                                                                                                    </div>
+                                                            </div>
+                                                        </div>
+                                                                                                    </li>
+                                            
+                                            <li class="nvg-item hidden-xs">
+                                                <div class="nvg-item__a">
+                                                    <a style="pointer-events: none; cursor: default;">|</a>
+                                                </div>
+                                            </li>
+
+                                            <li id="right-nav" class="nvg-item nvg-item__search">
+                                                <div class="nvg-item__a" onclick="searchDiv();">
+                                                    <a data-tracking-link-section="header"
+                                                       data-tracking-link-name="search"
+                                                       class="nvg-item__a__search">
+                                                        <span class="icon icon-new-desktop-nav-search_grey"></span>
+                                                        <span class="icon icon-new-desktop-nav-search_white"></span>
+                                                    </a>
+                                                </div>
+                                                <div id="searchDiv" class="sub-nvg sub-nvg__search" style="display: none">
+                                                    <div class="container sub-nvg__container">
+                                                        <div class="row">
+                                                            <div class="col-lg-8 col-lg-push-2 sub-nvg__search search-api"
+                                                                data-searchprediction="https://tashkent-airport.uz/search/suggest?searchstr=[SEARCH_PARAM]&amp;callback=callback"
+                                                                data-searchresultpage="https://tashkent-airport.uz/search?keyword=[SEARCH_SUGGESTION]">
+                                                                <div class="container-full hidden-lg">
+                                                                    <div class="row">
+                                                                        <div class="col-xs-12">
+                                                                            <h4 class="sub-nvg__search__head">SEARCH</h4>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <form class="nav__search frm__nvg-search has-clear-keyword"
+                                                                    data-module="Clearkeyword"
+                                                                    data-clear-not-submit="true">
+                                                                    <div class="controls-group">
+                                                                        <input type="text" name="search" class="nav-search__input shadow-tile--blur js--input-keyup-search"/>
+                                                                        <span class="btn-clear-keyword js-clear-keyword"></span>
+                                                                        <button data-tracking-hpinteraction
+                                                                                data-tracking-hpinteraction-value="Global Search"
+                                                                                type="submit"
+                                                                                class="nav-search__submit"></button>
+                                                                    </div>
+                                                                </form>
+                                                                <div
+                                                                    class="container-full sub-nvg__search-container clearfix">
+                                                                    <div class="row">
+                                                                        <div class="col-xs-12" id="result-holder">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </li>
+
+                                            <li class="nvg-item nvg-item--select nvg-item--lang visible-lg">
+                                                <div class="nvg-item__a">
+                                                    <a href="javascript:void(0)"><img
+                                                            src="https://tashkent-airport.uz/storage/images/uz.svg"
+                                                            style="width:16px;padding-left: 4px;"></a>
+                                                </div>
+                                                <ul class="nvg__sub-menu--small" style="z-index: 100;">
+                                                                                                                                                            <li>
+                                                        <a data-tracking-hpinteraction
+                                                           data-tracking-hpinteraction-value="Language: EN"
+                                                           data-tracking-link-section="header"
+                                                           href="https://tashkent-airport.uz/language/en">
+                                                            <img src="https://tashkent-airport.uz/storage/images/en.svg"
+                                                                style="width:16px">&nbsp;English</a>
+                                                    </li>
+                                                                                                                                                            <li>
+                                                        <a data-tracking-hpinteraction
+                                                           data-tracking-hpinteraction-value="Language: RU"
+                                                           data-tracking-link-section="header"
+                                                           href="https://tashkent-airport.uz/language/ru">
+                                                            <img src="https://tashkent-airport.uz/storage/images/ru.svg"
+                                                                style="width:16px">&nbsp;Русский</a>
+                                                    </li>
+                                                                                                    </ul>
+                                            </li>
+                                        </ul>
+
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="nvg-blob">
+                                <div class="nvg-blob__conainer">
+
+                                    <div class="nvg-blob__blob curve">
+                                        <svg class="" id="Layer_1" data-name="Layer 1"
+                                             xmlns="http://www.w3.org/2000/svg" viewBox="0 0 221.67 35.06">
+                                            <defs></defs>
+                                            <title></title>
+                                            <path class="cls-1"
+                                                  d="M288,496.22c-20.33-12-36.5-22.67-65.5-22.67l-.16-.05-.17.05c-29,0-45.17,10.67-65.5,22.67s-45.17,12.33-45.17,12.33H333.2S308.37,508.22,288,496.22Z"
+                                                  transform="translate(-111.53 -473.5)"/>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="nvg-bg">
+                            </div>
+                        </div>
+                        <div class="hidden-lg">
+                            <marquee direction="left" style="bottom: 0; color: red; font-weight: 700;">Platforma sinov tariqasida ishga tushirilgan</marquee>
+                        </div>
+                        <div class="nvg-mobile hidden-lg">
+                            <ul class="nvg-mobile__menu clearfix">
+                                <li class="nvg-mobile__menu-item nav-mobile__map">
+                                    <a class="nvg-mobile__menu-item__a nvg-mobile__menu-item__a--map"
+                                       href="https://tashkent-airport.uz/contact" style="text-transform: uppercase;">Aloqa</a>
+                                </li>
+                                <li class="nvg-mobile__menu-item nav-mobile__flights">
+                                    <a class="nvg-mobile__menu-item__a nvg-mobile__menu-item__a--flight"
+                                       href="https://tashkent-airport.uz/flights/departure" style="text-transform: uppercase;">Parvozlar</a>
+                                </li>
+                                <li class="nvg-mobile__menu-item nvg-mobile__menu-item--square nvg-mobile__menu-item--search"
+                                    data-nav="nav-mb__search">
+                                    <a class="nvg-mobile__menu-item__a" href="javascript:void(0)"><span
+                                            class="icon icon-search icon-inactive"></span></a>
+                                </li>
+                                <li class="nvg-mobile__menu-item nvg-mobile__menu-item--square nvg-mobile__menu-item--hamburger"
+                                    data-nav="nav-mb">
+                                    <a class="nvg-mobile__menu-item__a" href="javascript:void(0)">
+                                        <span class="nvg-hamburger"></span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="visible-lg">
+                            <marquee behavior="alternate" direction="left" style="bottom: 0; color: red; font-weight: 700;">Platforma sinov tariqasida ishga tushirilgan</marquee>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+
+            <!-- Header and Navigation -->
+
+        </div>
+
+        <div class="page" id="page">
+            <div class="landing-page parsys">
+                <main>
+                    <!-- main body content -->
+                    <div class="root responsivegrid">
+
+                        <div class="aem-Grid aem-Grid--12 aem-Grid--default--12 ">
+
+                            <div
+    class="banner-home aem-GridColumn--default--none aem-GridColumn aem-GridColumn--default--12 aem-GridColumn--offset--default--0">
+
+    <section class="banner-animate " data-module="BannerAnimate">
+
+        <div class="bg-container">
+
+                            <div class="src-set ">
+                    <img class="visible-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732881125image_sm.jpg"/>
+                    <img class="visible-sm"
+                         src="https://tashkent-airport.uz/storage/bmain/1732881125image_sm.jpg"/>
+                    <img class="hidden-sm hidden-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732881125image_lg.jpg"/>
+                </div>
+                            <div class="src-set  lazy ">
+                    <img class="visible-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732876188image_xs.jpg"/>
+                    <img class="visible-sm"
+                         src="https://tashkent-airport.uz/storage/bmain/1732876188image_sm.jpg"/>
+                    <img class="hidden-sm hidden-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732876188image_lg.jpg"/>
+                </div>
+                            <div class="src-set  lazy ">
+                    <img class="visible-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878373image_xs.jpg"/>
+                    <img class="visible-sm"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878373image_sm.jpg"/>
+                    <img class="hidden-sm hidden-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878373image_lg.jpg"/>
+                </div>
+                            <div class="src-set  lazy ">
+                    <img class="visible-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878420image_xs.jpg"/>
+                    <img class="visible-sm"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878420image_sm.jpg"/>
+                    <img class="hidden-sm hidden-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878420image_lg.jpg"/>
+                </div>
+                            <div class="src-set  lazy ">
+                    <img class="visible-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878502image_xs.jpg"/>
+                    <img class="visible-sm"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878502image_sm.jpg"/>
+                    <img class="hidden-sm hidden-xs"
+                         src="https://tashkent-airport.uz/storage/bmain/1732878502image_lg.jpg"/>
+                </div>
+            
+            <div class="overlay"></div>
+
+        </div>
+
+        <div class="container banner-container">
+
+            <div class="row banner-content">
+
+    <div class="col-sm-12">
+
+        <div class="banner-items row clearfix">
+            <div class="banner-item col-sm-2 col-sm-push-3">
+                <a data-tracking-hpinteraction class="hover--move-up" href="https://mini-app.uzairports.com">
+                    <div class="icon-container">
+                        <div style="width: 100px; height: 100px; border-radius: 70%; background: #FFF; filter: blur(20px); opacity: .5; position: absolute; z-index: -1;"></div>
+                        <i class="icon icon-shop hidden-xs"></i>
+                        <i class="icon icon-shop-mobile visible-xs"></i>
+                    </div>
+                    <div class="rich-text-content text-center hidden-xs">
+                        <p class="text-sm-16 tag-xs-04 color-custom-2">
+                            Aeroportlardagi<br />xizmatlar                        </p>
+                    </div>
+                    <div class="rich-text-content text-center visible-xs">
+                        <p class="text-sm-16 tag-xs-04 color-custom-2">
+                            Xizmatlar
+                        </p>
+                    </div>
+                </a>
+            </div>
+
+            <div class="banner-item col-sm-2 col-sm-push-3">
+                <a data-tracking-hpinteraction class="hover--move-up" href="https://tashkent-airport.uz/service">
+                    <div class="icon-container">
+                        <div style="width: 100px; height: 100px; border-radius: 70%; background: #FFF; filter: blur(20px); opacity: .5; position: absolute; z-index: -1;"></div>
+                        <i class="icon icon-attractions hidden-xs"></i>
+                        <i class="icon icon-attractions-mobile visible-xs"></i>
+                    </div>
+                    <div class="rich-text-content text-center hidden-xs">
+                        <p class="text-sm-16 tag-xs-04 color-custom-2">
+                            Muhim<br />ma'lumot                        </p>
+                    </div>
+                    <div class="rich-text-content text-center visible-xs">
+                        <p class="text-sm-16 tag-xs-04 color-custom-2">
+                            Ma&#039;lumot
+                        </p>
+                    </div>
+                </a>
+            </div>
+
+            <div class="banner-item col-sm-2 col-sm-push-3">
+                <a data-tracking-hpinteraction class="hover--move-up" href="https://tashkent-airport.uz/flights/departure">
+                    <div class="icon-container">
+                        <div
+                            style="width: 100px; height: 100px; border-radius: 70%; background: #FFF; filter: blur(20px); opacity: .5; position: absolute; z-index: -1;"></div>
+                        <i class="icon icon-jewel hidden-xs"></i>
+                        <i class="icon icon-jewel-mobile visible-xs"></i>
+                    </div>
+                    <div class="rich-text-content text-center hidden-xs">
+                        <p class="text-sm-16 tag-xs-04 color-custom-2">
+                            Parvozlar<br />holati                        </p>
+                    </div>
+                    <div class="rich-text-content text-center visible-xs">
+                        <p class="text-sm-16 tag-xs-04 color-custom-2">
+                            Parvozlar
+                        </p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+            <div class="row form-containter">
+    <div class="col-sm-6 col-sm-push-3">
+        <form class="" data-module="SearchRedirect FlightIconControl"
+              data-icon-source="[name='status']" data-icon-target=".btn-search"
+              data-input-target=".input-search">
+            <div class="controls-group filter-type js--filter-status"
+                 data-module="ControlsCurve SetActive"
+                 data-blob-target=".js--home__hero-search__blob"
+                 data-selector="label"
+                 data-class-active="tab-sm-active-dark-01 tab-xs-active-dark-01"
+                 data-class-inactive="tab-sm-inactive-dark-01 tab-xs-inactive-dark-01">
+                <input class="hero-search__tab hero-search__tab__arrival active"
+                       type="radio" name="status" id="arival" value="arrival"
+                       checked="checked"
+                       data-submit-url="https://tashkent-airport.uz/flights/arrival?status=arrival&amp;searchTerm=[SEARCH_TERM]&amp;time=all&amp;terminal=all"
+                       data-icon="icon-new-arrival"
+                       data-text="Uchib keladigan reyslarni qidiring"/>
+                <label data-tracking-hpinteraction
+                       data-tracking-hpinteraction-value="Search arriving Flights"
+                       class="hero-search__tab-label tab-sm-active-dark-01 tab-xs-active-dark-01 color-custom-2 js--hero-arrival"
+                       for="arival" data-module="Trigger"
+                       data-trigger-target=".js--context-arrival">UCHIB KELISH</label>
+                <input class="hero-search__tab hero-search__tab__departure"
+                       type="radio" name="status" id="departure"
+                       value="departure"
+                       data-submit-url="https://tashkent-airport.uz/flights/departure?status=departure&amp;searchTerm=[SEARCH_TERM]&amp;time=all&amp;terminal=all"
+                       data-icon="icon-new-departure"
+                       data-text="Uchib ketadigan reyslarni qidiring"/>
+                <label data-tracking-hpinteraction
+                       data-tracking-hpinteraction-value="Search departing Flights"
+                       class="hero-search__tab-label tab-sm-inactive-dark-01 tab-xs-inactive-dark-01 color-custom-2 js--hero-departure"
+                       for="departure" data-module="Trigger"
+                       data-trigger-target=".js--context-departure">UCHIB KETISH</label>
+            </div>
+            <div
+                class="controls-group controls__hero-search shadow-tile--blur no-margin">
+                <div class="curve js--home__hero-search__blob">
+                    <svg class="" id="Layer_1" data-name="Layer 1"
+                         xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 221.67 35.06">
+                        <defs></defs>
+                        <title></title>
+                        <path class="cls-1"
+                              d="M288,496.22c-20.33-12-36.5-22.67-65.5-22.67l-.16-.05-.17.05c-29,0-45.17,10.67-65.5,22.67s-45.17,12.33-45.17,12.33H333.2S308.37,508.22,288,496.22Z"
+                              transform="translate(-111.53 -473.5)"/>
+                    </svg>
+                </div>
+                <input type="text"
+                       class="input-search text-sm-08 text-xs-19 js--hero-search js--search"
+                       name="searchTerm" placeholder="Search arriving flights"/>
+                <button data-tracking-hpinteraction
+                        data-tracking-hpinteraction-flight-search="true"
+                        type="submit"
+                        class="btn-search icon-new-arrival"></button>
+            </div>
+        </form>
+    </div>
+</div>
+
+        </div>
+
+    </section>
+
+</div>
+
+                            
+    <div class="responsivegrid aem-GridColumn aem-GridColumn--default--12">
+
+        <div class="aem-Grid aem-Grid--12 aem-Grid--default--12 ">
+
+            <div class="context-selector aem-GridColumn aem-GridColumn--default--12">
+
+            </div>
+
+            <div class="cardimageboxslider aem-GridColumn--default--none aem-GridColumn aem-GridColumn--default--12 aem-GridColumn--offset--default--0">
+
+    <div class="slider-full  padding-top-30-50 ">
+
+        <img class="slider-bg hidden-xs" src="https://tashkent-airport.uz/content/dam/cag/home/changi-showcase/changi-showcase-plane.png"/>
+        <div class="slider-intro">
+            <div class="intro__container">
+                <h2 class="section__head text-sm-02 text-xs-02">YANGILIKLAR</h2>
+                <div class="rich-text-content text-sm-08">
+                    <p>So&#039;nggi yangiliklar va voqealar haqida ko&#039;proq bilib oling</p>
+                </div>
+            </div>
+        </div>
+        <div class="slider-slides">
+            <div class="slides__container animation__slide-from-right"
+                 data-module="AnimationActive"
+                 data-animate-options="inViewport:setActive">
+                <div class="swiper-container" data-module="Slider AnimationActive"
+                     data-animate-options="bottomHaftInViewport:waggle">
+                    <div class="swiper-wrapper">
+
+                        
+                            <div class="swiper-slide">
+                                <a href="https://tashkent-airport.uz/blog/1" class="card">
+                                    <figure>
+                                        <img alt="YANGILIKLAR"
+                                             title="YANGILIKLAR"
+                                             src="https://tashkent-airport.uz/storage/blog/1732861828.jpg"/>
+                                    </figure>
+                                    <div class="info">
+                                        <div class="box-info">
+                                            <p class="title text-sm-05 text-xs-03">
+                                                Toshkent aeroportida rejalashtirilgan kuzgi spotting bo‘lib o‘tdi
+                                            </p>
+                                            <div class="rich-text-content desc text-sm-08 text-xs-06">
+                                                <p>
+                                                    29 Nov, 2024
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        
+                        <div class="swiper-slide">
+                            <a href="https://tashkent-airport.uz/blog?categ=1" class="card">
+                                <figure>
+                                    <img src="https://tashkent-airport.uz/storage/images/uzairports_new.jpg" alt="Barcha yangiliklarni ko&#039;rsatish"/>
+                                </figure>
+                                <div class="info">
+                                    <div class="box-info">
+                                        <p class="title text-sm-05 text-xs-03">
+                                            Barcha yangiliklarni ko&#039;rsatish
+                                        </p>
+                                        <div class="rich-text-content desc text-sm-08 text-xs-06">
+                                            <p>
+                                                O&#039;tish <i class="fa fa-long-arrow-right"></i>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+
+                    </div>
+                    <!-- Add Arrows -->
+                    <div class="swiper-button-next"></div>
+                    <div class="swiper-button-prev"></div>
+                    <!-- Add Scrollbar -->
+                    <div class="swiper-scrollbar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+            <div class="cardimageboxslider aem-GridColumn aem-GridColumn--default--12">
+
+    <div class="slider-full slider-full--rtl default-desktop-margin-bottom-0 default-mobile-margin-bottom-0  ">
+
+        <div class="slider-intro">
+            <div class="intro__container">
+                <h2 class="section__head text-sm-02 text-xs-02">SIZ UCHUN</h2>
+                <div class="rich-text-content text-sm-08">
+                    <p></p>
+                </div>
+            </div>
+        </div>
+        <div class="slider-slides">
+            <div class="slides__container animation__slide-from-left"
+                 data-module="AnimationActive"
+                 data-animate-options="inViewport:setActive">
+                <div class="swiper-container" dir="rtl"
+                     data-module="Slider AnimationActive"
+                     data-animate-options="bottomHaftInViewport:waggle">
+                    <div class="swiper-wrapper">
+
+                        
+                        <div class="swiper-slide">
+                            <a href="https://tashkent-airport.uz/blog?categ=2" class="card">
+                                <figure>
+                                    <img src="https://tashkent-airport.uz/storage/images/uzairports_new.jpg" alt="Barcha yangiliklarni ko&#039;rsatish"/>
+                                </figure>
+                                <div class="info">
+                                    <div class="box-info">
+                                        <p class="title text-sm-05 text-xs-03">
+                                            Barcha yangiliklarni ko&#039;rsatish
+                                        </p>
+                                        <div class="rich-text-content desc text-sm-08 text-xs-06">
+                                            <p>
+                                                O&#039;tish <i
+                                                    class="fa fa-long-arrow-right"></i>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+
+                    </div>
+                    <!-- Add Arrows -->
+                    <div class="swiper-button-next"></div>
+                    <div class="swiper-button-prev"></div>
+                    <!-- Add Scrollbar -->
+                    <div class="swiper-scrollbar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+            <div class="responsivegrid aem-GridColumn aem-GridColumn--default--12">
+
+    <div class="aem-Grid aem-Grid--12 aem-Grid--default--12 ">
+
+        <div class="tabcommon aem-GridColumn aem-GridColumn--default--12">
+
+            <div class="row">
+                <div class="background-style ui-page-section  padding-bottom-30-50 ">
+                    <section class="section-tab" data-module="SectionTab" data-active="color-custom-4"
+                             data-inactive="color-custom-1">
+                        <div class="tab-nav tab-nav--slider tab-nav--has-curve" data-module="NavCurve"
+                             data-curve-target=".js--tab-curveroot_responsivegrid_tabcommon_copy">
+                            <div class="container">
+                                <div class="row">
+                                    <!-- Swiper -->
+                                    <div class="swiper-container" data-module="Slider SetActive"
+                                         data-slide-center="true" data-selector=".nav-item"
+                                         data-class-active="color-custom-4"
+                                         data-class-inactive="color-custom-1" data-class-target="a">
+                                        <div class="swiper-wrapper">
+
+                                            <div class="swiper-slide nav-item active">
+                                                <a data-tracking-tabclick="" href="#ticket" id="tab__ticket"
+                                                   class="text-sm-07 text-xs-13 color-custom-4"><span
+                                                        class="text">Aviachiptalar</span></a>
+                                            </div>
+
+                                            <div class="swiper-slide nav-item">
+                                                <a data-tracking-tabclick="" href="#hotel" id="tab__hotel"
+                                                   class="text-sm-07 text-xs-13 color-custom-1"><span
+                                                        class="text">Mehmonxona</span></a>
+                                            </div>
+
+                                            <div class="swiper-slide nav-item">
+                                                <a data-tracking-tabclick="" href="#wifi" id="tab__wifi"
+                                                   class="text-sm-07 text-xs-13 color-custom-1"><span
+                                                        class="text">WiFi Vaucherlari</span></a>
+                                            </div>
+
+                                        </div>
+                                    </div>
+                                    <div
+                                        class="curve curve-dot js--tab-curveroot_responsivegrid_tabcommon_copy"
+                                        style="left: 308.102px; display: block; height: 22.1406px; padding-top: 0px; margin-top: 0px; padding-bottom: 0px; margin-bottom: 0px;">
+                                        <svg class="" id="Layer_1" data-name="Layer 1"
+                                             xmlns="http://www.w3.org/2000/svg" viewBox="0 0 221.67 35.06">
+                                            <defs></defs>
+                                            <title>blob</title>
+                                            <path class="cls-1"
+                                                  d="M288,496.22c-20.33-12-36.5-22.67-65.5-22.67l-.16-.05-.17.05c-29,0-45.17,10.67-65.5,22.67s-45.17,12.33-45.17,12.33H333.2S308.37,508.22,288,496.22Z"
+                                                  transform="translate(-111.53 -473.5)"></path>
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="container">
+                            <div class="row">
+                                <div class="tab-list">
+
+                                    <div class="tab-item active" id="ticket">
+                                        <h3 class="title text-sm-02 text-xs-02 text-center">Aviachiptalar</h3>
+
+                                        <div class="aem-Grid aem-Grid--12 aem-Grid--default--12 aem-Grid--phone--12 ">
+                                            <div class="richtext aem-GridColumn--default--none aem-GridColumn aem-GridColumn--default--10 aem-GridColumn--offset--default--1">
+                                                <div class="cmp-text">
+                                                    <script async
+                                                            src="https://tp.media/content?currency=uzs&trs=288629&shmarker=509645&show_hotels=false&powered_by=false&locale=uz&searchUrl=www.aviasales.uz%2Fsearch&primary_override=%2332a8dd&color_button=%2332a8dd&color_icons=%2332a8dd&dark=%23262626&light=%23FFFFFF&secondary=%23FFFFFF&special=%23C4C4C4&color_focused=%2332a8dd&border_radius=0&no_labels=&plain=true&promo_id=7879&campaign_id=100"
+                                                            charset="utf-8"></script>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="tab-item" id="hotel" style="display: none;">
+                                        <h3 class="title text-sm-02 text-xs-02 text-center">Mehmonxona</h3>
+                                        <div
+                                            class="aem-Grid aem-Grid--12 aem-Grid--default--12 aem-Grid--phone--12 ">
+                                            <div
+                                                class="richtext aem-GridColumn--default--none aem-GridColumn aem-GridColumn--default--10 aem-GridColumn--offset--default--1">
+                                                <div class="cmp-text">
+                                                    <script async
+                                                            src="https://tp.media/content?currency=uzs&trs=288629&shmarker=509645&show_hotels=false&powered_by=false&locale=uz&searchUrl=search.hotellook.com&primary_override=%2332a8dd&color_button=%2332a8dd&color_icons=%2332a8dd&secondary=%23FFFFFF&dark=%23262626&light=%23FFFFFF&special=%23C4C4C4&color_focused=%2332a8dd&border_radius=0&no_labels=&plain=true&promo_id=7873&campaign_id=101"
+                                                            charset="utf-8"></script>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="tab-item" id="wifi" style="display: none;">
+                                        <h3 class="title text-sm-02 text-xs-02 text-center">WiFi Vaucherlari</h3>
+                                        <div
+                                            class="aem-Grid aem-Grid--12 aem-Grid--default--12 aem-Grid--phone--12 ">
+                                            <div
+                                                class="richtext aem-GridColumn--default--none aem-GridColumn aem-GridColumn--default--10 aem-GridColumn--offset--default--1">
+                                                <div class="cmp-text">
+
+
+                                                    <!-- <iframe frameborder="0" id="receiver" src="http://10.200.10.217/TAS/" style="width: 100%;">
+                                                    </iframe> -->
+                                                    <h3>Tez orada ochiladi</h3>
+
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+        </div>
+    </div>
+
+
+                        </div>
+                    </div>
+
+                </main>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    div#botdistrikt-chatbot-widget .error {
+        font-size: 16px !important;
+    }
+
+    @media screen and (max-width: 1193px) {
+        .bd-chatbot-widget:not(.bd-chatbot-widget--active) {
+            bottom: 55px;
+        }
+
+        .btn--to-top {
+            bottom: 120px !important;
+        }
+    }
+</style>
+
+<a href="javascript:void(0)" class="btn--to-top shadow-tile--blur" data-module="ScrollTo BackToTop" data-target="body"></a>
+
+<footer class="site-footer">
+    <div class="footer">
+        <div class="footer__container clearfix">
+            <div class="container container-full footer-container">
+                <div class="row">
+                    <div class="col-sm-12 col-md-11 col-md-push-1">
+                        <h2 class="footer__head footer-sm-01 footer-xs-01" style="display: inline-block;">Uzbekistan Airports  AJ bilan aloqa</h2>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-6 footer__menu clearfix footer-links-box">
+                                                                            <ul class="">
+                                                                    <li>
+                                        <a data-tracking-link-section="footer"
+                                           class="footer-sm-02-link footer-xs-02-link"
+                                           href="https://tracking.cargouz.com" data-tracking-hpinteraction="true"
+                                           data-tracking-hpinteraction-value="Footer: About Us">Yuk tashuvlari departamenti</a>
+                                    </li>
+                                                            </ul>
+                        
+                                            </div>
+
+                    <div class="col-sm-6 col-md-5 col-md-push-1 newsletter-sign-up">
+                        <div class="footer__social">
+                            <div class="group tab-first" style="width: 100%;">
+                                <a target="_blank" class="footer-sm-02-link footer-xs-02-link"
+                                   href="https://play.google.com/store/apps/details?id=uz.uzinfocom.airport"
+                                   style="display: inline-block;">
+                                    <img src="https://tashkent-airport.uz/storage/images/google_play.svg" style="height: 50px"></a>
+
+                                <a target="_blank" class="footer-sm-02-link footer-xs-02-link"
+                                   href="https://apps.apple.com/uz/app/uzairports/id6474986598"
+                                   style="display: inline-block;">
+                                    <img src="https://tashkent-airport.uz/storage/images/app_store.svg" style="height: 50px"></a>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="col-sm-6 col-md-5 col-md-push-1 social-link-box">
+
+                        <div class="footer__social">
+                            <div class="group tab-first">
+                                                                    <a data-tracking-link-section="footer-social" data-tracking-social="fa-facebook-f"
+                                       class="footer-icon" href="https://www.facebook.com/uzairports" target="_blank"
+                                       data-tracking-hpinteraction="true"
+                                       data-tracking-hpinteraction-value="Footer: fab fa-facebook-f">
+                                        <i class="fab fa-facebook-f"></i>
+                                    </a>
+                                                                    <a data-tracking-link-section="footer-social" data-tracking-social="fa-facebook-f"
+                                       class="footer-icon" href="https://www.instagram.com/uzbekistanairports/?hl=ru" target="_blank"
+                                       data-tracking-hpinteraction="true"
+                                       data-tracking-hpinteraction-value="Footer: fab fa-instagram">
+                                        <i class="fab fa-instagram"></i>
+                                    </a>
+                                                                    <a data-tracking-link-section="footer-social" data-tracking-social="fa-facebook-f"
+                                       class="footer-icon" href="https://t.me/uzbairportsuz" target="_blank"
+                                       data-tracking-hpinteraction="true"
+                                       data-tracking-hpinteraction-value="Footer: fab fa-telegram-plane">
+                                        <i class="fab fa-telegram-plane"></i>
+                                    </a>
+                                                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="row" style="margin-top: 20px;">
+                    <div class="col-sm-6 col-md-5 col-md-push-1 newsletter-sign-up">
+                        <form action="https://tashkent-airport.uz/newsletter/store" method="POST">
+                            <input type="hidden" name="_token" value="FOOrVEYy73cbgGYdtkUGXr51535RVOup2uowh6St" autocomplete="off">                            <p class="footer-sm-02 footer-xs-02">Axborot byulleteni</p>
+                            <div class="controls-group controls__hero-search shadow-tile--blur no-margin">
+                                <input type="email" name="email" autocomplete="email"
+                                       class="input-search text-sm-08 text-xs-19 js--hero-search js--search"
+                                       style="display: inline-block;"
+                                       placeholder="Elektron pochtangizni kiriting..." />
+
+                                <button type="submit" class="btn-search icon-new-mail"></button>
+                            </div>
+                                                                                </form>
+                    </div>
+                    <div class="col-sm-6 footer__menu clearfix footer-links-box">
+
+                        <ul class="footer__head footer-sm-01 footer-xs-01" style="margin: 10px 0 10px;">
+                            <li style="font-weight:bold;">ALOQA MARKAZI:<br/>
+                            <a href="tel:+998555014555" class="footer-sm-02-link footer-xs-02-link">+998 55 501 45 55</a>
+                            </li>
+                        </ul>
+
+                        <ul style="width: 88px; height: 31px; margin: 10px 0 10px;">
+                            <li>
+                            <!-- START WWW.UZ TOP-RATING -->
+                            <script language="javascript" type="text/javascript">
+                                <!--
+                                top_js = "1.0";
+                                top_r = "id=47465&r=" + escape(document.referrer) + "&pg=" + escape(window.location.href);
+                                document.cookie = "smart_top=1; path=/";
+                                top_r += "&c=" + (document.cookie ? "Y" : "N")
+                                //-->
+                            </script>
+                            <script language="javascript1.1" type="text/javascript">
+                                <!--
+                                top_js = "1.1";
+                                top_r += "&j=" + (navigator.javaEnabled() ? "Y" : "N")
+                                //-->
+                            </script>
+                            <script language="javascript1.2" type="text/javascript">
+                                <!--
+                                top_js = "1.2";
+                                top_r += "&wh=" + screen.width + 'x' + screen.height + "&px=" +
+                                    (((navigator.appName.substring(0, 3) == "Mic")) ? screen.colorDepth : screen.pixelDepth)
+                                //-->
+                            </script>
+                            <script language="javascript1.3" type="text/javascript">
+                                <!--
+                                top_js = "1.3";
+                                //-->
+                            </script>
+                            <script language="JavaScript" type="text/javascript">
+                                <!--
+                                top_rat = "&col=133E43&t=ffffff&p=3b4445";
+                                top_r += "&js=" + top_js + "";
+                                document.write('<a href="http://www.uz/uz/res/visitor/index?id=47465" target=_blank"><img src="https://cnt0.www.uz/counter/collect?' + top_r + top_rat + '" width=88 height=31 border=0 alt="Топ рейтинг www.uz"></a>')
+                                //-->
+                            </script>
+                            <noscript>
+                                <a href="http://www.uz/uz/res/visitor/index?id=47465" target=_top>
+                                    <img height=31
+                                        src="https://cnt0.www.uz/counter/collect?id=47465&pg=http%3A//uzinfocom.uz&&col=133E43&amp;t=ffffff&amp;p=E6850F"
+                                        width=88 border=0 alt="Топ рейтинг www.uz">
+                                </a>
+                            </noscript>
+                            <!-- FINISH WWW.UZ TOP-RATING -->
+
+                                <!-- Google tag (gtag.js) -->
+                                <script async src="https://www.googletagmanager.com/gtag/js?id=G-V8HG4MYBCP"></script>
+                                <script>
+                                    window.dataLayer = window.dataLayer || [];
+                                    function gtag(){dataLayer.push(arguments);}
+                                    gtag('js', new Date());
+
+                                    gtag('config', 'G-V8HG4MYBCP');
+                                </script>
+                                <!-- End Google -->
+                            </li>
+                        </ul>
+
+                    </div>
+                </div>
+
+                <div class="row" style="margin-top: 20px;">
+                    <div class="col-sm-12 col-md-11 col-md-push-1">
+                    <a style="display: inline-block;" target="_blank" href="https://president.uz/uz"><img style="height: 4vh; width: auto" src="/storage/images/gosportal/prezident_uz.png"/></a>
+                    <a style="display: inline-block;" target="_blank" href="https://hukumat.uz/uz"><img style="height: 4vh; width: auto" src="/storage/images/gosportal/hukumat_uz.png"/></a>
+                    <a style="display: inline-block;" target="_blank" href="https://mintrans.uz/uz"><img style="height: 4vh; width: auto" src="/storage/images/gosportal/transport_uz.png"/></a>
+                    <a style="display: inline-block;" target="_blank" href="https://data.egov.uz"><img style="height: 4vh; width: auto" src="/storage/images/gosportal/data_uz.png"/></a>
+                    <a style="display: inline-block;" target="_blank" href="https://my.gov.uz/uz"><img style="height: 4vh; width: auto" src="/storage/images/gosportal/my_gov.png"/></a>
+
+                    </div>
+                </div>
+
+                <div class="row" style="margin-top: 20px;">
+                    <div class="col-sm-12 col-md-11 col-md-push-1">
+                        <p style="color: white">Sayt materiallaridan foydalanilgan taqdirda  www.uzbairports.uz saytiga havola qilinishi lozim</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Copyright -->
+    <div class="text-center p-3" style="background-color: rgba(0, 0, 0, 0.2)">
+        <br/>
+        <span style="color: white"><p><span style="font-weight: bolder;">©&nbsp;2025</span>&nbsp;<a href="https://uzairports.com/" style="color: rgb(213, 161, 7);"><b>UZBEKISTAN AIRPORTS</b></a></p></span>
+        <br/>
+    </div>
+    <!-- Copyright -->
+
+    <div class="home-social">
+        <ul>
+                            <li>
+                    <a href="https://www.facebook.com/uzairports" target="_blank">
+                        <i class="fab fa-facebook-f"></i>
+                    </a>
+                </li>
+                            <li>
+                    <a href="https://www.instagram.com/uzbekistanairports/?hl=ru" target="_blank">
+                        <i class="fab fa-instagram"></i>
+                    </a>
+                </li>
+                            <li>
+                    <a href="https://t.me/uzbairportsuz" target="_blank">
+                        <i class="fab fa-telegram-plane"></i>
+                    </a>
+                </li>
+                    </ul>
+    </div>
+
+</footer>
+
+<script src="https://tashkent-airport.uz/clientlibs/cag/clientlibs/cag-base.min.js"></script>
+<script src="https://tashkent-airport.uz/clientlibs/rewards/clientlibs/cag-rewards-tracking.min.js"></script>
+<script src="https://tashkent-airport.uz/clientlibs/cag/clientlibs/cag-tracking.min.js"></script>
+<script src="https://tashkent-airport.uz/clientlibs/cag/clientlibs/cag-admin.min.js"></script>
+
+
+<script src="https://tashkent-airport.uz/styles/js/narrator-1.js"></script>
+<script src="https://tashkent-airport.uz/styles/js/responsivevoice.js"></script>
+<script src="https://tashkent-airport.uz/styles/js/hoverIntent.js"></script>
+
+<script src="https://tashkent-airport.uz/styles/js/specialView.js"></script>
+<script src="https://tashkent-airport.uz/styles/js/jquery-ui.js"></script>
+<script src="https://tashkent-airport.uz/styles/js/jquery.cookie.min.js"></script>
+
+<div id="aem-ajaxpopup" class="tingle-modal">
+    <div class="tingle-modal-box">
+        <div class="tingle-modal-box__content">
+            <a class="tingle-modal__close" href="javascript:void(0);"></a>
+            <section class="section__body">
+                <div class="container">
+                    <div class="row">
+                        <div class="col-sm-10 col-sm-offset-1">
+                            <div class="body text-sm-08 text-xs-06">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script src="https://tashkent-airport.uz/clientlibs/cag/clientlibs/swiper-bundle.min.js"></script>
+
+<script>
+    function searchDiv() {
+        let search = document.getElementById("searchDiv");
+        if (search.style.display === "none") {
+            search.style.display = "block";
+        } else {
+            search.style.display = "none";
+        }
+    }
+</script>
+
+<script>
+    let $swiperSelector = $('.swiper-container');
+
+    $swiperSelector.each(function (index) {
+        let $this = $(this);
+        $this.addClass('swiper-slider-' + index);
+
+        let dragSize = $this.data('drag-size') ? $this.data('drag-size') : "auto";
+        let freeMode = $this.data('free-mode') ? $this.data('free-mode') : false;
+        let loop = $this.data('loop') ? $this.data('loop') : false;
+        let slidesDesktop = $this.data('slides-desktop') ? $this.data('slides-desktop') : 3;
+        let slidesTablet = $this.data('slides-tablet') ? $this.data('slides-tablet') : 2;
+        let slidesMobile = $this.data('slides-mobile') ? $this.data('slides-mobile') : 1;
+        let spaceBetween = $this.data('space-between') ? $this.data('space-between') : 20;
+
+        let swiper = new Swiper('.swiper-slider-' + index, {
+            direction: 'horizontal',
+            loop: loop,
+            freeMode: freeMode,
+            spaceBetween: spaceBetween,
+            breakpoints: {
+                1920: {
+                    slidesPerView: slidesDesktop
+                },
+                992: {
+                    slidesPerView: slidesTablet
+                },
+                320: {
+                    slidesPerView: slidesMobile
+                }
+            },
+            navigation: {
+                nextEl: '.swiper-button-next',
+                prevEl: '.swiper-button-prev'
+            },
+            scrollbar: {
+                el: '.swiper-scrollbar',
+                draggable: true,
+                dragSize: dragSize
+            }
+        });
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+        const elements = $('p, div, a, textarea, input, span, h1, h2, h3, h4, h5, h6, label, article, b, strong, i, li');
+        const lang = $('html').attr('lang');
+
+        $("#darkSwitch").on('change', function () {
+            if ($('#darkSwitch').is(':checked')) {
+                $(".simpleInfo").show();
+                $("#vol_on").show();
+                $("#vol_off").hide();
+                if (lang === 'ru') {
+                    $(elements).hoverIntent({
+                        over: function () {
+                            responsiveVoice.speak($(this).text(), 'Russian Female');
+                            let text = $(this).text();
+                        },
+                        out: function () {
+                            responsiveVoice.cancel();
+                        },
+                        timeout: 0,
+                        interval: 1000,
+                    });
+                } else if (lang === 'en') {
+                    $(elements).hoverIntent({
+                        over: function () {
+                            responsiveVoice.speak($(this).text(), 'US English Female');
+                            let text = $(this).text();
+                        },
+                        out: function () {
+                            responsiveVoice.cancel();
+                        },
+                        timeout: 0,
+                        interval: 1000,
+                    });
+                } else {
+                    narrator.init();
+                }
+
+            } else {
+                $(".simpleInfo").hide();
+                $("#vol_off").show();
+                $("#vol_on").hide();
+                if (lang === 'ru' || lang === 'en') {
+                    $(elements).hoverIntent({
+                        over: function () {},
+                        out: function () {},
+                        timeout: 0,
+                        interval: 1000,
+                    });
+                } else if (lang === 'uz') {
+                    let player = document.getElementById('speech');
+                    player.pause();
+                    player.currentTime = 0;
+                    ajaxQuery.abort();
+                }
+            }
+        });
+
+    });
+    $('#button').click(function(){
+        let control = $('#control')[0];
+        let text = $(control).val();
+        if (control.selectionStart != control.selectionEnd) {
+            val = text.substring(control.selectionStart, control.selectionEnd);
+            alert(val);
+        }
+        return false;
+    });
+</script>
+
+<script>
+    function openDropmenu() {
+        if (document.getElementById("indexglas").classList.contains('open')) {
+            document.getElementById("indexglas").classList.toggle('open');
+        } else {
+            document.getElementById("indexglas").classList.add('open');
+        }
+    }
+
+    if (localStorage.getItem("colorglas") !== null) {
+        if (localStorage.getItem("textglas") !== null) {
+            document.body.className = localStorage.getItem("colorglas") + ' ' + localStorage.getItem("textglas");
+        } else {
+            document.body.className = localStorage.getItem("colorglas");
+        }
+    } else {
+        if (localStorage.getItem("textglas") !== null) {
+            document.body.className = localStorage.getItem("textglas");
+        }
+    }
+
+    document.getElementById('colorWhite').addEventListener('click', function() {
+        if (localStorage.getItem("textglas") !== null) {
+            document.body.className = localStorage.getItem("textglas");
+        } else {
+            document.body.className = '';
+        }
+        localStorage.removeItem('colorglas');
+    });
+
+    document.getElementById('blackGraund').addEventListener('click', function() {
+        if (localStorage.getItem("textglas") !== null) {
+            document.body.className = 'black-theme ' + localStorage.getItem("textglas");
+        } else {
+            document.body.className = 'black-theme';
+        }
+        localStorage.setItem('colorglas', 'black-theme');
+    });
+
+    document.getElementById('blackWhite').addEventListener('click', function() {
+        if (localStorage.getItem("textglas") !== null) {
+            document.body.className = 'dark-theme ' + localStorage.getItem("textglas");
+        } else {
+            document.body.className = 'dark-theme';
+        }
+        localStorage.setItem('colorglas', 'dark-theme');
+    });
+
+    document.getElementById('inc1').addEventListener('click', function() {
+        if (localStorage.getItem("colorglas") !== null) {
+            document.body.className = localStorage.getItem("colorglas");
+        } else {
+            document.body.className = '';
+        }
+        localStorage.removeItem('textglas');
+    });
+    document.getElementById('inc2').addEventListener('click', function() {
+        if (localStorage.getItem("colorglas") !== null) {
+            document.body.className = localStorage.getItem("colorglas") + ' inc2-theme';
+        } else {
+            document.body.className = 'inc2-theme';
+        }
+        localStorage.setItem('textglas', 'inc2-theme');
+    });
+    document.getElementById('inc3').addEventListener('click', function() {
+        if (localStorage.getItem("colorglas") !== null) {
+            document.body.className = localStorage.getItem("colorglas") + ' inc3-theme';
+        } else {
+            document.body.className = 'inc3-theme';
+        }
+        localStorage.setItem('textglas', 'inc3-theme');
+    });
+</script>
+
+</body>
+</html>
