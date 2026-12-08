@@ -1,0 +1,64 @@
+name: Probe flight sources
+
+# One-off research probe (ブルクト): checks which flight-data sources answer
+# from GitHub's runners. Saves raw responses as a run artifact. Not used by
+# the site; delete after the research.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-0ruk81]
+    paths:
+      - .github/workflows/probe-flights.yml
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch candidate sources
+        run: |
+          mkdir out && cd out
+          python3 - <<'PY'
+          import urllib.request, re, ssl, json, hashlib
+          UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+          urls = [
+           "https://port.kg/tablo", "https://port.kg/", "https://oss.port.kg/", "https://port.kg/about/flight-map",
+           "https://port.kg/robots.txt", "https://www.airport.kg/", "https://airport.kg/",
+           "https://manasairport.com.ru/online-tablo/",
+           "https://aviationweather.gov/api/data/metar?ids=UCFM,UCFO,UCFL,UCFP,UAAA,UACC,UTTT,UTDD,UTSS&format=json&hours=3",
+           "https://aviationweather.gov/api/data/taf?ids=UCFM,UCFO,UAAA,UTTT,UTDD&format=json",
+           "https://opensky-network.org/api/states/all?lamin=42.6&lomin=74.1&lamax=43.4&lomax=75.0",
+           "https://opensky-network.org/api/flights/departure?airport=UCFM&begin=1765000000&end=1765080000",
+           "https://www.avionio.com/en/airport/BSZ/departures", "https://www.avionio.com/robots.txt",
+           "https://www.flightradar24.com/data/airports/bsz", "https://api.flightradar24.com/common/v1/airport.json?code=bsz&plugin[]=schedule&page=1&limit=100",
+           "https://www.alaport.com/", "https://alaport.com/ru/flights", "https://astanaairport.com/",
+           "https://www.uzairports.com/", "https://tashkent-airport.uz/", "https://airport.tj/", "https://www.dyb.tj/",
+           "https://www.flightradar24.com/robots.txt",
+           "https://davidmegginson.github.io/ourairports-data/airports.csv",
+           "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
+           "https://www.aviasales.ru/airports/manas-bsz",
+           "https://biletyplus.ru/aeroporty/kg/bishkek/bishkek-fru/tablo-vyleta",
+           "https://www.flightconnections.com/flights-from-bishkek-bsz",
+           "https://caa.kg/", "https://www.mofa.go.jp/mofaj/area/kyrgyz/",
+          ]
+          ctx = ssl.create_default_context()
+          rep = []
+          for i,u in enumerate(urls):
+              try:
+                  r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent":UA,"Accept-Language":"ru,en"}), timeout=25, context=ctx)
+                  b = r.read(); code = r.status; ct = r.headers.get("content-type","")
+              except urllib.error.HTTPError as e:
+                  b = e.read() or b""; code = e.code; ct = e.headers.get("content-type","")
+              except Exception as e:
+                  b = repr(e).encode(); code = "ERR"; ct = ""
+              fn = f"{i:02d}.txt"; open(fn,"wb").write(b)
+              t = b.decode("utf-8","replace")
+              hints = sorted(set(re.findall(r'''["'(]((?:https?:)?/[^"'()\s]*(?:api|ajax|tablo|board|flight|schedule|json)[^"'()\s]*)''', t, re.I)))[:40]
+              rep.append({"i":i,"url":u,"code":code,"ct":ct,"len":len(b),"hints":hints,"head":t[:300]})
+              print(i, code, len(b), u)
+          json.dump(rep, open("report.json","w"), ensure_ascii=False, indent=1)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: out
