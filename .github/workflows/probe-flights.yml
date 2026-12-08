@@ -20,9 +20,9 @@ jobs:
     steps:
       - name: Record airport.kg network calls with a real browser
         run: |
-          pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
           mkdir out && cd out
-          python3 - <<'PY'
+          (pip install -q playwright && python -m playwright install --with-deps chromium) > install.log 2>&1 || echo "install failed" >> install.log
+          python3 - > run.log 2>&1 <<'PY'
           import json, asyncio
           from playwright.async_api import async_playwright
           async def main():
@@ -47,10 +47,13 @@ jobs:
               for x in log: print(x["status"],x["method"],x["url"])
           asyncio.run(main())
           PY
+          echo "exit $?" >> run.log; tail -c 3000 install.log > install-tail.log; rm install.log; true
       - uses: actions/checkout@v4
+        if: always()
         with:
           path: repo
       - name: Save results on this branch (probe-out/)
+        if: always()
         run: |
           cd repo && rm -rf probe-out && mkdir probe-out
           for f in ../out/*; do head -c 300000 "$f" > "probe-out/$(basename "$f")"; done
