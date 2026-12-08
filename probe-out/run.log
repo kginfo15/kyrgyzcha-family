@@ -1,42 +1,105 @@
-Traceback (most recent call last):
-  File "<stdin>", line 23, in <module>
-  File "/usr/lib/python3.14/asyncio/runners.py", line 204, in run
-    return runner.run(main)
-           ~~~~~~~~~~^^^^^^
-  File "/usr/lib/python3.14/asyncio/runners.py", line 127, in run
-    return self._loop.run_until_complete(task)
-           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
-  File "/usr/lib/python3.14/asyncio/base_events.py", line 719, in run_until_complete
-    return future.result()
-           ~~~~~~~~~~~~~^^
-  File "<stdin>", line 14, in main
-  File "/home/runner/.local/lib/python3.14/site-packages/playwright/async_api/_generated.py", line 18392, in goto
-    await self._impl_obj.goto(
-    ...<4 lines>...
-    )
-  File "/home/runner/.local/lib/python3.14/site-packages/playwright/_impl/page.py", line 600, in goto
-    return await self._main_frame.goto(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-        url=url, timeout=timeout, wait_until=wait_until, referer=referer
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    )
-    ^
-  File "/home/runner/.local/lib/python3.14/site-packages/playwright/_impl/frame.py", line 217, in goto
-    await self._channel.goto(
-    ...<4 lines>...
-    )
-  File "/home/runner/.local/lib/python3.14/site-packages/playwright/_impl/channel_owner.py", line 398, in _mapped
-    return mapper(await awaitable)
-                  ^^^^^^^^^^^^^^^
-  File "/home/runner/.local/lib/python3.14/site-packages/playwright/_impl/channel_owner.py", line 387, in finish
-    raise e from None
-  File "/home/runner/.local/lib/python3.14/site-packages/playwright/_impl/channel_owner.py", line 352, in finish
-    result = await zone.run_async(lambda: awaitable)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/.local/lib/python3.14/site-packages/playwright/_impl/utils/zones.py", line 58, in run_async
-    return await func()
-           ^^^^^^^^^^^^
-playwright._impl._errors.TimeoutError: Page.goto: Timeout 60000ms exceeded.
-Call log:
-  - navigating to "https://airport.kg/ru", waiting until "networkidle"
-
+200 GET https://airport.kg/information?_rsc=1z0t5
+200 GET https://airport.kg/board-directors?_rsc=1z0t5
+200 GET https://airport.kg/members-boards?_rsc=1z0t5
+200 GET https://airport.kg/audit-comission?_rsc=1z0t5
+200 GET https://airport.kg/team?_rsc=1z0t5
+302 GET https://googleads.g.doubleclick.net/pagead/id
+302 GET https://googleads.g.doubleclick.net/pagead/id
+200 GET https://googleads.g.doubleclick.net/pagead/id?slf_rd=1
+200 GET https://googleads.g.doubleclick.net/pagead/id?slf_rd=1
+200 GET https://airport.kg/company-partners?_rsc=1z0t5
+200 GET https://airport.kg/finance?_rsc=1z0t5
+200 GET https://airport.kg/procurement?_rsc=1z0t5
+200 GET https://airport.kg/technical-indicators?_rsc=1z0t5
+200 GET https://airport.kg/technical-equipment?_rsc=1z0t5
+200 POST https://jnn-pa.googleapis.com/$rpc/google.internal.waa.v1.Waa/GenerateIT
+200 GET https://airport.kg/flight-safety?_rsc=1z0t5
+200 POST https://jnn-pa.googleapis.com/$rpc/google.internal.waa.v1.Waa/GenerateIT
+200 GET https://airport.kg/history?_rsc=1z0t5
+200 GET https://airport.kg/anti-corruption?_rsc=1z0t5
+200 GET https://airport.kg/manas-management?_rsc=1z0t5
+200 GET https://airport.kg/asman-oil-company?_rsc=1z0t5
+200 GET https://airport.kg/asman-airlines?_rsc=1z0t5
+200 GET https://airport.kg/training-center?_rsc=1z0t5
+200 GET https://airport.kg/handling?_rsc=1z0t5
+200 GET https://airport.kg/cooperation?_rsc=1z0t5
+200 GET https://airport.kg/hall-delegations?_rsc=1z0t5
+200 GET https://airport.kg/commercial-services?_rsc=1z0t5
+200 GET https://airport.kg/catering-center?_rsc=1z0t5
+200 GET https://airport.kg/fuel-filling-complex?_rsc=1z0t5
+200 GET https://airport.kg/air-cargo-terminal?_rsc=1z0t5
+200 GET https://airport.kg/pre-flight-inspection?_rsc=1z0t5
+200 GET https://airport.kg/registration?_rsc=1z0t5
+200 GET https://airport.kg/border-control?_rsc=1z0t5
+200 GET https://airport.kg/customs-control?_rsc=1z0t5
+200 GET https://airport.kg/consular-service?_rsc=1z0t5
+200 GET https://airport.kg/luggage?_rsc=1z0t5
+200 GET https://airport.kg/parking?_rsc=1z0t5
+200 GET https://airport.kg/children-room?_rsc=1z0t5
+200 GET https://airport.kg/prayer-room?_rsc=1z0t5
+200 GET https://airport.kg/mother-child-room?_rsc=1z0t5
+200 GET https://airport.kg/people-disabilities?_rsc=1z0t5
+200 GET https://airport.kg/vip-lounge?_rsc=1z0t5
+200 GET https://airport.kg/duty-free?_rsc=1z0t5
+200 GET https://airport.kg/taxi?_rsc=1z0t5
+200 GET https://airport.kg/transportation-animals?_rsc=1z0t5
+200 GET https://airport.kg/police?_rsc=1z0t5
+200 GET https://airport.kg/regional-airports?_rsc=1z0t5
+200 GET https://airport.kg/international-airports?_rsc=1z0t5
+200 GET https://airport.kg/news?_rsc=1z0t5
+200 GET https://airport.kg/gallery?_rsc=1z0t5
+200 GET https://airport.kg/contacts?_rsc=1z0t5
+307 GET https://airport.kg/ru/international-airports?_rsc=1z0t5
+200 GET https://airport.kg/international-airports
+200 POST https://www.youtube.com/youtubei/v1/log_event?alt=json
+200 POST https://www.youtube.com/youtubei/v1/log_event?alt=json
+204 GET https://www.youtube.com/embed/establish_zw
+200 POST https://www.youtube.com/youtubei/v1/log_event?alt=json
+200 POST https://www.youtube.com/youtubei/v1/log_event?alt=json
+200 GET https://airport.kg/information?_rsc=agrbt
+200 GET https://airport.kg/members-boards?_rsc=agrbt
+200 GET https://airport.kg/board-directors?_rsc=agrbt
+200 GET https://airport.kg/audit-comission?_rsc=agrbt
+200 GET https://airport.kg/team?_rsc=agrbt
+200 GET https://airport.kg/company-partners?_rsc=agrbt
+200 GET https://airport.kg/finance?_rsc=agrbt
+200 GET https://airport.kg/procurement?_rsc=agrbt
+200 GET https://airport.kg/technical-indicators?_rsc=agrbt
+200 GET https://airport.kg/technical-equipment?_rsc=agrbt
+200 GET https://airport.kg/history?_rsc=agrbt
+200 GET https://airport.kg/anti-corruption?_rsc=agrbt
+200 GET https://airport.kg/manas-management?_rsc=agrbt
+200 GET https://airport.kg/asman-oil-company?_rsc=agrbt
+200 GET https://airport.kg/asman-airlines?_rsc=agrbt
+200 GET https://airport.kg/training-center?_rsc=agrbt
+200 GET https://airport.kg/handling?_rsc=agrbt
+200 GET https://airport.kg/flight-safety?_rsc=agrbt
+200 GET https://airport.kg/cooperation?_rsc=agrbt
+200 GET https://airport.kg/commercial-services?_rsc=agrbt
+200 GET https://airport.kg/hall-delegations?_rsc=agrbt
+200 GET https://airport.kg/catering-center?_rsc=agrbt
+200 GET https://airport.kg/air-cargo-terminal?_rsc=agrbt
+200 GET https://airport.kg/fuel-filling-complex?_rsc=agrbt
+200 GET https://airport.kg/registration?_rsc=agrbt
+200 GET https://airport.kg/pre-flight-inspection?_rsc=agrbt
+200 GET https://airport.kg/border-control?_rsc=agrbt
+200 GET https://airport.kg/customs-control?_rsc=agrbt
+200 GET https://airport.kg/consular-service?_rsc=agrbt
+200 GET https://airport.kg/parking?_rsc=agrbt
+200 GET https://airport.kg/mother-child-room?_rsc=agrbt
+200 GET https://airport.kg/luggage?_rsc=agrbt
+200 GET https://airport.kg/children-room?_rsc=agrbt
+200 GET https://airport.kg/prayer-room?_rsc=agrbt
+200 GET https://airport.kg/people-disabilities?_rsc=agrbt
+200 GET https://airport.kg/vip-lounge?_rsc=agrbt
+200 GET https://airport.kg/duty-free?_rsc=agrbt
+200 GET https://airport.kg/taxi?_rsc=agrbt
+200 GET https://airport.kg/police?_rsc=agrbt
+200 GET https://airport.kg/regional-airports?_rsc=agrbt
+200 GET https://airport.kg/transportation-animals?_rsc=agrbt
+200 GET https://airport.kg/news?_rsc=agrbt
+200 GET https://airport.kg/gallery?_rsc=agrbt
+307 GET https://airport.kg/ru/international-airports?_rsc=agrbt
+200 GET https://airport.kg/contacts?_rsc=agrbt
+200 GET https://airport.kg/international-airports
+exit 0
