@@ -1,1 +1,0 @@
-acts")}];var R=a(32);let D={getSearchAirports:async(e,n)=>{try{return(await R.Z.get("/v1/airports/list-search/",{params:{search_org_name:e,search_city:e,lang:n}})).data}catch(e){return consol
