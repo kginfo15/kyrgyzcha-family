@@ -707,6 +707,9 @@ function wConjTable(base,a,lab){
   var b=low(base||""),P=["я","ты","он・она","мы","вы","они"],f=null,type="";
   if(/(ать|ять)$/.test(b)&&!/(вать)$/.test(b)){var s1=b.slice(0,-2);f=[s1+"ю",s1+"ешь",s1+"ет",s1+"ем",s1+"ете",s1+"ют"];type="-ать・-ять の動詞（第1変化）";}
   else if(/ить$/.test(b)){var s2=b.slice(0,-3),sib=/[жшчщ]$/.test(s2);f=[s2+(sib?"у":"ю"),s2+"ишь",s2+"ит",s2+"им",s2+"ите",s2+(sib?"ат":"ят")];type="-ить の動詞（第2変化）";}
+  /* 2026-12-12：-ить の動詞の я の形は子音が変わる（ходить→хожу、ездить→езжу、любить→люблю） */
+  if(f&&/ить$/.test(b)){var s3=b.slice(0,-3),MU=[[/^(посет|защит|возврат|обрат|прекрат|освет|сократ|ощут)$/,"$1"],[/ст$/,"щ"],[/зд$/,"зж"],[/д$/,"ж"],[/з$/,"ж"],[/с$/,"ш"],[/т$/,"ч"],[/([бпвмф])$/,"$1л"]];
+    for(var u=0;u<MU.length;u++)if(MU[u][0].test(s3)){var s4=u===0?s3.replace(/т$/,"щ"):s3.replace(MU[u][0],MU[u][1]);f[0]=s4+(/[жшчщ]$/.test(s4)?"у":"ю");break;}}
   if(!f)return "";var m=/^(я|ты|он・она|мы|вы|они) の形/.exec(lab||"");if(!m)return "";var k=P.indexOf(m[1]);if(k<0||f[k]!==a)return "";
   return plain(base)+" は"+type+"。辞書の形から "+(type.indexOf("ить")>=0?"-ить":"-ть")+" を取って、主語ごとの語尾をつけます：<br>"+P.map(function(p,i){return (i===k?"▶ ":"")+p+" "+f[i];}).join("　/　");
 }
@@ -843,6 +846,7 @@ function whyHtml(it){
     "уехать":"（乗り物で）去る","приехать":"（乗り物で）着く・来る","выехать":"（乗り物で）出る","въехать":"（乗り物で）入る","заехать":"（乗り物で）立ち寄る","переехать":"引っ越す・（乗り物で）渡る","доехать":"（乗り物で）たどり着く","подъехать":"（乗り物で）近づく","отъехать":"（乗り物で）離れる","проехать":"（乗り物で）通り過ぎる",
     "принести":"持って来る","унести":"持ち去る","вынести":"運び出す","привести":"連れて来る","увести":"連れ去る"};
   function wM2(b){var m=wM1(b);return m||VM[low(plain(b||""))]||"";}
+  var OWS=[];
   var ow=it.w.map(function(o){var I=wInfo(wHead(o)),l=I.lab||(low(o)===low(I.base)&&/^(noun|verb|adjective)$/.test(I.pos)?"辞書の形":"");
     var why=r.c&&I.cs.length&&I.cs.indexOf(r.c)<0?"。ここでは"+W_CN[r.c]+"が必要なので合いません":"";
     if(!why&&r.c&&I.cs.indexOf(r.c)>=0&&I.pos==="noun"&&!!A.pl!==!!I.pl&&!/単数・複数/.test(l))why="。形は"+W_CN[r.c]+"でも"+(A.pl?"単数（1つ）":"複数")+"の形です。"+(/^(пять|шесть|семь|восемь|девять|десять|двадцать|тридцать|сто|сколько|много|несколько)$/.test(low(wTok(it.s.slice(0,it.s.indexOf("＿"))).slice(-1)[0]||""))?"5以上の数・много などのあとは複数の生格なので":"文の意味（日本語訳）では"+(A.pl?"複数":"1つ")+"なので")+"合いません";
@@ -860,13 +864,20 @@ function whyHtml(it){
     if(!why&&SG&&A.pos==="verb"&&/過去/.test(l)){var og8=/(男性|女性|中性|複数)/.exec(l);if(og8&&og8[1]!==SG.g)why="。主語 "+SG.n+" は"+(SG.g==="複数"?"2つ以上（複数）":SG.g)+"なので、"+(og8[1]==="複数"?"複数":og8[1])+"の過去形は合いません";}
     /* 比べる形 */
     if(!why&&/比較/.test(l)&&!/比較/.test(A.lab||""))why="。「もっと〜・〜より」と比べるときの形です。この文は比べていないので合いません";
+    /* 2026-12-12：同じ意味の完了体・不完了体のペア（звоню́／позвоню́）は、意味ではなく体のちがいで説明する */
+    if(!why&&window.p123OptWhy&&A.pos==="verb"&&I.pos==="verb"){var w8="";try{w8=window.p123OptWhy(it,A,I,l,o,r)||"";}catch(_){}if(/完了体/.test(w8))why="。"+w8;}
     /* ちがう動詞（пришёл と ушёл など）：意味がちがう */
     if(!why&&A.pos==="verb"&&I.pos==="verb"&&I.base&&A.base&&low(plain(I.base))!==low(plain(A.base))){var mm=wM2(I.base),ma=wM2(A.base);if(mm&&mm!==ma)why="。意味は「"+mm+"」で、この文の意味（日本語訳）に合いません";}
+    /* phase123：動詞の選択肢に理由がないとき（体・時・主語のちがい）を足す */
+    if(!why&&window.p123OptWhy){var w9="";try{w9=window.p123OptWhy(it,A,I,l,o,r)||"";}catch(_){}if(w9)why="。"+w9;}
     l=l.replace(/・その他の形/,"");
+    try{OWS.push({o:o,l:l.replace(/・その他の形/,""),why:why.replace(/^。/,""),ph:(function(){try{return wPh(o,I);}catch(_){return "";}})()});}catch(_){}
     var ph="";try{ph=wPh(o,I);}catch(_){}
     return '<b>'+esc(o)+'</b>'+(ph?'＝'+esc(ph):'')+(l?'（'+esc(l)+(gl&&!ph?'＝'+esc(gl):'')+esc(why)+'）':why?'（'+esc(why.replace(/^。/,""))+'）':'');});
   var spo=spc.filter(function(q){return q[0]==="ほかの選択肢";})[0];
   if(spo)rows.push(spo);else if(ow.some(function(x){return /（/.test(x);})&&!spc.some(function(q){return /4つの動詞/.test(q[0]);}))rows.push(["ほかの選択肢",ow.join("<br>")]);
+  /* phase123 の「ひとことで」が使う：この問題の分析結果 */
+  try{window.P86_LAST={it:it,r:r,A:A,rows:rows.slice(),ow:OWS,aph:(function(){try{return wPh(it.a,A);}catch(_){return "";}})()};}catch(_){}
   if(!rows.length)return "";
   return wFinish(it,r,A,rows);
 }
@@ -896,7 +907,7 @@ function wPh(o,I){
 var W_TERM=[["主格","「〜が・〜は」に当たる形。辞書に載っている形"],["生格","「〜の」に当たる形。「〜がない」や数のあとにも使う"],["与格","「〜に」に当たる形"],["対格","「〜を」に当たる形"],["造格","「〜で（道具）・〜と」に当たる形"],["前置格","「〜で（場所）・〜について」に当たる形。前置詞のあとだけに出る"],
   ["不定形","辞書に載っている -ть の形。主語を決めない「〜する（こと）」"],["不完了体","くり返し・途中を表す動詞"],["完了体","1回でやり終える・結果を表す動詞"],["命令形","「〜して」と頼む形"],["比較級","「もっと〜・〜より」の形"],["格","「が・の・に・を」を語尾で表す形の種類"]];
 function wTerms(h,seen){
-  W_TERM.forEach(function(t){if(seen[t[0]])return;var re=new RegExp("(^|[^生与対造置主])"+t[0]+"(?![（(])");var m2=re.exec(h);if(!m2)return;
+  W_TERM.forEach(function(t){if(seen[t[0]])return;var re=new RegExp("(^|[^生与対造置主不\"=])"+t[0]+"(?![（(])");var m2=re.exec(h);if(!m2)return;
     if(t[0]==="格"&&!/役|格（/.test(h))return;
     seen[t[0]]=1;var i=m2.index+m2[1].length;h=h.slice(0,i)+'<span class="g-term" data-term="'+t[0]+'" role="button" tabindex="0">'+t[0]+'</span>'+h.slice(i+t[0].length);});
   return h;

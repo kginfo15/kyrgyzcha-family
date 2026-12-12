@@ -70,7 +70,7 @@ var P123_U={
  "gen.part":{c:"gen",n:"「（少し）の量」",pt:"を（少し）",jok:/.*/,role:"「全部ではなく、少しの量」です",
    why:"水・お茶・パンのように量で数える物を「（いくらか）ください」と言うとき、生格にすると「その一部・少し」の意味になります。",
    spot:"да́йте（ください）・нале́йте（注いで）・купи́（買って）のあとの飲み物・食べ物で「少し」の意味なら生格。",ex:"Да́йте воды́.＝水をください。"},
- "gen.verb":{c:"gen",n:"生格をとる動詞（боя́ться など）",pt:"が・を",jok:/.*/,role:"боя́ться（こわがる）などの相手です",
+ "gen.verb":{c:"gen",n:"生格をとる動詞（боя́ться など）",pt:"が・を",jok:/.*/,role:"生格をとる動詞（боя́ться など）の相手です",
    why:"боя́ться（〜をこわがる）・жела́ть（〜を願う）・достига́ть（〜に達する）は、相手を生格でとる動詞です。日本語の「〜が・〜を」に引っぱられないように、動詞とセットで覚えます。",
    spot:"боя́ться の相手は生格。",ex:"Я бою́сь соба́к.＝犬がこわい。"},
  "gen.comp":{c:"gen",n:"比べる「〜より」",pt:"より",jok:/^より$/,role:"比べる相手「〜より」です",
@@ -117,7 +117,7 @@ var P123_U={
  "ins.as":{c:"ins",n:"「〜として・〜になる」",pt:"として",jok:/^(として|に|で|は)$/,role:"「〜として・〜に（なる）」の職業・状態です",
    why:"рабо́тать（〜として働く）・стать（〜になる）・быть（〜だった・〜になるだろう）のあとの職業・状態は造格で言います。",
    spot:"работать・стать・был／бу́дет のあとの「何として・何に」は造格。",ex:"Он рабо́тает врачо́м.＝彼は医師として働いています。"},
- "ins.verb":{c:"ins",n:"造格をとる動詞（занима́ться など）",pt:"を",jok:/.*/,role:"занима́ться（する）などの相手です",
+ "ins.verb":{c:"ins",n:"造格をとる動詞（занима́ться など）",pt:"を",jok:/.*/,role:"造格をとる動詞（занима́ться・интересова́ться など）の相手です",
    why:"занима́ться（〜をする）・интересова́ться（〜に興味がある）・по́льзоваться（〜を使う）は、相手を造格でとる動詞です。日本語では「〜を・〜に」ですが、動詞とセットで覚えます。",
    spot:"-ся のつくこれらの動詞のあとは造格。",ex:"Я занима́юсь спо́ртом.＝スポーツをしています。"},
  "ins.place":{c:"ins",n:"за・под・над・пе́ред・ме́жду（場所）",pt:"",jok:/.*/,role:"位置を表す前置詞のうしろにあります",
@@ -260,10 +260,11 @@ function jpNote(U,m,pt){
 function wrongWhy(U,uo,opt,ocs,m,sameNum,pl,gx){
   /* 対格が主格と同じつづりの語（物の男性名詞・中性・物の複数、それにつく形容詞）は、主格の形も対格になれる */
   if(U.c==="acc"&&ocs.indexOf("nom")>=0&&ocs.indexOf("acc")<0&&(uo.same||gx&&/(男性|中性|複数)/.test(gx.o||"")))ocs=ocs.concat(["acc"]);
+  if(uo.u==="gen.num24"&&ocs.indexOf("gen")>=0&&sameNum===false&&!pl)return "<b>"+E(opt)+"</b> は複数の生格です。複数の生格を使うのは5以上の数や мно́го のあとです。2・3・4 のあとは単数の生格にします（два часа́・три бра́та）。";
   if(ocs.indexOf(U.c)>=0){/* 格は合っている：数・性がちがう */
     if(sameNum===false)return "<b>"+E(opt)+"</b> も"+CN[U.c]+"になれる形ですが、"+(pl?"1つ（単数）":"2つ以上（複数）")+"の形です。この文は"+(pl?"2つ以上":"1つ")+"なので合いません。";
     if(gx){var g1=/(男性・中性|男性|女性|中性|複数)/.exec(gx.a||""),g2=/(男性・中性|男性|女性|中性|複数)/.exec(gx.o||"");var GN=function(g){return g==="複数"?"2つ以上（複数）":g;};
-      if(g2&&(!g1||g1[1].indexOf(g2[1])<0&&g2[1].indexOf(g1[1])<0))return "<b>"+E(opt)+"</b> は"+GN(g2[1])+"の形です。"+(gx.pred?"主語"+(gx.head?" <b>"+E(gx.head)+"</b>":"")+"に合わせると":(gx.head?"うしろの名詞 <b>"+E(gx.head)+"</b> に合わせると":"この文では"))+"、ここは"+(g1?GN(g1[1]):"別")+"の形になるので合いません。";}
+      if(g2&&(!g1||g1[1].indexOf(g2[1])<0&&g2[1].indexOf(g1[1])<0))return "<b>"+E(opt)+"</b> は"+GN(g2[1])+"の形です。"+(gx.pred?"主語"+(gx.head?" <b>"+E(gx.head)+"</b>":"")+"に合わせると":(gx.head?"うしろの名詞 <b>"+E(gx.head)+"</b> に合わせると":"この文では"))+"、ここは"+(g1?GN(g1[1]):g2[1]==="複数"&&!pl?"1つ（単数）":"別")+"の形になるので合いません。";}
     return "";}
   var oth=ocs.filter(function(c){return c!==U.c;}),c2=oth[0];
   /* 同じつづりで格が2つある形（шко́ле＝与格・前置格）は、その前置詞のあとに来られる方で説明する */
@@ -275,7 +276,7 @@ function wrongWhy(U,uo,opt,ocs,m,sameNum,pl,gx){
   if(pr)return t+pr.replace(/\{m\}/g,E(m||"この言葉"));
   if(c2==="pre"&&!uo.p)return t+"でも、この空欄の前には前置詞がありません。";
   if(uo.p&&P123_PREP[uo.p]&&P123_PREP[uo.p].indexOf(c2)<0)return t+"でも、前置詞 "+E(uo.p)+" のあとに"+CN[c2]+"は来ません（"+E(uo.p)+" のあとは "+P123_PREP[uo.p].map(function(c){return CN[c];}).join("か")+"）。";
-  return t+"この文の「"+E(m||"この言葉")+"」は"+U.role+"ので、"+CN[c2]+"にはなりません。";
+  return t+(m?"この文の「"+E(m)+"」は":"この文では、空欄の言葉は")+U.role+"ので、"+CN[c2]+"にはなりません。";
 }
 /* この格のおもな使い方の一覧（この問題の使い方に印） */
 function listHtml(U,uid){
@@ -382,6 +383,7 @@ window.p123Trki=function(it,r,A,html){
     var U=P123_U[uo.u];if(r&&r.c&&U.c!==r.c)return html;
     var PJ={"я":"私","ты":"きみ","он":"彼","она":"彼女","оно":"それ","мы":"私たち","вы":"あなた","они":"彼ら","себя":"自分"};
     var m=A.pos==="noun"&&A.w?mean1(A.w):(PJ[N(String(A.base||"").split(/[／\/]/)[0])]||"");
+    if(window.P123_GRAB){window.P123_GRAB={U:U,uo:uo,m:m,A:A};}
     var body=function(lab){var re=new RegExp('(<div class="p86-wr"><span>'+lab.replace(/[()（）]/g,"\\$&")+'</span><p>)([\\s\\S]*?)(</p></div>)');return re;};
     /* ② この文での役目 */
     var w2=(m?"この文の「"+E(m)+"」は"+E(U.role)+"。":"")+E(U.why)+"<br><b>見分け方：</b>"+E(U.spot)+(U.tip?"<br>"+E(U.tip):"")+extraNote(uo).map(function(t){return "<br>"+E(t);}).join("");
@@ -401,6 +403,23 @@ window.p123Trki=function(it,r,A,html){
     if(html.indexOf(CN[U.c]+'のおもな使い方</span>')<0)html=html.replace(/<\/div>$/,'<div class="p86-wr"><span>'+CN[U.c]+'のおもな使い方</span>'+listHtml(U,uo.u).replace(/<b>[^<]*<\/b>/,"")+'</div></div>');
   }catch(e){}
   return html;
+};
+
+/* 章専用の問題・検定の問題（it 形式）から、格の「ひとことで」を作る（phase124 から使う） */
+window.p123CaseBox=function(it,picked,point){
+  try{window.P123_GRAB={};trkiWhy({s:it.s,a:it.a,w:it.w,j:it.j||"",noMeaning:true});var G=window.P123_GRAB;window.P123_GRAB=null;
+    if(!G||!G.U)return "";var U=G.U,uo=G.uo,m=G.m,A=G.A;
+    var h='<div class="p83-sum p123 p124"><div class="p83-sumh">ひとことで</div><p>答えは <b>'+E(it.a)+'</b>'+(m&&U.pt&&!/^（/.test(U.pt)?'（'+E(m+U.pt)+'）':'')+'。ここでは<b>'+CN[U.c]+'</b>です。</p>';
+    if(point)h+='<div class="p123-k"><b>この問題のポイント</b><p>'+E(point)+'</p></div>';
+    h+='<div class="p123-k"><b>なぜ'+CN[U.c]+'？</b><p>'+(m?'この文の「'+E(m)+'」は'+E(U.role)+'。':'')+E(U.why)+'</p></div>';
+    h+='<div class="p123-k"><b>見分け方</b><p>'+E(U.spot)+'</p>'+(U.tip?'<p>'+E(U.tip)+'</p>':'')+extraNote(uo).map(function(t){return '<p>'+E(t)+'</p>';}).join("")+'</div>';
+    var jn=m?jpNote(U,m,jpPart(it.j,m)):"";if(jn)h+='<div class="p123-k"><b>日本語の訳とのずれ</b><p>'+E(jn)+'</p></div>';
+    if(picked&&N(picked)!==N(it.a)){var I=info(String(picked).trim().split(/\s+/).pop()),ww="";
+      if(I&&I.cs&&I.cs.length&&!/\s/.test(String(picked).trim()))ww=wrongWhy(U,uo,picked,I.cs,m,!!I.pl===!!A.pl,!!A.pl,{a:A.lab||"",o:I.lab||""});
+      if(ww)h+='<div class="p123-k ng"><b>選んだ '+E(picked)+' がちがう理由</b><p>'+ww+'</p></div>';}
+    h+=listHtml(U,uo.u);
+    return h+'<small>くわしい説明は下にあります。</small></div>';
+  }catch(e){window.P123_GRAB=null;return "";}
 };
 
 /* ---------- 6) 文の中の言葉の訳：в го́ры（山へ）・ле́том（夏に） ---------- */
