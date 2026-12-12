@@ -925,6 +925,8 @@ function wFinish(it,r,A,rows){
     return '<div class="p86-wr"><span>'+(LB[q[0]]||q[0])+'</span><p>'+body+'</p></div>';}).join("");
   var ch=[];try{ch=wChapters(it,r,A,rows);}catch(_){}
   if(ch.length)html+='<div class="p86-wr p86-chl"><span>くわしく読む</span><p>'+ch.map(function(g){return '<button type="button" class="p86-chb" data-act="p86guide" data-val="'+g.id+'">'+ic("book",15)+'<span>文法書「'+esc(g.t)+'」</span></button>';}).join("")+'</p></div>';
+  /* phase123_case：その文での格の使い方（時・行き先など）と、ほかの選択肢がちがう理由をそろえる */
+  if(window.p123Trki)html=window.p123Trki(it,r,A,html);
   return '<div class="p86-why"><div class="p86-wh">なぜこの形？</div>'+html+'</div>';
 }
 function expHtml(it,ok){
@@ -1026,6 +1028,9 @@ document.addEventListener("nschange",function(){if(V&&document.body.classList.co
 /* 練習（文法書の章の練習・一歩レッスンの穴埋め）からも、同じ「なぜこの形？」を使えるようにする
    o={s:"＿ のある文", a:正解, w:[ほかの選択肢], j:日本語訳}。返すのは解説の HTML（文の意味・決まった言い方・なぜこの形？・単語の意味と働き） */
 if(typeof p72GuideRender==="function"){var _p86GR=p72GuideRender;p72GuideRender=function(){var r=_p86GR.apply(this,arguments);if(!P72G)document.body.classList.remove("p72-gup");return r;};}
+/* phase123_case から使う：文の中の手がかりから必要な格と使い方を決める（it={s:"＿のある文",a:正解,w:[]}） */
+window.trkiNeed=function(it){try{return wNeed({t:"gap",sec:"gr",s:String(it.s),a:String(it.a),w:(it.w||[]).map(String),j:it.j||""});}catch(e){return null;}};
+window.trkiInfo=function(f){try{return wInfo(String(f));}catch(e){return null;}};
 window.trkiFormLab=function(form){try{var r=wInfo(String(form));return r&&r.lab?String(r.lab):"";}catch(_){return "";}};
 window.trkiWhy=function(o){try{var it={t:"gap",sec:"gr",s:String(o.s),a:String(o.a),w:(o.w||[]).map(String).filter(function(x){return low(x)!==low(o.a);}),j:o.j||"",x:""};
   window.P86_GL_OPEN=!!o.open;var m=moreHtml(it),w=whyHtml(it);window.P86_GL_OPEN=false;
