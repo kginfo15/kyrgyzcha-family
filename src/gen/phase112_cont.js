@@ -185,7 +185,9 @@ function p112CheckDone(){
   }catch(_){}
 }
 function p112DoneShow(){
-  var mins=0,q=0;try{var D=p85DaySecs(1);mins=p85Mins(D[0].s+((p85Set().rt||{})[todayKey()]||0));q=D[0].n;}catch(_){}
+  /* 今日の勉強はホームの輪と同じ数え方（p85DaySecs は読む・聞く時間 rt と会話の時間をすでにふくむ）。
+     以前はここで rt をもう一度足していて、ホームより多く出ていた（2026-12-13 修正） */
+  var mins=0,q=0;try{var D=p85DaySecs(1);mins=p85Mins(D[0].s);q=D[0].n;}catch(_){}
   var w=p112Week();
   var m=document.getElementById("p112done");if(!m){m=document.createElement("div");m.id="p112done";document.body.appendChild(m);}
   m.innerHTML='<div class="p112-mask" data-act="p112dclose"></div><div class="p112-dlg" role="dialog" aria-modal="true" aria-label="今日の分はおしまいです">'+
