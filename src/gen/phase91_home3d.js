@@ -6,7 +6,7 @@
    ・ロシア語版：レベルは AIコーチの現在地（p90Level）。押すと現在地のシート。リングを押すと勉強時間。
    ・キルギス語版（コーチなし）：リング＝今日のチャレンジの問題数、階段＝覚えた単語の割合（p56LevelState）。押すと記録へ。
    ・絵はすべてこのアプリ用に SVG で描いたもの（外部の画像・ライブラリなし）。 */
-function p91Ru(){return typeof p90Level==="function"&&typeof P47_LANG!=="undefined"&&P47_LANG==="ru";}
+function p91Ru(){return typeof p90Level==="function"&&typeof p85On==="function"&&p85On();}
 function p91Chip(lv,col){return '<i class="p91-lv" style="background:'+col+';color:'+p91TxtCol(col)+'">'+lv+'</i>';}
 function p91Data(){
   var streak=0;try{streak=(typeof p112Streak==="function"?p112Streak():(appHist.streak.count||0));}catch(_){}

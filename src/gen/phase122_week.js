@@ -20,7 +20,7 @@
    入口：週次レポート（記録の画面・「このあと」の帯）と、「このあと」シートの「週のおさらい」の行（ロシア語版だけ。コーチの画面と同じ）。 */
 var P122={open:0,view:"q",cur:null,t0:0,hid:0,hidAt:0,busy:null,week:null};
 var P122_DAYS=28,P122_PRIOR=4,P122_PROB=0.8,P122_MINN=3,P122_MINMISS=2,P122_AIMISS=3,P122_SPQ=20;
-function p122On(){return typeof P47_LANG==="undefined"||P47_LANG==="ru";}
+function p122On(){return typeof P47_LANG==="undefined"||P47_LANG==="ru"||P47_LANG==="ky";}
 function p122Set(){
   if(!settings.p122||typeof settings.p122!=="object")settings.p122={};
   var s=settings.p122;if([5,10,15,20].indexOf(s.min)<0)s.min=10;

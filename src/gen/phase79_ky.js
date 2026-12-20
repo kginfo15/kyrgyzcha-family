@@ -92,6 +92,8 @@ function kyNounInfo(b,t){var suf=kyStemMatch(b,t);if(suf===null)return null;var 
   var pm=/(мын|мин|мун|мүн|сың|сиң|суң|сүң|сыз|сиз|суз|сүз|быз|биз|буз|бүз|пыз|пиз|пуз|пүз)$/.exec(rest);
   if(pm){var r2=rest.slice(0,-pm[0].length);for(var q=0;q<KY_CASE.length;q++)if(KY_CASE[q][0].test(r2)&&KY_CASE[q][1]!=="対格"){rest=r2;o.pr=true;break;}}
   for(var i=0;i<KY_CASE.length;i++){var m=KY_CASE[i][0].exec(rest);if(m&&rest.length>=m[0].length){o.c=KY_CASE[i][1];o.jp=KY_CASE[i][2];rest=rest.slice(0,-m[0].length);break;}}
+  /* 所有の語尾のあとの対格は -н だけ（тили＋н＝тилин「その言葉を」） */
+  if(!o.c&&/(сы|си|су|сү|ы|и|у|ү)н$/.test(rest)&&rest.length>=2){o.c="対格";o.jp="を";rest=rest.slice(0,-1);}
   if(!o.c&&/^[аеоө]$/.test(rest.slice(-1))&&/(ым|им|ум|үм|м|ың|иң|уң|үң|ң)[аеоө]$/.test(suf)){o.c="与格";o.jp="へ";rest=rest.slice(0,-1);}
   if(/(ыңыз|иңиз|уңуз|үңүз|ңыз|ңиз|ңуз|ңүз)$/.test(rest)){o.ps="あなたの";rest=rest.replace(/[ыиуү]?ң[ыиуү]з$/,"");}
   else if(/(ыбыз|ибиз|убуз|үбүз|быз|биз|буз|бүз)$/.test(rest)){o.ps="私たちの";rest=rest.replace(/[ыиуү]?б[ыиуү]з$/,"");}
@@ -103,8 +105,9 @@ function kyNounInfo(b,t){var suf=kyStemMatch(b,t);if(suf===null)return null;var 
 var KY_CJ={"位格":"位格（〜で・〜に）","与格":"与格（〜へ・〜に）","奪格":"奪格（〜から）","対格":"対格（〜を）","属格":"属格（〜の）"};
 function kyNounLabel(o,lg){var a=[];if(o.pl)a.push("複数");if(o.ps)a.push("「"+o.ps+"」の語尾");a.push(o.c?(lg?KY_CJ[o.c]:o.c):"主格（語尾なし）");if(o.pr)a.push("「〜です」の語尾");if(o.q)a.push("質問の -бы");return a.join("＋");}
 function kyStem(w){var b=p71Plain(w.word).toLowerCase();if(w.pos!=="verb")return b;if(b==="жеш")return "же";
-  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/оо$/.test(b))return b.slice(0,-2)+"а";if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
+  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/[аеоө]у$/.test(b))return b.slice(0,-1);if(/оо$/.test(b))return b.slice(0,-2)+"а";if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
 function kyVerbLabel(st,t){var suf=t.indexOf(st)===0?t.slice(st.length):null;if(suf===null)return "";
+  var b1=kyVerbB1(suf,st);if(b1)return b1;
   if(/^[ыиуү]?(ңыз|ңиз|ңуз|ңүз)(чы|чи|чу|чү)?$/.test(suf))return "ていねいなお願い（〜してください）";
   if(/^(гы|ги|гу|гү|кы|ки|ку|кү)/.test(suf))return "「〜したい」の形（-гы ＋ келет）";
   if(/^(ба|бе|бо|бө|па|пе|по|пө)/.test(suf))return "否定（〜しない）";
@@ -114,9 +117,40 @@ function kyVerbLabel(st,t){var suf=t.indexOf(st)===0?t.slice(st.length):null;if(
   if(/^[ыиуү]?ш/.test(suf))return "「〜すること」の形";
   if(/^(а|е|о|ө|й)/.test(suf)||/^[ыиуү]?й/.test(suf))return "現在・未来形（〜する）";
   return "";}
-function kyLabel(w,tok){if(!w)return "";var n=p71N(tok),b=p71N(w.word);if(w.pos==="verb"){return kyVerbLabel(kyStem(w),n);}
+/* 2026-12-20 B1 の形（phase130_ky_guide の章と同じ名前）。上から順に調べる */
+var KY_B1V=[
+  [/^[ыиуү]?п(тыр|тир|тур|түр)$/,"気づき・伝聞の過去（〜していたんだ）"],
+  [/^(макчы|мекчи|мокчу|мөкчү)/,"「〜するつもり」の形（-макчы）"],
+  [/^(мак|мек|мок|мөк)(мын|мин|мун|мүн|сың|сиң|сыз|сиз|быз|биз|буз|бүз)?$/,"「〜したのに」の形（-мак）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(дыктан|диктен|дуктан|дүктөн|дыгынан|дигинен)$/,"理由「〜なので」（-гандыктан）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(дан|ден|дон|дөн|тан|тен|тон|төн)$/,"「〜したあと」（-гандан кийин）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(да|де|до|дө|та|те|то|тө)$/,"「〜したとき」（-ганда）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(ы|и|у|ү|ың|иң|уң|үң|ыңыз|иңиз)?(н|ды|ди|ду|дү|ны|ни|ну|нү)$/,"「〜したことを」（-ганын）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн|га|ге|го|гө|ка|ке|ко|кө)(мын|мин|мун|мүн|сың|сиң|суң|сүң|сыз|сиз|суз|сүз|быз|биз|буз|бүз)(бы|би|бу|бү)?$/,"「〜したことがある」の形（-ган）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)/,"「〜した（もの・人）」の形（-ган）"],
+  [/^(баган|беген|боген|бөгөн|паган|пеген|поген|пөгөн)/,"「〜していない（もの）」の形（-баган）"],
+  [/^(гыча|гиче|гуча|гүчө|кыча|киче|куча|күчө)$/,"「〜するまで」（-гыча）"],
+  [/^(ардан|ерден|ордон|өрдөн|рдан|рден|рдон|рдөн)$/,"「〜する前に」（-ардан мурун）"],
+  [/^(бас|бес|бос|бөс|пас|пес|пос|пөс)/,"「〜しないだろう」の形（-бас）"],
+  [/^(ар|ер|ор|өр|р)(мын|мин|мун|мүн|сың|сиң|сыз|сиз|быз|биз)?$/,"「〜するだろう」の形（-ар）"],
+  [/^(чу|чү|чы|чи)(мын|мин|мун|мүн|сың|сиң|сыз|сиз|быз|биз|буз|бүз)?$/,"昔の習慣「よく〜したものだ」（-чу）"],
+  [/^(айын|ейин|оюн|өйүн|йын|йин|юн|йүн)$/,"「〜しよう（私が）」の形"],
+  [/^(алы|ели|олу|өлү|лы|ли|лу|лү)$/,"「〜しよう（いっしょに）」の形"],
+  [/^(ыл|ил|ул|үл|л|ын|ин|ун|үн)(ат|ет|от|өт|ды|ди|ду|дү|ган|ген|гон|гөн|ып|ип|уп|үп|са|се)/,"受け身（〜される）"],
+  [/^(дыр|дир|дур|дүр|тыр|тир|тур|түр|гыз|гиз|гуз|гүз|кыз|киз|куз|күз)/,"使役（〜させる・〜してもらう）"],
+  [/^т(ты|ти|ту|тү|ам|ем|ат|ет|ып|ип|уп|үп|кан|кен)/,"使役（〜させる・〜してもらう）"],
+  [/^(ыш|иш|уш|үш|ш)(ып|ип|уп|үп|ты|ти|ту|тү|кан|кен|ат|ет|от|өт|абыз|ебиз|обуз|өбүз|алы|ели|олу|өлү)/,"「いっしょに・〜し合う」の形（-ыш）"],
+  [/^(уу|үү|оо|өө|у|ү|о|ө)(ну|нү|ны|ни|га|ге|го|гө|да|де|до|дө|дан|ден|дон|дөн|нун|нүн)$/,"「〜すること」＋格の語尾"],
+  [/^[ыиуү]?(шым|шим|шум|шүм|шың|шиң|шуң|шүң|шыңыз|шиңиз|шуңуз|шүңүз|шы|ши|шу|шү|шыбыз|шибиз|шубуз|шүбүз)$/,"「（だれが）〜すること」の形（-ыш＋だれの）"],
+  [/^$/,"命令の形（〜して）"]];
+function kyVerbB1(suf,st){for(var i=0;i<KY_B1V.length;i++){if(KY_B1V[i][0].test(suf))return KY_B1V[i][1];}
+  /* окуу のように語幹が -у で終わる動詞（оку-）は、辞書形から уу を取ると ок になるので、1文字ずらしてもう一度見る */
+  if(/^[уү]/.test(suf)&&suf.length>2){var s2=suf.slice(1);for(var j=0;j<KY_B1V.length;j++){if(KY_B1V[j][0].test(s2))return KY_B1V[j][1];}}
+  return "";}
+function kyLabel(w,tok){if(!w)return "";var n=p71N(tok),b=p71N(w.word);
+  if(b==="деп"&&n!=="деп"&&KY_EXTRA[n])return KY_EXTRA[n][1];if(w.pos==="verb"){return kyVerbLabel(kyStem(w),n);}
   if(/\s/.test(b))return "";var sx=kyStemMatch(b,n);if(sx&&KY_Q.test(sx))return "質問の -бы（〜か）";if(sx&&KY_PRED.test(sx))return "「〜です」の語尾（-мын など）";
-  if(!/^(noun|proper_noun|pronoun)$/.test(w.pos))return "";var o=kyNounInfo(b,n);return o&&o.suf?kyNounLabel(o,1):"";}
+  if(!/^(noun|proper_noun|pronoun|number|numeral)$/.test(w.pos))return "";var o=kyNounInfo(b,n);return o&&o.suf?kyNounLabel(o,1):"";}
 var KY_PRED=/^(мын|мин|мун|мүн|сың|сиң|суң|сүң|сыз|сиз|суз|сүз|быз|биз|буз|бүз|пыз|пиз|пуз|пүз|сыңар|сиңер|суңар|сүңөр)$/;
 var KY_Q=/^(бы|би|бу|бү|пы|пи|пу|пү)$/;
 /* 代名詞の変化形：[日本語, 格, 助詞] */
@@ -126,12 +160,15 @@ var PRONF={};(function(){var P={"мен":["私","мени","мага","менд�
   Object.keys(P).forEach(function(k){var q=P[k];PRONF[k]=[q[0],"",""];PRONF[q[1]]=[q[0],"対格","を"];PRONF[q[2]]=[q[0],"与格","に"];PRONF[q[3]]=[q[0],"位格","のところに"];PRONF[q[4]]=[q[0],"奪格","から"];PRONF[q[5]]=[q[0],"属格","の"];});})();
 /* 単語帳にない変化形を、語尾を外して単語帳の語に結びつける */
 var KY_WL=null;
-function kyFind(n){if(!KY_WL){KY_WL=VOCAB.filter(function(w){return !/[\s\-]/.test(p71N(w.word))&&p71N(w.word).length>=2;}).slice().sort(function(a,b){return p71N(b.word).length-p71N(a.word).length;});}
+function kyFind(n){
+  /* де-（言う）の形は、単語帳の「деп」に結びつける（2026-12-20） */
+  if(/^де(п|ди|йт|йм|шет|диңиз|дим|диң|ген|генди|генде|сең|се|сем)$/.test(n)){var dp=VOCAB.filter(function(v){return p71N(v.word)==="деп";})[0];if(dp)return dp;}
+  if(!KY_WL){KY_WL=VOCAB.filter(function(w){return !/[\s\-]/.test(p71N(w.word))&&p71N(w.word).length>=2;}).slice().sort(function(a,b){return p71N(b.word).length-p71N(a.word).length;});}
   for(var i=0;i<KY_WL.length;i++){var w=KY_WL[i],b=p71N(w.word);
     if(w.pos==="verb"){var st=kyStem(w);if(st.length>=2&&n.indexOf(st)===0&&n!==b&&kyVerbLabel(st,n))return w;continue;}
     if(n.length<=b.length)continue;var suf=kyStemMatch(b,n);if(suf===null)continue;
     if(KY_PRED.test(suf)||KY_Q.test(suf))return w;
-    if(/^(noun|proper_noun|pronoun)$/.test(w.pos)){var o=kyNounInfo(b,n);if(o&&(o.c||o.ps||o.pl||o.pr||o.q)&&o.suf.length<=8)return w;}}
+    if(/^(noun|proper_noun|pronoun|number|numeral)$/.test(w.pos)){var o=kyNounInfo(b,n);if(o&&(o.c||o.ps||o.pl||o.pr||o.q)&&o.suf.length<=8)return w;}}
   return null;}
 if(typeof p72Look==="function"){var _lk=p72Look;
   p72Look=function(tok,ctx){var n=p71N(tok);if(!n||(ctx&&ctx.w&&ctx.hit)||(p72Index()[n]||[]).length)return _lk.apply(this,arguments);
@@ -150,7 +187,10 @@ if(typeof p71Forms==="function"){var _fo=p71Forms;
   p71Forms=function(w,f){var r=_fo.apply(this,arguments);if(!r)return r;
     r.opts.forEach(function(x){var l=kyLabel(w,x);if(l)r.lab[p71N(x)]=l;});return r;};}
 /* 文の中の言葉：格に合わせた日本語の助詞 */
-var KY_EXTRA={"атым":["私の名前","ат（名前）＋「私の」の語尾"],"жайыраак":["もっとゆっくり","比較（-ыраак）"],"чоңураак":["もっと大きい","比較（-ураак）"],"турат":["（値段が）する","туруу の現在形"]};
+var KY_EXTRA={"атым":["私の名前","ат（名前）＋「私の」の語尾"],"жайыраак":["もっとゆっくり","比較（-ыраак）"],"чоңураак":["もっと大きい","比較（-ураак）"],"турат":["（値段が）する","туруу の現在形"],
+  "деп":["〜と（言って・思って）","引用の деп（де- ＋ -п）"],"деди":["〜と言った","де-（言う）の過去形"],"дейт":["〜と言う","де-（言う）の現在形"],"дешет":["〜だそうだ（人々が言う）","де-（言う）の現在形・彼らが"],
+  "дедиңиз":["（あなたが）言った","де-（言う）の過去形・あなた"],"дедим":["（私が）言った","де-（言う）の過去形・私"],"деген":["〜という","де-（言う）＋ -ген（名詞の前で）"],"дегенди":["〜ということを","деген ＋ を"],
+  "айгүл":["アイグル（女性の名前）","人の名前"],"экен":["〜だそうだ・〜だったんだ","伝聞・気づきの экен"],"эле":["〜だった","過去の эле"],"ар":["それぞれの・毎〜","ар бир（毎・それぞれ）の ар"]};
 var PRON={"мен":"私","сен":"きみ","сиз":"あなた","ал":"彼・彼女","биз":"私たち","силер":"きみたち","сиздер":"あなたたち","алар":"彼ら","бул":"これ","ошол":"それ","тигил":"あれ"};
 p72CtxGloss=function(ws,k){
   var x=ws[k];if(KY_EXTRA[x.n])return {html:esc(KY_EXTRA[x.n][0]),label:KY_EXTRA[x.n][1],note:""};
@@ -159,7 +199,11 @@ p72CtxGloss=function(ws,k){
   var mean=String(r.mean||w.meaning||"").split(/[／\/、,]/)[0].replace(/（.*?）/g,"").trim();
   if(w.pos==="verb"){var l=kyVerbLabel(kyStem(w),x.n),pv=k>0?ws[k-1].n:"";
     if(/^ал/.test(x.n)&&p71N(w.word)==="алуу"&&/[аеоөй]$/.test(pv))return {html:"できる",label:"「〜できる」の形（-а ＋ ал-）"+(/(бы|би|бу|бү)$/.test(x.n)?"・質問":/ба/.test(x.n)?"・否定":""),note:""};
-    if(/^жат/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"〜しているところ",label:"「いま〜している」の形（-ып ＋ жат-）",note:""};return {html:esc(mean),label:l||(p71N(w.word)===x.n?"":"動詞の変化形"),note:""};}
+    if(/^жат/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"〜しているところ",label:"「いま〜している」の形（-ып ＋ жат-）",note:""};
+    if(/^жүр/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"（このごろ）〜している",label:"「最近〜している」の形（-ып ＋ жүр-）",note:""};
+    if(/^(отур|тур)/.test(x.n)&&/[ыиуү]п$/.test(pv)&&/^(отуруу|туруу)$/.test(p71N(w.word)))return {html:"〜し続けている",label:"「（座って・立って）〜している」の形（-ып ＋ "+(/^отур/.test(x.n)?"отур-":"тур-")+"）",note:""};
+    var AUX={"көр":["〜してみる","「〜してみる」の形（-ып ＋ көр-）"],"кой":["〜しておく","「〜しておく」の形（-ып ＋ кой-）"],"кал":["〜してしまう・〜するようになる","「〜してしまう」の形（-ып ＋ кал-）"],"бүт":["〜し終える","「〜し終える」の形（-ып ＋ бүт-）"]};
+    var ax=Object.keys(AUX).filter(function(a){return x.n.indexOf(a)===0&&kyStem(w)===a;})[0];if(ax&&/[ыиуү]п$/.test(pv))return {html:AUX[ax][0],label:AUX[ax][1],note:""};return {html:esc(mean),label:l||(p71N(w.word)===x.n?"":"動詞の変化形"),note:""};}
   if(PRONF[x.n]){var pf=PRONF[x.n],jp0=pf[2];if(!pf[1])jp0=k===0?"は":"";
     return {html:esc(pf[0])+(jp0?'<b class="p72-pt">'+esc(jp0)+'</b>':''),label:pf[1]?pf[1]:"主格（語尾なし）",note:pf[1]==="位格"&&/^(бар|жок|барбы)$/.test(ws[ws.length-1].n)?"「〜のところに（-да）…がある」で「〜は…を持っている」の意味になります。":pf[1]==="与格"&&/(^| )керек( |$)/.test(ws.map(function(y){return y.n;}).join(" "))?"「〜に（-га）…が必要だ」で「〜は…が必要です」の意味になります。":""};}
   var sx=kyStemMatch(p71N(w.word),x.n);

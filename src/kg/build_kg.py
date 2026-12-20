@@ -19,7 +19,7 @@ for _w in kv:
 sys.path.insert(0, here)
 from kana import kana as _kana, roma as _roma
 _have = set(w["word"] for w in kv)
-_n = {"A1": 901, "A2": 400}
+_n = {"A1": 901, "A2": 400, "B1": 0}
 _added = {}
 for f in sorted(glob.glob(os.path.join(here, "add", "*.txt"))):
     lv = cat = None
@@ -34,7 +34,7 @@ for f in sorted(glob.glob(os.path.join(here, "add", "*.txt"))):
         wid = "%s-%03d" % (lv, _n[lv])
         k = sum(1 for x in _added.values() if x == (lv, cat))
         kv.append({"id": wid, "level": lv, "word": word, "kana": _kana(word), "roma": _roma(word), "meaning": meaning,
-                   "category": cat, "pos": pos, "pack": lv + "-add", "packTitle": "A2到達の追加語", "lesson": k // 20 + 1,
+                   "category": cat, "pos": pos, "pack": lv + "-add", "packTitle": ("B1（中級の入り口）の語" if lv == "B1" else "A2到達の追加語"), "lesson": k // 20 + 1,
                    "simpleExp": exp, "detailExp": exp, "exKg": exk, "exJa": exj, "audio": ""})
         _added[wid] = (lv, cat)
 # optional enrichment: enrich/*.json  {id: {simpleExp, detailExp, changeRule, exKg, exJa}}
@@ -66,6 +66,28 @@ for c in kc:
     compose.append({"id": c["id"], "ja": c["ja"], "ru": c["ky"], "accent": c["ky"], "kana": _kana(c["ky"]), "roma": c["roma"],
         "gDetail": g, "gEasy": easy, "pron": "", "unit": c["unit"], "grammarPoint": c["grammarPoint"], "replace": [],
         "level": c.get("level", "A2"), "breakdown": e.get("breakdown", [])})
+# B1 compose sentences: addc/*.txt ("## Unit NN：title|grammarPoint", then ja|ky|easy|surface=base=meaning=why;...)
+_vpos = {}
+for w in vocab: _vpos.setdefault(w["word"].lower(), POSJ.get(w["pos"], ""))
+_cn = 0
+for f in sorted(glob.glob(os.path.join(here, "addc", "*.txt"))):
+    unit = gp = None
+    for ln in open(f, encoding="utf-8"):
+        ln = ln.rstrip("\n")
+        if not ln.strip(): continue
+        if ln.startswith("## "):
+            unit, gp = ln[3:].split("|", 1); continue
+        ja, kys, easy, bds = ln.split("|")
+        bd = []
+        for part in bds.split(";"):
+            if not part.strip(): continue
+            sf, base, mean, why = part.split("=", 3)
+            bd.append({"surface": sf, "base": base, "meaning": mean, "why": why, "note": why, "pos": _vpos.get(base.lower(), "")})
+        _cn += 1
+        detail = "「%s」は「%s」と言う文です。\n%s\n%s" % (kys, ja, easy, "\n".join("%s：%s（%s）" % (b["surface"], b["meaning"], b["why"]) for b in bd))
+        compose.append({"id": "C-B1-%03d" % _cn, "ja": ja, "ru": kys, "accent": kys, "kana": _kana(kys), "roma": _roma(kys),
+            "gDetail": detail, "gEasy": easy, "pron": "", "unit": unit, "grammarPoint": gp, "replace": [],
+            "level": "B1", "breakdown": bd})
 # grammar groups = one per grammar point
 groups, seen = [], {}
 for c in compose:
@@ -118,7 +140,7 @@ rep("(1)必ず短いロシア語（アクセント記号付き）", "(1)必ず�
 s = s.replace("russianApp_v1_", "kyrgyzApp_v4_").replace("russianApp_legacyBackup", "kyrgyzApp_v4_legacyBackup")
 rep('<meta name="apple-mobile-web-app-title" content="Русский">', '<meta name="apple-mobile-web-app-title" content="Кыргызча">')
 rep("<title>Русский — A1・A2</title>", "<title>Кыргызча — A1・A2</title>")
-rep('<div><h1>Русский</h1><p id="hsub">ロシア語 · A1 / A2</p></div>', '<div><h1>Кыргызча</h1><p id="hsub">キルギス語 · A1 / A2</p></div>')
+rep('<div><h1>Русский</h1><p id="hsub">ロシア語 · A1 / A2</p></div>', '<div><h1>Кыргызча</h1><p id="hsub">キルギス語 · A1〜B1</p></div>')
 s = s.replace("日→露", "日→キ").replace("露→日", "キ→日").replace("ロシア語", "キルギス語")
 s = s.replace("A2（ТБУ・基礎レベル）までに必要な文法の早見表です。", "A2（基礎レベル）までに必要なキルギス語文法の早見表です。")
 s = s.replace("目安：A2 は ТБУ（基礎レベル・ТРКИ-1の一つ手前）相当。", "目安：A2 は日常の身近な場面で短いやり取りができるレベル。")

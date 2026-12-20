@@ -15718,6 +15718,8 @@ function kyNounInfo(b,t){var suf=kyStemMatch(b,t);if(suf===null)return null;var 
   var pm=/(мын|мин|мун|мүн|сың|сиң|суң|сүң|сыз|сиз|суз|сүз|быз|биз|буз|бүз|пыз|пиз|пуз|пүз)$/.exec(rest);
   if(pm){var r2=rest.slice(0,-pm[0].length);for(var q=0;q<KY_CASE.length;q++)if(KY_CASE[q][0].test(r2)&&KY_CASE[q][1]!=="対格"){rest=r2;o.pr=true;break;}}
   for(var i=0;i<KY_CASE.length;i++){var m=KY_CASE[i][0].exec(rest);if(m&&rest.length>=m[0].length){o.c=KY_CASE[i][1];o.jp=KY_CASE[i][2];rest=rest.slice(0,-m[0].length);break;}}
+  /* 所有の語尾のあとの対格は -н だけ（тили＋н＝тилин「その言葉を」） */
+  if(!o.c&&/(сы|си|су|сү|ы|и|у|ү)н$/.test(rest)&&rest.length>=2){o.c="対格";o.jp="を";rest=rest.slice(0,-1);}
   if(!o.c&&/^[аеоө]$/.test(rest.slice(-1))&&/(ым|им|ум|үм|м|ың|иң|уң|үң|ң)[аеоө]$/.test(suf)){o.c="与格";o.jp="へ";rest=rest.slice(0,-1);}
   if(/(ыңыз|иңиз|уңуз|үңүз|ңыз|ңиз|ңуз|ңүз)$/.test(rest)){o.ps="あなたの";rest=rest.replace(/[ыиуү]?ң[ыиуү]з$/,"");}
   else if(/(ыбыз|ибиз|убуз|үбүз|быз|биз|буз|бүз)$/.test(rest)){o.ps="私たちの";rest=rest.replace(/[ыиуү]?б[ыиуү]з$/,"");}
@@ -15729,8 +15731,9 @@ function kyNounInfo(b,t){var suf=kyStemMatch(b,t);if(suf===null)return null;var 
 var KY_CJ={"位格":"位格（〜で・〜に）","与格":"与格（〜へ・〜に）","奪格":"奪格（〜から）","対格":"対格（〜を）","属格":"属格（〜の）"};
 function kyNounLabel(o,lg){var a=[];if(o.pl)a.push("複数");if(o.ps)a.push("「"+o.ps+"」の語尾");a.push(o.c?(lg?KY_CJ[o.c]:o.c):"主格（語尾なし）");if(o.pr)a.push("「〜です」の語尾");if(o.q)a.push("質問の -бы");return a.join("＋");}
 function kyStem(w){var b=p71Plain(w.word).toLowerCase();if(w.pos!=="verb")return b;if(b==="жеш")return "же";
-  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/оо$/.test(b))return b.slice(0,-2)+"а";if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
+  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/[аеоө]у$/.test(b))return b.slice(0,-1);if(/оо$/.test(b))return b.slice(0,-2)+"а";if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
 function kyVerbLabel(st,t){var suf=t.indexOf(st)===0?t.slice(st.length):null;if(suf===null)return "";
+  var b1=kyVerbB1(suf,st);if(b1)return b1;
   if(/^[ыиуү]?(ңыз|ңиз|ңуз|ңүз)(чы|чи|чу|чү)?$/.test(suf))return "ていねいなお願い（〜してください）";
   if(/^(гы|ги|гу|гү|кы|ки|ку|кү)/.test(suf))return "「〜したい」の形（-гы ＋ келет）";
   if(/^(ба|бе|бо|бө|па|пе|по|пө)/.test(suf))return "否定（〜しない）";
@@ -15740,9 +15743,40 @@ function kyVerbLabel(st,t){var suf=t.indexOf(st)===0?t.slice(st.length):null;if(
   if(/^[ыиуү]?ш/.test(suf))return "「〜すること」の形";
   if(/^(а|е|о|ө|й)/.test(suf)||/^[ыиуү]?й/.test(suf))return "現在・未来形（〜する）";
   return "";}
-function kyLabel(w,tok){if(!w)return "";var n=p71N(tok),b=p71N(w.word);if(w.pos==="verb"){return kyVerbLabel(kyStem(w),n);}
+/* 2026-12-20 B1 の形（phase130_ky_guide の章と同じ名前）。上から順に調べる */
+var KY_B1V=[
+  [/^[ыиуү]?п(тыр|тир|тур|түр)$/,"気づき・伝聞の過去（〜していたんだ）"],
+  [/^(макчы|мекчи|мокчу|мөкчү)/,"「〜するつもり」の形（-макчы）"],
+  [/^(мак|мек|мок|мөк)(мын|мин|мун|мүн|сың|сиң|сыз|сиз|быз|биз|буз|бүз)?$/,"「〜したのに」の形（-мак）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(дыктан|диктен|дуктан|дүктөн|дыгынан|дигинен)$/,"理由「〜なので」（-гандыктан）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(дан|ден|дон|дөн|тан|тен|тон|төн)$/,"「〜したあと」（-гандан кийин）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(да|де|до|дө|та|те|то|тө)$/,"「〜したとき」（-ганда）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)(ы|и|у|ү|ың|иң|уң|үң|ыңыз|иңиз)?(н|ды|ди|ду|дү|ны|ни|ну|нү)$/,"「〜したことを」（-ганын）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн|га|ге|го|гө|ка|ке|ко|кө)(мын|мин|мун|мүн|сың|сиң|суң|сүң|сыз|сиз|суз|сүз|быз|биз|буз|бүз)(бы|би|бу|бү)?$/,"「〜したことがある」の形（-ган）"],
+  [/^(ган|ген|гон|гөн|кан|кен|кон|көн)/,"「〜した（もの・人）」の形（-ган）"],
+  [/^(баган|беген|боген|бөгөн|паган|пеген|поген|пөгөн)/,"「〜していない（もの）」の形（-баган）"],
+  [/^(гыча|гиче|гуча|гүчө|кыча|киче|куча|күчө)$/,"「〜するまで」（-гыча）"],
+  [/^(ардан|ерден|ордон|өрдөн|рдан|рден|рдон|рдөн)$/,"「〜する前に」（-ардан мурун）"],
+  [/^(бас|бес|бос|бөс|пас|пес|пос|пөс)/,"「〜しないだろう」の形（-бас）"],
+  [/^(ар|ер|ор|өр|р)(мын|мин|мун|мүн|сың|сиң|сыз|сиз|быз|биз)?$/,"「〜するだろう」の形（-ар）"],
+  [/^(чу|чү|чы|чи)(мын|мин|мун|мүн|сың|сиң|сыз|сиз|быз|биз|буз|бүз)?$/,"昔の習慣「よく〜したものだ」（-чу）"],
+  [/^(айын|ейин|оюн|өйүн|йын|йин|юн|йүн)$/,"「〜しよう（私が）」の形"],
+  [/^(алы|ели|олу|өлү|лы|ли|лу|лү)$/,"「〜しよう（いっしょに）」の形"],
+  [/^(ыл|ил|ул|үл|л|ын|ин|ун|үн)(ат|ет|от|өт|ды|ди|ду|дү|ган|ген|гон|гөн|ып|ип|уп|үп|са|се)/,"受け身（〜される）"],
+  [/^(дыр|дир|дур|дүр|тыр|тир|тур|түр|гыз|гиз|гуз|гүз|кыз|киз|куз|күз)/,"使役（〜させる・〜してもらう）"],
+  [/^т(ты|ти|ту|тү|ам|ем|ат|ет|ып|ип|уп|үп|кан|кен)/,"使役（〜させる・〜してもらう）"],
+  [/^(ыш|иш|уш|үш|ш)(ып|ип|уп|үп|ты|ти|ту|тү|кан|кен|ат|ет|от|өт|абыз|ебиз|обуз|өбүз|алы|ели|олу|өлү)/,"「いっしょに・〜し合う」の形（-ыш）"],
+  [/^(уу|үү|оо|өө|у|ү|о|ө)(ну|нү|ны|ни|га|ге|го|гө|да|де|до|дө|дан|ден|дон|дөн|нун|нүн)$/,"「〜すること」＋格の語尾"],
+  [/^[ыиуү]?(шым|шим|шум|шүм|шың|шиң|шуң|шүң|шыңыз|шиңиз|шуңуз|шүңүз|шы|ши|шу|шү|шыбыз|шибиз|шубуз|шүбүз)$/,"「（だれが）〜すること」の形（-ыш＋だれの）"],
+  [/^$/,"命令の形（〜して）"]];
+function kyVerbB1(suf,st){for(var i=0;i<KY_B1V.length;i++){if(KY_B1V[i][0].test(suf))return KY_B1V[i][1];}
+  /* окуу のように語幹が -у で終わる動詞（оку-）は、辞書形から уу を取ると ок になるので、1文字ずらしてもう一度見る */
+  if(/^[уү]/.test(suf)&&suf.length>2){var s2=suf.slice(1);for(var j=0;j<KY_B1V.length;j++){if(KY_B1V[j][0].test(s2))return KY_B1V[j][1];}}
+  return "";}
+function kyLabel(w,tok){if(!w)return "";var n=p71N(tok),b=p71N(w.word);
+  if(b==="деп"&&n!=="деп"&&KY_EXTRA[n])return KY_EXTRA[n][1];if(w.pos==="verb"){return kyVerbLabel(kyStem(w),n);}
   if(/\s/.test(b))return "";var sx=kyStemMatch(b,n);if(sx&&KY_Q.test(sx))return "質問の -бы（〜か）";if(sx&&KY_PRED.test(sx))return "「〜です」の語尾（-мын など）";
-  if(!/^(noun|proper_noun|pronoun)$/.test(w.pos))return "";var o=kyNounInfo(b,n);return o&&o.suf?kyNounLabel(o,1):"";}
+  if(!/^(noun|proper_noun|pronoun|number|numeral)$/.test(w.pos))return "";var o=kyNounInfo(b,n);return o&&o.suf?kyNounLabel(o,1):"";}
 var KY_PRED=/^(мын|мин|мун|мүн|сың|сиң|суң|сүң|сыз|сиз|суз|сүз|быз|биз|буз|бүз|пыз|пиз|пуз|пүз|сыңар|сиңер|суңар|сүңөр)$/;
 var KY_Q=/^(бы|би|бу|бү|пы|пи|пу|пү)$/;
 /* 代名詞の変化形：[日本語, 格, 助詞] */
@@ -15752,12 +15786,15 @@ var PRONF={};(function(){var P={"мен":["私","мени","мага","менд�
   Object.keys(P).forEach(function(k){var q=P[k];PRONF[k]=[q[0],"",""];PRONF[q[1]]=[q[0],"対格","を"];PRONF[q[2]]=[q[0],"与格","に"];PRONF[q[3]]=[q[0],"位格","のところに"];PRONF[q[4]]=[q[0],"奪格","から"];PRONF[q[5]]=[q[0],"属格","の"];});})();
 /* 単語帳にない変化形を、語尾を外して単語帳の語に結びつける */
 var KY_WL=null;
-function kyFind(n){if(!KY_WL){KY_WL=VOCAB.filter(function(w){return !/[\s\-]/.test(p71N(w.word))&&p71N(w.word).length>=2;}).slice().sort(function(a,b){return p71N(b.word).length-p71N(a.word).length;});}
+function kyFind(n){
+  /* де-（言う）の形は、単語帳の「деп」に結びつける（2026-12-20） */
+  if(/^де(п|ди|йт|йм|шет|диңиз|дим|диң|ген|генди|генде|сең|се|сем)$/.test(n)){var dp=VOCAB.filter(function(v){return p71N(v.word)==="деп";})[0];if(dp)return dp;}
+  if(!KY_WL){KY_WL=VOCAB.filter(function(w){return !/[\s\-]/.test(p71N(w.word))&&p71N(w.word).length>=2;}).slice().sort(function(a,b){return p71N(b.word).length-p71N(a.word).length;});}
   for(var i=0;i<KY_WL.length;i++){var w=KY_WL[i],b=p71N(w.word);
     if(w.pos==="verb"){var st=kyStem(w);if(st.length>=2&&n.indexOf(st)===0&&n!==b&&kyVerbLabel(st,n))return w;continue;}
     if(n.length<=b.length)continue;var suf=kyStemMatch(b,n);if(suf===null)continue;
     if(KY_PRED.test(suf)||KY_Q.test(suf))return w;
-    if(/^(noun|proper_noun|pronoun)$/.test(w.pos)){var o=kyNounInfo(b,n);if(o&&(o.c||o.ps||o.pl||o.pr||o.q)&&o.suf.length<=8)return w;}}
+    if(/^(noun|proper_noun|pronoun|number|numeral)$/.test(w.pos)){var o=kyNounInfo(b,n);if(o&&(o.c||o.ps||o.pl||o.pr||o.q)&&o.suf.length<=8)return w;}}
   return null;}
 if(typeof p72Look==="function"){var _lk=p72Look;
   p72Look=function(tok,ctx){var n=p71N(tok);if(!n||(ctx&&ctx.w&&ctx.hit)||(p72Index()[n]||[]).length)return _lk.apply(this,arguments);
@@ -15776,7 +15813,10 @@ if(typeof p71Forms==="function"){var _fo=p71Forms;
   p71Forms=function(w,f){var r=_fo.apply(this,arguments);if(!r)return r;
     r.opts.forEach(function(x){var l=kyLabel(w,x);if(l)r.lab[p71N(x)]=l;});return r;};}
 /* 文の中の言葉：格に合わせた日本語の助詞 */
-var KY_EXTRA={"атым":["私の名前","ат（名前）＋「私の」の語尾"],"жайыраак":["もっとゆっくり","比較（-ыраак）"],"чоңураак":["もっと大きい","比較（-ураак）"],"турат":["（値段が）する","туруу の現在形"]};
+var KY_EXTRA={"атым":["私の名前","ат（名前）＋「私の」の語尾"],"жайыраак":["もっとゆっくり","比較（-ыраак）"],"чоңураак":["もっと大きい","比較（-ураак）"],"турат":["（値段が）する","туруу の現在形"],
+  "деп":["〜と（言って・思って）","引用の деп（де- ＋ -п）"],"деди":["〜と言った","де-（言う）の過去形"],"дейт":["〜と言う","де-（言う）の現在形"],"дешет":["〜だそうだ（人々が言う）","де-（言う）の現在形・彼らが"],
+  "дедиңиз":["（あなたが）言った","де-（言う）の過去形・あなた"],"дедим":["（私が）言った","де-（言う）の過去形・私"],"деген":["〜という","де-（言う）＋ -ген（名詞の前で）"],"дегенди":["〜ということを","деген ＋ を"],
+  "айгүл":["アイグル（女性の名前）","人の名前"],"экен":["〜だそうだ・〜だったんだ","伝聞・気づきの экен"],"эле":["〜だった","過去の эле"],"ар":["それぞれの・毎〜","ар бир（毎・それぞれ）の ар"]};
 var PRON={"мен":"私","сен":"きみ","сиз":"あなた","ал":"彼・彼女","биз":"私たち","силер":"きみたち","сиздер":"あなたたち","алар":"彼ら","бул":"これ","ошол":"それ","тигил":"あれ"};
 p72CtxGloss=function(ws,k){
   var x=ws[k];if(KY_EXTRA[x.n])return {html:esc(KY_EXTRA[x.n][0]),label:KY_EXTRA[x.n][1],note:""};
@@ -15785,7 +15825,11 @@ p72CtxGloss=function(ws,k){
   var mean=String(r.mean||w.meaning||"").split(/[／\/、,]/)[0].replace(/（.*?）/g,"").trim();
   if(w.pos==="verb"){var l=kyVerbLabel(kyStem(w),x.n),pv=k>0?ws[k-1].n:"";
     if(/^ал/.test(x.n)&&p71N(w.word)==="алуу"&&/[аеоөй]$/.test(pv))return {html:"できる",label:"「〜できる」の形（-а ＋ ал-）"+(/(бы|би|бу|бү)$/.test(x.n)?"・質問":/ба/.test(x.n)?"・否定":""),note:""};
-    if(/^жат/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"〜しているところ",label:"「いま〜している」の形（-ып ＋ жат-）",note:""};return {html:esc(mean),label:l||(p71N(w.word)===x.n?"":"動詞の変化形"),note:""};}
+    if(/^жат/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"〜しているところ",label:"「いま〜している」の形（-ып ＋ жат-）",note:""};
+    if(/^жүр/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"（このごろ）〜している",label:"「最近〜している」の形（-ып ＋ жүр-）",note:""};
+    if(/^(отур|тур)/.test(x.n)&&/[ыиуү]п$/.test(pv)&&/^(отуруу|туруу)$/.test(p71N(w.word)))return {html:"〜し続けている",label:"「（座って・立って）〜している」の形（-ып ＋ "+(/^отур/.test(x.n)?"отур-":"тур-")+"）",note:""};
+    var AUX={"көр":["〜してみる","「〜してみる」の形（-ып ＋ көр-）"],"кой":["〜しておく","「〜しておく」の形（-ып ＋ кой-）"],"кал":["〜してしまう・〜するようになる","「〜してしまう」の形（-ып ＋ кал-）"],"бүт":["〜し終える","「〜し終える」の形（-ып ＋ бүт-）"]};
+    var ax=Object.keys(AUX).filter(function(a){return x.n.indexOf(a)===0&&kyStem(w)===a;})[0];if(ax&&/[ыиуү]п$/.test(pv))return {html:AUX[ax][0],label:AUX[ax][1],note:""};return {html:esc(mean),label:l||(p71N(w.word)===x.n?"":"動詞の変化形"),note:""};}
   if(PRONF[x.n]){var pf=PRONF[x.n],jp0=pf[2];if(!pf[1])jp0=k===0?"は":"";
     return {html:esc(pf[0])+(jp0?'<b class="p72-pt">'+esc(jp0)+'</b>':''),label:pf[1]?pf[1]:"主格（語尾なし）",note:pf[1]==="位格"&&/^(бар|жок|барбы)$/.test(ws[ws.length-1].n)?"「〜のところに（-да）…がある」で「〜は…を持っている」の意味になります。":pf[1]==="与格"&&/(^| )керек( |$)/.test(ws.map(function(y){return y.n;}).join(" "))?"「〜に（-га）…が必要だ」で「〜は…が必要です」の意味になります。":""};}
   var sx=kyStemMatch(p71N(w.word),x.n);
@@ -17425,6 +17469,8 @@ document.head.appendChild(st);}catch(_){}})();
      クラウド（phase50 の data/users/<uid>）には全部。月ごとの文書 "lg2026-11"、20万字ごとに "lg2026-11.1" … と分ける。
      2台の端末で解いた記録は、読み込むときに足し合わせる（上書きしない）。
    ほかの phase から記録するときは coachLog({m:"モード", id:"問題ID", ok:true/false, s:秒(省略可), g:[文法], w:[単語ID]}) を呼ぶ。 */
+/* 2026-12-20：AI学習コーチ（今日やること・現在地・100日コース）はキルギス語版でも動かす。検定（ТРКИ）だけロシア語版 */
+function p85On(){return typeof P47_LANG==="undefined"||P47_LANG==="ru"||P47_LANG==="ky";}
 var P85_MAX_SEC=120,P85_DOC_MAX=200000,P85_LOCAL_MONTHS=2;
 var P85={mark:Date.now(),key:"",hid:0,hidAt:0,skip:0,lkey:K.set+"_p85log"};
 P85.log=(function(){var o=lget(P85.lkey,{});return (o&&typeof o==="object")?o:{};})();
@@ -17627,7 +17673,7 @@ function p85Card(){
 var _p85Stats=renderP48Stats;
 renderP48Stats=function(){
   var h=String(_p85Stats.apply(this,arguments));
-  if(P47_LANG!=="ru")return h;
+  if(!p85On())return h;
   try{var i=h.indexOf('<div class="p60-h">レベル</div>');var c=p85Card();h=i>=0?h.slice(0,i)+c+h.slice(i):h+c;}catch(_){}
   return h;
 };
@@ -17761,7 +17807,7 @@ if(typeof renderHome==="function"){
   var _p85Home=renderHome;
   renderHome=function(){
     var h=String(_p85Home.apply(this,arguments));
-    if(P47_LANG!=="ru")return h;
+    if(!p85On())return h;
     /* 開いてすぐ見えるよう、「今日のチャレンジ」のカードの上に置く */
     try{var i=h.indexOf('<div class="p51-herowrap">');if(i<0)i=h.indexOf('<div class="p81-sec"><div class="p81-h">学び方</div>');if(i>=0)h=h.slice(0,i)+p85HomeHtml()+h.slice(i);}catch(_){}
     return h;
@@ -18669,7 +18715,7 @@ function p85TimeCard(){
 var _p85Stats7=renderP48Stats;
 renderP48Stats=function(){
   var h=String(_p85Stats7.apply(this,arguments));
-  if(P47_LANG!=="ru")return h;
+  if(!p85On())return h;
   try{var j=h.indexOf('今週のまとめ'),i=j>=0?h.lastIndexOf('<div class="p60-h"',j):-1;var c=p85TimeCard();h=i>=0?h.slice(0,i)+c+h.slice(i):c+h;}catch(_){}
   return h;
 };
@@ -18812,7 +18858,7 @@ function p85CPlan(base){
   return items.slice(0,pur==="trki"?4:5);
 }
 var _p85Plan8=p85Plan;
-p85Plan=function(){var b=_p85Plan8.apply(this,arguments);try{if(p85Crs()&&P47_LANG==="ru")return p85CPlan(b);}catch(_){}return b;};
+p85Plan=function(){var b=_p85Plan8.apply(this,arguments);try{if(p85Crs()&&p85On())return p85CPlan(b);}catch(_){}return b;};
 var _p85Go8=p85Go;
 p85Go=function(v){v=String(v);
   if(v.indexOf("ch:")===0){var id=v.slice(3),c=p85Crs();if(c&&c.rd&&c.rd[id]){p77GpStart(id);}else{try{p72GuideOpen(id);}catch(_){}}return;}
@@ -23224,7 +23270,7 @@ document.head.appendChild(css);
    ホームの形が「ベーシック」以外（設定で選んだとき）は、今までどおり。 */
 
 /* 使い方の文言を、この形に合わせる */
-function p87Coach(){return typeof p85Plan==="function"&&typeof P47_LANG!=="undefined"&&P47_LANG==="ru";}
+function p87Coach(){return typeof p85Plan==="function"&&typeof p85On==="function"&&p85On();}
 function p87Next(){
   var P=[];try{P=p85Plan();}catch(_){}
   var i=0;while(i<P.length&&P[i].done)i++;
@@ -23535,10 +23581,10 @@ function p88Html(){
      '<div>ほかのアプリを開いていた時間は引きます。1問は長くても<b>2分まで</b>です。</div>'+
      '<div>弱点の講義と文法書は、<b>読んでいる時間も</b>数えます。ただし<b>1分なにも操作しないと止まり</b>、画面に触れるとまた数え始めます（開きっぱなしは数えません）。</div></div>';
   /* レベルまでの目安（検定対策の「合格まで」と同じ数字。ロシア語版だけ） */
-  if(typeof P47_LANG==="undefined"||P47_LANG==="ru"){
-    var tot=0;try{tot=p85Totals().s;}catch(_){}
+  if(typeof P47_LANG==="undefined"||P47_LANG==="ru"||P47_LANG==="ky"){
+    var tot=0;var ky=typeof P47_LANG!=="undefined"&&P47_LANG==="ky";try{tot=p85Totals().s;}catch(_){}
     h+='<div class="p81-h" style="margin-top:16px">レベルまでにかかる時間の目安</div><div class="p81-box p88-lv">'+
-       [["入門","A1","ТЭУ",150],["基礎","A2","ТБУ",350],["第1レベル","B1","ТРКИ-1",700]].map(function(r){return '<div><span>'+r[0]+'（'+r[1]+'・'+r[2]+'）</span><b>約'+r[3]+'時間</b></div>';}).join("")+
+       (ky?[["入門","A1","",110],["基礎","A2","",270],["中級の入口","B1","",550]]:[["入門","A1","ТЭУ",150],["基礎","A2","ТБУ",350],["第1レベル","B1","ТРКИ-1",700]]).map(function(r){return '<div><span>'+r[0]+'（'+r[1]+(r[2]?'・'+r[2]:'')+'）</span><b>約'+r[3]+'時間</b></div>';}).join("")+
        '</div><div class="p88-note">はじめてからの合計の目安です（一般的な学習時間の目安をもとにした大まかな数字で、人によって大きく変わります）。いまのあなたの合計は <b>'+(function(){try{return p85HM(tot);}catch(_){return Math.round(tot/60)+"分";}})()+'</b> です。</div>';
   }
   /* 自分でできること */
@@ -24126,7 +24172,7 @@ document.addEventListener("touchend",unlock,true);document.addEventListener("cli
            AIコーチのボタン（.p85c-links の中のボタン、.p85c-weakb）は取り出して上の一覧へ。 */
 var P89_SEC=[];
 function p89Ic(k,s){return (typeof p81Ic==="function")?p81Ic(k,s||20):"";}
-function p89Coach(){return typeof p85DaySecs==="function"&&typeof P47_LANG!=="undefined"&&P47_LANG==="ru";}
+function p89Coach(){return typeof p85DaySecs==="function"&&typeof p85On==="function"&&p85On();}
 /* 見出しごとのアイコン */
 function p89SecIc(t){
   if(/勉強時間/.test(t))return "sun";if(/バッジ/.test(t))return "star";if(/1問/.test(t))return "cards";
@@ -24248,6 +24294,8 @@ document.addEventListener("click",function(e){
 var P90_LV=[["A1",150,"#22A06B"],["A2",350,"#2F80ED"],["B1",700,"#8E5BE8"]];
 var P90_CHLV=function(i){return i<12?"A1":(i<23?"A2":"B1");}; /* 文法書の章：100日コースの区切りと同じ（1〜12章 A1、13〜23章 A2、24〜34章 B1） */
 var P90_MINS=[10,20,30,45,60,90];
+/* いちばん上のレベルの時間（棒の幅の基準。ロシア語 700、キルギス語は phase130 で変える） */
+function p90Max(){return P90_LV[P90_LV.length-1][1];}
 function p90Today(){var t=(settings.p85||{}).today;return (t&&t.d===todayKey()&&t.min>0)?t.min:0;}
 /* 目標の分：今日答えた分 → 100日コース → 15/30/60分の設定 */
 var _p90Goal=p85Goal;
@@ -24309,7 +24357,7 @@ function p90Fit(items){
 }
 var P90={};
 var _p90Plan=p85Plan;
-p85Plan=function(){var it=_p90Plan.apply(this,arguments);P90.fit=null;try{if(P47_LANG==="ru")return p90Fit(it);}catch(_){}return it;};
+p85Plan=function(){var it=_p90Plan.apply(this,arguments);P90.fit=null;try{if(p85On())return p90Fit(it);}catch(_){}return it;};
 
 /* ---------- いまの現在地（レベル・残りの時間） ---------- */
 function p90ChDone(){
@@ -24440,12 +24488,12 @@ function p90Hist(pos,tot){
 /* 色つきの細い棒（A1 緑・A2 青・B1 紫、0〜700時間） */
 function p90Bar(P,big){
   var h='<span class="p90-bar'+(big?" big":"")+'" aria-hidden="true">';
-  P.L.forEach(function(o){var w=(o.h1-o.h0)/7,fill=Math.max(0,Math.min(1,(P.pos-o.h0)/(o.h1-o.h0)));
+  P.L.forEach(function(o){var w=(o.h1-o.h0)/p90Max()*100,fill=Math.max(0,Math.min(1,(P.pos-o.h0)/(o.h1-o.h0)));
     h+='<span class="p90-seg" style="width:'+w+'%"><i style="width:'+Math.round(fill*100)+'%;background:'+o.col+'"></i></span>';});
   return h+'</span>';
 }
 function p90Line(where){
-  if(typeof P47_LANG!=="undefined"&&P47_LANG!=="ru")return "";
+  if(!p85On())return "";
   var P=null;try{P=p90Level();}catch(_){return "";}
   var rem=P.remain>0?'あと約'+P.remain+'時間':'到達';
   return '<button type="button" class="p90-line'+(where?" p90-"+where:"")+'" data-act="p90open" aria-label="いまの現在地 '+P.cur.lv+' '+P.pct+'%、'+P.cur.lv+'まで'+rem+'。くわしく見る">'+
@@ -24462,7 +24510,7 @@ if(typeof renderHome==="function"){
   var _p90Home=renderHome;
   renderHome=function(){
     var h=String(_p90Home.apply(this,arguments));
-    if(typeof P47_LANG==="undefined"||P47_LANG!=="ru")return h;
+    if(!p85On())return h;
     try{var i=h.indexOf('<div class="p87-bar">');if(i<0)return h;var j=h.indexOf('</div>',i)+6;
       h=h.slice(0,j)+(p90Today()?p90Line("home"):p90Ask())+h.slice(j);}catch(_){}
     return h;
@@ -24488,7 +24536,7 @@ p85HomeHtml=function(){
 function p90Html(){
   var P=p90Level(),h='',ST={reached:["到達","ok"],almost:["ほぼ到達","warn"],working:["学習中",""]};
   h+='<div class="p90-now"><div><span>いまの現在地</span><b style="color:'+P.cur.col+'">'+P.cur.lv+' <small>'+P.pct+'%</small></b></div><div><span>'+P.cur.lv+'まで</span><b>'+(P.remain>0?'約'+P.remain+'<small>時間</small>':'到達')+'</b></div><div><span>このペースで</span><b>'+(P.remain<=0?'—':(P.dayN?'約'+P.dayN+'<small>日</small>':'—'))+'</b></div></div>';
-  h+=p90Bar(P,true)+'<div class="p90-scale"><span>0</span><span style="left:'+(150/7)+'%">A1 150h</span><span style="left:'+(350/7)+'%">A2 350h</span><span style="right:0">B1 700h</span></div>';
+  h+=p90Bar(P,true)+'<div class="p90-scale"><span>0</span>'+P90_LV.map(function(L,i){return i<P90_LV.length-1?'<span style="left:'+(L[1]/p90Max()*100)+'%">'+L[0]+' '+L[1]+'h</span>':'<span style="right:0">'+L[0]+' '+L[1]+'h</span>';}).join("")+'</div>';
   try{h+=p90Sched(P);}catch(_){}
   h+='<div class="p90-est"><p>'+(P.remain>0?P.cur.lv+'まで <b>約'+P.remain+'時間</b>（幅をみて'+P.lo+'〜'+P.hi+'時間）':P.cur.lv+'に到達しています')+(P.dy!=null&&Math.abs(P.dy)>=1/60?'<span class="p90-dy '+(P.dy<0?"dn":"up")+'">昨日より '+(P.dy<0?'−':'+')+p90Dur(P.dy)+'</span>':'')+'</p>'+
     '<p class="p85c-fnote" style="margin:4px 0 0">推定の確かさ：<b>'+P.conf+'</b>。'+(P.conf==="低い"?'まだ材料が少ないので、幅を広くとっています。'+P.cur.lv+'の問題を解き、到達テストを受けると確かになります。':P.conf==="中"?'到達テストかミニ模試を受けると、もっと確かになります。':'最近のテストと、たくさんの問題の結果から出しています。')+
@@ -24800,7 +24848,7 @@ document.addEventListener("click",function(e){var st=e.target.closest&&e.target.
    ・ロシア語版：レベルは AIコーチの現在地（p90Level）。押すと現在地のシート。リングを押すと勉強時間。
    ・キルギス語版（コーチなし）：リング＝今日のチャレンジの問題数、階段＝覚えた単語の割合（p56LevelState）。押すと記録へ。
    ・絵はすべてこのアプリ用に SVG で描いたもの（外部の画像・ライブラリなし）。 */
-function p91Ru(){return typeof p90Level==="function"&&typeof P47_LANG!=="undefined"&&P47_LANG==="ru";}
+function p91Ru(){return typeof p90Level==="function"&&typeof p85On==="function"&&p85On();}
 function p91Chip(lv,col){return '<i class="p91-lv" style="background:'+col+';color:'+p91TxtCol(col)+'">'+lv+'</i>';}
 function p91Data(){
   var streak=0;try{streak=(typeof p112Streak==="function"?p112Streak():(appHist.streak.count||0));}catch(_){}
@@ -27092,7 +27140,7 @@ function p101AutoQ(){
 
 var P102={cur:null,ob:null};
 function p102S(){if(!settings.p102||typeof settings.p102!=="object")settings.p102={};return settings.p102;}
-function p102Ru(){return typeof P47_LANG!=="undefined"&&P47_LANG==="ru"&&typeof p85Plan==="function";}
+function p102Ru(){return typeof p85On==="function"&&p85On()&&typeof p85Plan==="function";}
 function p102Save(){try{saveAll();}catch(_){}}
 var P102_PUR={trki:"検定（ТРКИ）",talk:"会話",both:"検定と会話"};
 var P102_LV=["はじめて","少しだけ","A1くらい","A2以上"];
@@ -29655,7 +29703,7 @@ if(typeof ptwCardHtml==="function"){
    入口：週次レポート（記録の画面・「このあと」の帯）と、「このあと」シートの「週のおさらい」の行（ロシア語版だけ。コーチの画面と同じ）。 */
 var P122={open:0,view:"q",cur:null,t0:0,hid:0,hidAt:0,busy:null,week:null};
 var P122_DAYS=28,P122_PRIOR=4,P122_PROB=0.8,P122_MINN=3,P122_MINMISS=2,P122_AIMISS=3,P122_SPQ=20;
-function p122On(){return typeof P47_LANG==="undefined"||P47_LANG==="ru";}
+function p122On(){return typeof P47_LANG==="undefined"||P47_LANG==="ru"||P47_LANG==="ky";}
 function p122Set(){
   if(!settings.p122||typeof settings.p122!=="object")settings.p122={};
   var s=settings.p122;if([5,10,15,20].indexOf(s.min)<0)s.min=10;
@@ -30779,6 +30827,396 @@ if(typeof p71Render==="function"){var _r=p71Render;p71Render=function(){
   return o;};}
 /* 見た目：文の意味の行 */
 (function(){try{var st=document.createElement("style");st.textContent='.p124 .p124-j{font-size:14px;color:var(--muted,#666);margin:2px 0 4px}';document.head.appendChild(st);}catch(_){}})();
+})();
+
+/* ===== Phase130-guide：キルギス語版の B1 文法（12章）と章ごとの練習問題（2026-12-20 Yuta「B1 も実装して」） =====
+   ・ロシア語版の P82（B1 の章）と同じ考え方で、キルギス語の中級の入り口に必要な文法を、このアプリのために一から書いた。
+     教科書やサイトの文をそのまま使っていない。例文の単語は、単語帳（A1・A2・B1）の語とその変化形だけ。
+   ・各章：何を言いたいときの形か → 作り方の表 → 例文（日本語は助詞つきで1語ずつ重ねる）→ なぜその形か・まちがえやすい所 → 否定の形。
+   ・lv:"B1" で目次に B1 の印、現在地（phase90）の B1 の章として数える。u＝練習に使う作文ユニット（21〜32、B1 の瞬間作文）。
+   ・P130_Q：章ごとの練習問題（[文＿, 訳, 正解, まちがい[2], 理由]、ロシア語版の P82_Q と同じ形）。phase130_ky_coach が P82_Q に入れる。
+   ・キルギス語版（P47_LANG==="ky"）のときだけ目次に入れる。ネイティブの確認はまだ（AI が書いた下書き）。 ===== */
+var P130_CH=[
+ {id:"kprog",lv:"B1",t:"「いま〜している」「最近〜している」 -ып жатам／-ып жүрөм",s:"動きが続いている様子を、4つの「姿勢の動詞」で言い分けます。",u:[21],b:
+  '<h4>どんなときに使う？</h4><p>日本語の「〜している」には、「いま目の前でしている」と「最近ずっとしている」の2つの意味があります。キルギス語ではこれを<b>別の言い方</b>で分けます。</p>'+
+  '<h4>作り方：-ып ＋ 姿勢の動詞</h4><p>動詞の語幹に <b>-ып</b>（母音のあとは <b>-п</b>）をつけ、そのうしろに「横になる・歩く・座る・立つ」の動詞を置きます。うしろの動詞は、もとの意味をほとんど失って「〜している」という印になります。</p>'+
+  '<table class="p72-t"><tr><th>うしろの動詞</th><th>もとの意味</th><th>「〜している」の感じ</th></tr>'+
+  '<tr><td>жат-</td><td>横になる</td><td><b>いま</b>している最中（いちばんよく使う）</td></tr>'+
+  '<tr><td>жүр-</td><td>歩く</td><td><b>最近・このごろ</b>くり返ししている</td></tr>'+
+  '<tr><td>отур-</td><td>座る</td><td>座ったまま・腰をすえて、しばらく続けている</td></tr>'+
+  '<tr><td>тур-</td><td>立つ</td><td>その場で、しばらく続けている（待つ・見るなど）</td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Азыр тамак жасап жатам.</b><span>いま 料理を 作って います。</span></li>'+
+  '<li><b>Акыркы убакта кыргыз тилин үйрөнүп жүрөм.</b><span>最近 キルギス語を 学んで います。</span></li>'+
+  '<li><b>Атам гезит окуп отурат.</b><span>父は 新聞を 読んで います。（座って）</span></li>'+
+  '<li><b>Мен сени күтүп турам.</b><span>私は きみを 待って います。</span></li></ul>'+
+  '<p class="p72-eg">жасап жатам ＝ жаса-（作る）＋ -п（〜して）＋ жат-（横になる）＋ -ам（私は〜する）。<br>「だれが」の語尾は、<b>うしろの動詞</b>（жат-）につけます。前の動詞（жасап）の形はいつも同じです。</p>'+
+  '<h4>なぜ жат- なのか</h4><p>もとは「〜しながら横になっている」という言い方でした。「その状態のまま続いている」という意味だけが残り、今では立って料理をしていても жатам と言います。日本語の「〜して<b>いる</b>」の「いる」も、もとは「存在する」という意味の言葉なので、考え方はよく似ています。</p>'+
+  '<h4>過去の「〜していた」</h4><p>うしろの動詞を過去形にします：<b>окуп жаттым</b>（読んでいました）、<b>иштеп жүрдүм</b>（そのころ働いていました）。</p>'+
+  '<ul class="p72-ex"><li><b>Кечээ саат алтыда эмне кылып жаттың?</b><span>昨日 6時に 何を して いたの？</span></li></ul>'+
+  '<p class="p72-n">まちがえやすい所：「最近キルギス語を学んでいる」を <b>үйрөнүп жатам</b> と言っても通じますが、「ちょうど今、教科書を開いて学んでいる最中」に聞こえます。何週間も続けていることは <b>жүрөм</b> がぴったりです。</p>'+
+  '<h4>否定「〜していない」</h4><p>うしろの動詞に -ба をつけます：<b>иштеп жаткан жокмун</b>（いまは働いていません）がよく使われます。くわしくは「いろいろな過去」の章の -ган жок を見てください。</p>'},
+
+ {id:"kfut",lv:"B1",t:"「〜するつもり」「〜するだろう」 -макчы／-ар",s:"予定・決心・見込みを言い分けます。",u:[22],b:
+  '<h4>3つの「未来」</h4><p>A1 で習った <b>барам</b>（行きます）は、決まった予定にも習慣にも使える基本の形です。B1 では、気持ちや確かさの度合いで次の2つを足します。</p>'+
+  '<table class="p72-t"><tr><th>形</th><th>意味</th><th>例</th></tr>'+
+  '<tr><td>-а／-й ＋語尾</td><td>〜します（予定・習慣）</td><td>бар<em>ам</em></td></tr>'+
+  '<tr><td>-макчы ＋語尾</td><td>〜する<b>つもり</b>です（自分で決めたこと）</td><td>бар<em>макчы</em>мын</td></tr>'+
+  '<tr><td>-ар／-р ＋語尾</td><td>〜する<b>だろう</b>（見込み・推量）</td><td>кел<em>ер</em></td></tr></table>'+
+  '<h4>-макчы：「〜するつもり」</h4><p>語幹に -макчы をつけ、そのあとに「私は〜です」の -мын などをつけます。母音調和で -мекчи／-мокчу／-мөкчү にも変わります。</p>'+
+  '<ul class="p72-ex"><li><b>Мен жайында Ысык-Көлгө бармакчымын.</b><span>私は 夏に イシク・クルへ 行く つもりです。</span></li>'+
+  '<li><b>Биз жаңы үй сатып алмакчыбыз.</b><span>私たちは 新しい 家を 買う つもりです。</span></li>'+
+  '<li><b>Эмне кылмакчысыз?</b><span>（あなたは）何を する つもりですか。</span></li></ul>'+
+  '<p class="p72-eg">бармакчымын ＝ бар-（行く）＋ -макчы（するつもり）＋ -мын（私は〜です）。<br>「つもり」は名詞のようにふるまうので、「学生です」の студентмин と同じ語尾がつきます。</p>'+
+  '<h4>-ар：「〜するだろう」</h4><p>子音で終わる語幹には -ар（-ер／-ор／-өр）、母音で終わる語幹には -р をつけます。「たぶん」の <b>балким</b> といっしょによく使います。否定は <b>-бас</b>（〜しないだろう）です。</p>'+
+  '<ul class="p72-ex"><li><b>Балким, ал эртең келер.</b><span>たぶん 彼は 明日 来る でしょう。</span></li>'+
+  '<li><b>Бүгүн жамгыр жаабас.</b><span>今日は 雨は 降らない でしょう。</span></li></ul>'+
+  '<p class="p72-n">なぜ使い分けるのか：бармакчымын は「自分で決めた」、барам は「そうする予定」、барар は「そうなりそう」。日本語でも「行きます」「行くつもりです」「行くでしょう」を言い分けるのと同じです。相手の予定をたずねるときは <b>-макчысыз?</b>（〜するつもりですか）が自然でていねいです。</p>'},
+
+ {id:"kpst",lv:"B1",t:"いろいろな過去：-ган・-чу・-ыптыр",s:"「〜したことがある」「よく〜したものだ」「〜していたんだ」。",u:[23],b:
+  '<h4>A2 の過去形 -ды とのちがい</h4><p><b>бардым</b>（行きました）は、自分で見て覚えている「その時のできごと」です。B1 では、ほかに3つの過去を使い分けます。</p>'+
+  '<table class="p72-t"><tr><th>形</th><th>意味</th><th>例</th></tr>'+
+  '<tr><td>-ган ＋語尾</td><td>〜したことがある・〜してある（経験・結果）</td><td>бар<em>ган</em>мын</td></tr>'+
+  '<tr><td>-чу ＋語尾</td><td>（昔）よく〜したものだ（くり返し）</td><td>сүз<em>чү</em>мүн</td></tr>'+
+  '<tr><td>-ыптыр</td><td>〜していたんだ・〜したらしい（あとで気づいた・聞いた）</td><td>кел<em>иптир</em></td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Мен Ошко эки жолу баргамын.</b><span>私は オシュへ 2回 行った ことが あります。</span></li>'+
+  '<li><b>Бала кезимде көлдө көп сүзчүмүн.</b><span>子どもの ころ 湖で よく 泳いだ ものです。</span></li>'+
+  '<li><b>Ал Японияда жашаган экен.</b><span>彼は 日本に 住んで いた そうです。</span></li>'+
+  '<li><b>Карасам, кар жаап калыптыр.</b><span>見たら、 雪が 降って いたんです。</span></li></ul>'+
+  '<p class="p72-eg">баргамын は барганмын の話し言葉の形です（-ган＋-мын の н が落ちる）。書くときは барганмын、話すときは баргамын がよく使われます。</p>'+
+  '<h4>「〜しなかった」は -ган жок</h4><p>会話では、過去の否定に <b>-ган жок</b> をよく使います。「〜したことが無い」という言い方です。</p>'+
+  '<ul class="p72-ex"><li><b>Мен кечээ жумушка барган жокмун.</b><span>私は 昨日 仕事に 行きません でした。</span></li>'+
+  '<li><b>Ал телефон алган жок.</b><span>彼は 電話に 出ません でした。</span></li></ul>'+
+  '<p class="p72-n">なぜ -ыптыр と -ган экен があるのか：キルギス語は「自分で見たこと」と「あとで知ったこと・人から聞いたこと」を形で分けます。ニュースや昔話は -ган экен／-ыптыр で語られます。日本語の「〜したそうだ」「〜していたんだ」に当たります。自分で見たことに使うと「人ごとのよう」に聞こえるので注意しましょう。</p>'},
+
+ {id:"kconv",lv:"B1",t:"文をつなぐ：-ып・-ганда・-гандан кийин・-гыча",s:"「〜して」「〜したとき」「〜したあと」「〜するまで」。",u:[24],b:
+  '<h4>日本語の「〜して」「〜したとき」に当たる語尾</h4><p>キルギス語では、2つの文を「そして」でつながず、<b>前の動詞に語尾をつけて</b>つなぎます。日本語の「帰って、食べた」と同じ並び方です。</p>'+
+  '<table class="p72-t"><tr><th>語尾</th><th>意味</th><th>例</th></tr>'+
+  '<tr><td>-ып／-п</td><td>〜して（順番・方法）</td><td>кел<em>ип</em></td></tr>'+
+  '<tr><td>-ганда</td><td>〜したとき・〜すると</td><td>кел<em>генде</em></td></tr>'+
+  '<tr><td>-гандан кийин</td><td>〜したあとで</td><td>же<em>генден кийин</em></td></tr>'+
+  '<tr><td>-ардан мурун</td><td>〜する前に</td><td>укта<em>ардан мурун</em></td></tr>'+
+  '<tr><td>-гыча</td><td>〜するまで</td><td>кел<em>гиче</em></td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Үйгө келип, тамак жедим.</b><span>家に 帰って、 ごはんを 食べました。</span></li>'+
+  '<li><b>Үйгө жеткенде, сага чалам.</b><span>家に 着いたら、 きみに 電話します。</span></li>'+
+  '<li><b>Тамак жегенден кийин, сейилдөөгө чыгабыз.</b><span>食事を した あとで、 散歩に 出ます。</span></li>'+
+  '<li><b>Уктаардан мурун китеп окуйм.</b><span>寝る 前に 本を 読みます。</span></li>'+
+  '<li><b>Сен келгиче күтөм.</b><span>きみが 来る まで 待ちます。</span></li></ul>'+
+  '<p class="p72-eg">келгенде ＝ кел-（来る）＋ -ген（〜した）＋ -де（〜で・〜に＝位格）。<br>「来た時<b>に</b>」の「に」が、場所の語尾 -да／-де と同じものです。</p>'+
+  '<h4>なぜ「だれが」の語尾がつかないのか</h4><p>-ып・-ганда のついた動詞は文の途中なので、「だれが」の語尾はつけません。だれがするかは、<b>文の最後の動詞</b>が決めます。日本語の「帰って、食べ<b>ました</b>」で「ました」が最後にしか来ないのと同じです。</p>'+
+  '<p class="p72-n">まちがえやすい所：「〜する前に」は -ганга чейин ではなく <b>-ардан мурун</b>（または -уудан мурун）です。-гыча は「〜するまでずっと」、-гандан кийин は「〜し終わってから」です。</p>'},
+
+ {id:"kcond",lv:"B1",t:"「もし〜なら」「〜しても」 -са・-са да",s:"条件・ゆずる気持ち・「〜だったらいいのに」。",u:[25],b:
+  '<h4>-са ＋「だれが」の短い語尾</h4><p>「もし〜なら・〜したら」は、語幹に <b>-са</b>（-се／-со／-сө）をつけ、そのあとに過去形と同じ短い語尾（-м／-ң／-ңыз／-к）をつけます。文の頭に <b>эгер</b>（もし）を置くと、条件だとすぐ分かります。</p>'+
+  '<table class="p72-t"><tr><th>だれが</th><th>кел-（来る）</th><th>бар-（行く）</th></tr><tr><td>мен</td><td>кел<em>сем</em></td><td>бар<em>сам</em></td></tr><tr><td>сен</td><td>кел<em>сең</em></td><td>бар<em>саң</em></td></tr><tr><td>сиз</td><td>кел<em>сеңиз</em></td><td>бар<em>саңыз</em></td></tr><tr><td>ал</td><td>кел<em>се</em></td><td>бар<em>са</em></td></tr><tr><td>биз</td><td>кел<em>сек</em></td><td>бар<em>сак</em></td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Эгер убактым болсо, сага жардам берем.</b><span>もし 私の時間が あれば、 きみに 手伝います。</span></li>'+
+  '<li><b>Жамгыр жааса, үйдө калабыз.</b><span>雨が 降ったら、 家に 残ります。</span></li></ul>'+
+  '<h4>-са да：「〜しても」</h4><p>-са のうしろに <b>да</b>（〜も）を置くと「たとえ〜しても」になります。日本語の「〜して<b>も</b>」の「も」とそっくりです。</p>'+
+  '<ul class="p72-ex"><li><b>Жамгыр жааса да, барам.</b><span>雨が 降っても、 行きます。</span></li>'+
+  '<li><b>Кымбат болсо да, сатып алам.</b><span>高くても、 買います。</span></li></ul>'+
+  '<h4>「〜だったら…したのに」「〜だったらいいのに」</h4><p>本当ではないことは、うしろの動詞を <b>-мак</b>＋語尾にします：<b>Убактым болсо, бармакмын.</b>（時間があったら行ったのに）。願いは <b>-са экен</b> です。</p>'+
+  '<ul class="p72-ex"><li><b>Эртең күн ачык болсо экен.</b><span>明日 晴れたら いいなあ。</span></li></ul>'+
+  '<p class="p72-n">なぜ болсо がよく出るのか：「ある・なる」の бол- に -со がついた形で、「〜があれば」「〜なら」の意味の何にでも使えます（母音調和で -са が -со になる）。Убактым болсо（時間があれば）、керек болсо（必要なら）は丸ごと覚えましょう。否定は -ба＋са：<b>барбасаң</b>（きみが行かなければ）。</p>'},
+
+ {id:"kaux",lv:"B1",t:"気持ちを足す動詞：-ып көр・-ып кой・-ып кал など",s:"「〜してみる」「〜しておく」「〜してしまう」「〜し終える」。",u:[26],b:
+  '<h4>-ып のうしろの動詞が意味を足す</h4><p>「進行形」の章と同じく、-ып のうしろの動詞が「おまけの意味」を足します。日本語の「〜して<b>みる</b>」「〜して<b>おく</b>」「〜して<b>しまう</b>」とよく似ています。</p>'+
+  '<table class="p72-t"><tr><th>うしろの動詞</th><th>もとの意味</th><th>足す意味</th><th>例</th></tr>'+
+  '<tr><td>көр-</td><td>見る</td><td>〜してみる</td><td>жеп <em>көрүңүз</em></td></tr>'+
+  '<tr><td>кой-</td><td>置く</td><td>〜しておく</td><td>алып <em>койдум</em></td></tr>'+
+  '<tr><td>кал-</td><td>残る</td><td>〜してしまう・〜するようになる</td><td>уктап <em>калдым</em></td></tr>'+
+  '<tr><td>бүт-</td><td>終わる</td><td>〜し終える</td><td>жазып <em>бүттүм</em></td></tr>'+
+  '<tr><td>бер-</td><td>あげる</td><td>（だれかのために）〜してあげる・くれる</td><td>айтып <em>бериңиз</em></td></tr>'+
+  '<tr><td>ал-</td><td>取る</td><td>（自分のために）〜しておく・〜して取る</td><td>жазып <em>алдым</em></td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Бул тамакты жеп көрүңүз.</b><span>この 料理を 食べて みて ください。</span></li>'+
+  '<li><b>Билетти мурун алып койдум.</b><span>切符を 先に 買って おきました。</span></li>'+
+  '<li><b>Китеп окуп отуруп, уктап калдым.</b><span>本を 読んで いて、 寝て しまいました。</span></li>'+
+  '<li><b>Катты жазып бүттүм.</b><span>手紙を 書き 終えました。</span></li>'+
+  '<li><b>Телефон номериңизди жазып алайын.</b><span>あなたの 電話番号を メモ させて ください。</span></li></ul>'+
+  '<p class="p72-eg">алып койдум ＝ ал-（取る・買う）＋ -ып ＋ кой-（置く）＋ -дум（私は〜した）。<br>買って、どこかに「置いておいた」＝買っておいた、という流れです。</p>'+
+  '<p class="p72-n">まちがえやすい所：уктап калдым は「寝ることになった＝つい寝てしまった」です。同じ кал- でも、кыргызча сүйлөп калды は「キルギス語を話すようになった（できるようになった）」です。前後の流れで「しまう」か「ようになる」かを読みましょう。жазып алайын の -айын は「〜しよう（私が）」の形です。</p>'},
+
+ {id:"kneed",lv:"B1",t:"「〜しなければ」「〜かもしれない」「〜にちがいない」",s:"керек・мүмкүн・тийиш で、必要・可能性・推量を言う。",u:[27],b:
+  '<h4>「〜しなければならない」：-ышым керек</h4><p>A2 でも少し出てきた形です。動詞に「〜すること」の <b>-ыш</b> をつけ、さらに「だれの」の語尾（-ым 私の・-ың きみの・-ыңыз あなたの・-ы 彼の）をつけてから <b>керек</b>（必要だ）を置きます。直訳は「私の行くことが必要だ」です。</p>'+
+  '<table class="p72-t"><tr><th>だれが</th><th>бар-（行く）</th><th>иште-（働く）</th></tr><tr><td>мен</td><td>бар<em>ышым</em> керек</td><td>иште<em>шим</em> керек</td></tr><tr><td>сен</td><td>бар<em>ышың</em> керек</td><td>иште<em>шиң</em> керек</td></tr><tr><td>сиз</td><td>бар<em>ышыңыз</em> керек</td><td>иште<em>шиңиз</em> керек</td></tr><tr><td>ал</td><td>бар<em>ышы</em> керек</td><td>иште<em>ши</em> керек</td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Мен эртең эрте турушум керек.</b><span>私は 明日 早く 起きなければ なりません。</span></li>'+
+  '<li><b>Сен дарыгерге көрүнүшүң керек.</b><span>きみは 医者に 診て もらわなければ だめだよ。</span></li>'+
+  '<li><b>Бул жерде тамеки тартпашыңыз керек.</b><span>ここで たばこを 吸っては いけません。</span></li></ul>'+
+  '<p class="p72-eg">тартпашыңыз ＝ тарт-（吸う）＋ -па（〜しない）＋ -ш（〜こと）＋ -ыңыз（あなたの）。「吸わないことが必要」＝吸ってはいけない。</p>'+
+  '<h4>「〜かもしれない」：-ышы мүмкүн</h4><p>同じ「〜すること」の形に <b>мүмкүн</b>（ありうる）を置きます。</p>'+
+  '<ul class="p72-ex"><li><b>Ал бүгүн кечигиши мүмкүн.</b><span>彼は 今日 遅れる かもしれません。</span></li></ul>'+
+  '<h4>「〜にちがいない・〜だろう」：-са керек</h4><p>керек は「必要だ」のほかに、「〜のはずだ」という推量にも使います。そのときは <b>-са керек</b>（-се／-со керек）の形です。</p>'+
+  '<ul class="p72-ex"><li><b>Ал азыр үйдө болсо керек.</b><span>彼は いま 家に いる はずです。</span></li></ul>'+
+  '<h4>規則や義務：-ууга тийиш</h4><p>書類や決まりごとでは <b>-ууга тийиш</b>（〜する義務がある）もよく見ます：<b>Ар бир жолоочу билет алууга тийиш.</b>（乗客はみな切符を買わなければならない）。</p>'+
+  '<p class="p72-n">まちがえやすい所：керек の前の動詞は「〜すること」の形です。<b>барам керек</b> のように「〜します」の形を入れると誤りです。また「だれの」の語尾を忘れると、барыш керек（〔一般に〕行く必要がある）という、人を決めない言い方になります。</p>'},
+
+ {id:"kpart",lv:"B1",t:"名詞をくわしくする：-ган・-а турган",s:"「私が読んだ本」「明日行く場所」を1語で作る。",u:[28],b:
+  '<h4>日本語と同じ順番で「〜した＋名詞」</h4><p>日本語では「私が<b>読んだ</b>本」のように、名詞の前に文を置いて説明します。キルギス語も<b>まったく同じ順番</b>です。英語の which や that のような言葉はいりません。</p>'+
+  '<table class="p72-t"><tr><th>形</th><th>意味</th><th>例</th></tr>'+
+  '<tr><td>-ган</td><td>〜した（過去）・〜している</td><td>мен оку<em>ган</em> китеп（私が読んだ本）</td></tr>'+
+  '<tr><td>-а турган／-й турган</td><td>〜する（これから・ふだん）</td><td>эртең бар<em>а турган</em> жер（明日行く場所）</td></tr>'+
+  '<tr><td>-баган</td><td>〜していない・〜しなかった</td><td>мен көр<em>бөгөн</em> кино（私が見ていない映画）</td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Кечээ келген киши менин агам.</b><span>昨日 来た 人は 私の 兄です。</span></li>'+
+  '<li><b>Сен берген китепти окуп бүттүм.</b><span>きみが くれた 本を 読み 終えました。</span></li>'+
+  '<li><b>Эртең бара турган жерибиз алыс.</b><span>私たちが 明日 行く 場所は 遠いです。</span></li>'+
+  '<li><b>Бул мен көрбөгөн кино.</b><span>これは 私が 見て いない 映画です。</span></li></ul>'+
+  '<p class="p72-eg">келген ＝ кел-（来る）＋ -ген（〜した）。うしろの киши（人）を説明しています。<br>-ган も母音調和で -ген／-гон／-гөн、к・п・с・т・ч・ш のあとは -кан／-кен になります（иштеген、ичкен）。</p>'+
+  '<h4>「〜が」はそのままか「〜の」</h4><p>説明の文の中の主語は、そのまま（<b>мен</b> окуган китеп）でも、「〜の」と所有の語尾をつけても（<b>менин</b> окуган китеб<b>им</b>）言えます。初めは「そのまま」で十分です。</p>'+
+  '<p class="p72-n">なぜ -ган がよく出るのか：-ган は「〜した人・もの」という名詞にもなり、「いろいろな過去」の章の барганмын（行ったことがある）や、「〜したとき」の келгенде にも使われます。1つの形がいろいろな文の部品になるので、B1 でいちばん大事な語尾の1つです。</p>'},
+
+ {id:"kverbn",lv:"B1",t:"「〜すること」：-уу・-ыш・-ганын",s:"動詞を名詞にして、「〜するのが好き」「〜したことを知っている」。",u:[29],b:
+  '<h4>単語帳の動詞の形 -уу は「〜すること」</h4><p>単語帳の動詞は <b>окуу</b>（読む）、<b>сүзүү</b>（泳ぐ）のように -уу／-үү で終わっています。これは本当は「読むこと」「泳ぐこと」という<b>名詞の形</b>です。だから、名詞と同じように語尾がつきます。</p>'+
+  '<ul class="p72-ex"><li><b>Китеп окуу пайдалуу.</b><span>本を 読む ことは 役に 立ちます。</span></li>'+
+  '<li><b>Мага сүзүү жагат.</b><span>私は 泳ぐ ことが 好きです。（私に 泳ぐ ことが 気に入る）</span></li>'+
+  '<li><b>Кыргызча сүйлөөнү үйрөнүп жатам.</b><span>キルギス語を 話す ことを 学んで います。</span></li></ul>'+
+  '<p class="p72-eg">сүйлөөнү ＝ сүйлөө（話すこと）＋ -нү（〜を）。名詞の китепти（本を）と同じ「を」の語尾です。</p>'+
+  '<h4>だれがするかを言うときは -ыш ＋「だれの」</h4><p>「<b>彼が</b>来ること」のように人を決めるときは、-ыш に所有の語尾をつけます：<b>анын келиши</b>（彼が来ること）。「〜しなければ」の章の -ышым керек と同じ形です。</p>'+
+  '<h4>「〜したことを」：-ганын／-ганды</h4><p>「彼が来た<b>ことを</b>知らない」のように、過去のできごとを丸ごと「を」で受けるときは、-ган に「だれの」の語尾と「を」をつけます。</p>'+
+  '<ul class="p72-ex"><li><b>Анын келгенин билбейм.</b><span>彼が 来た ことを 知りません。</span></li>'+
+  '<li><b>Сенин ооруп калганыңды уктум.</b><span>きみが 病気に なった ことを 聞きました。</span></li></ul>'+
+  '<p class="p72-n">なぜ「好き」が мага（私に）なのか：жагуу は「気に入る」という動詞で、好きなもの（сүзүү）が主語、好きな人は「〜に」（мага）で表します。日本語の「私<b>は</b>泳ぐの<b>が</b>好き」の「が」が主語になる感覚と近いです。</p>'},
+
+ {id:"kspeech",lv:"B1",t:"人の言葉を伝える：деп・деген",s:"「〜と言った」「〜と思う」「〜という」。",u:[30],b:
+  '<h4>деп は日本語の「〜と」</h4><p>言ったこと・思ったことのうしろに <b>деп</b> を置き、そのあとに「言う・思う・聞く」の動詞を続けます。деп はもとは「言って」という意味の形です。</p>'+
+  '<ul class="p72-ex"><li><b>Ал эртең келем деди.</b><span>彼は 明日 来ると 言いました。</span></li>'+
+  '<li><b>Бул туура деп ойлойм.</b><span>これは 正しいと 思います。</span></li>'+
+  '<li><b>Кайда барасың деп сурады.</b><span>どこへ 行くのかと たずねました。</span></li></ul>'+
+  '<h4>なぜ келем（私は来る）のままなのか</h4><p>キルギス語では、人の言葉を<b>言ったときの形のまま</b>伝えます。彼が「（私は）明日来ます＝келем」と言ったので、伝えるときも келем です。英語のように he will come と言いかえません。日本語の「明日来る<b>と</b>言った」も、言葉をほぼそのまま「と」で包むので、感覚は近いです。</p>'+
+  '<p class="p72-eg">直接の言葉（「」）と、деп でつないだ文は、ほとんど同じ形になります：Ал: «Эртең келем», — деди. ＝ Ал эртең келем деди.</p>'+
+  '<h4>деген：「〜という」</h4><p>名前や内容を説明するときは <b>деген</b>（〜という）を名詞の前に置きます。</p>'+
+  '<ul class="p72-ex"><li><b>Айгүл деген кыз келди.</b><span>アイグルと いう 女の子が 来ました。</span></li>'+
+  '<li><b>Бул сөз эмнени билдирет?</b><span>この 言葉は 何を 意味しますか。</span></li></ul>'+
+  '<h4>「〜しようと思って」も деп</h4><p>「〜しよう」の形（-айын・-алы）＋ деп で、目的や考えを表します。</p>'+
+  '<ul class="p72-ex"><li><b>Китеп алайын деп дүкөнгө бардым.</b><span>本を 買おうと 思って 店に 行きました。</span></li></ul>'+
+  '<p class="p72-n">まちがえやすい所：деп を落とすと、だれの言葉か分からなくなります。また「〜と言った」は <b>деди</b>（言った）が多いですが、「〜と言っている」は <b>дейт</b>、「〜と言われている・〜だそうだ」は <b>дешет</b>（彼らが言う）です。</p>'},
+
+ {id:"kpurp",lv:"B1",t:"「〜するために」「〜なので」 -уу үчүн・-гандыктан",s:"目的と理由を、文の前のほうで言う。",u:[31],b:
+  '<h4>目的：-уу үчүн（〜するために）</h4><p>「〜すること」の形 -уу のうしろに <b>үчүн</b>（〜のために）を置きます。だれがするかを言うときは -ыш＋所有の語尾＋үчүн です。</p>'+
+  '<ul class="p72-ex"><li><b>Кыргызча үйрөнүү үчүн Бишкекке келдим.</b><span>キルギス語を 学ぶ ために ビシュケクへ 来ました。</span></li>'+
+  '<li><b>Сен түшүнүшүң үчүн жай сүйлөйм.</b><span>きみが 分かる ように ゆっくり 話します。</span></li></ul>'+
+  '<h4>理由：-гандыктан（〜なので）</h4><p>-ган（〜した）に「〜なので」の <b>-дыктан</b> をつけます。今のことでも過去のことでも使えます。</p>'+
+  '<ul class="p72-ex"><li><b>Ооруп калгандыктан, жумушка барган жокмун.</b><span>病気に なったので、 仕事に 行きませんでした。</span></li>'+
+  '<li><b>Жол алыс болгондуктан, такси алдык.</b><span>道が 遠かったので、 タクシーに 乗りました。</span></li></ul>'+
+  '<p class="p72-eg">болгондуктан ＝ бол-（ある・なる）＋ -гон（〜した）＋ -дуктан（〜なので）。母音調和で -дыктан が -дуктан になっています。</p>'+
+  '<h4>A2 の анткени・ошондуктан とのちがい</h4><p><b>анткени</b>（なぜなら）は理由を<b>あと</b>に言い、<b>-гандыктан</b> は理由を<b>先</b>に言います。日本語の「〜なので、…」と同じ順番なのは -гандыктан のほうです。</p>'+
+  '<table class="p72-t"><tr><th>理由が先</th><th>理由があと</th></tr><tr><td>Ооругандыктан, келген жокмун.</td><td>Келген жокмун, анткени ооруп калдым.</td></tr></table>'+
+  '<p class="p72-n">まちがえやすい所：「〜するために」の үчүн の前は「〜すること」の形（үйрөнүү）です。「〜します」の形（үйрөнөм）を入れないようにしましょう。үчүн は名詞にもつきます：сен үчүн（きみのために）。</p>'},
+
+ {id:"kvoice",lv:"B1",t:"「〜される」「〜させる」「〜し合う」 -ыл・-дыр・-ыш",s:"動詞の芯に語尾をはさんで、意味の向きを変える。",u:[32],b:
+  '<h4>語幹と人の語尾の間にはさむ</h4><p>キルギス語では、動詞の語幹のすぐうしろに短い語尾をはさむと、「される」「させる」「し合う」に変わります。そのうしろは、ふつうの動詞と同じ語尾です。日本語の「書<b>か</b>れる」「書<b>か</b>せる」とよく似たしくみです。</p>'+
+  '<table class="p72-t"><tr><th>はさむ語尾</th><th>意味</th><th>例</th></tr>'+
+  '<tr><td>-ыл（л のあとは -ын、母音のあとは -л）</td><td>〜される（受け身）</td><td>жаз-ыл-ат（書かれる）、ач-ыл-ат（開く）</td></tr>'+
+  '<tr><td>-дыр／-тыр、-т、-гыз</td><td>〜させる・〜してもらう（使役）</td><td>кырк-тыр-дым（切ってもらった）、укта-т-тым（寝かせた）</td></tr>'+
+  '<tr><td>-ыш／-ш</td><td>いっしょに〜する・〜し合う</td><td>сүйлө-ш-түк（話し合った）、көр-үш-өбүз（会いましょう）</td></tr></table>'+
+  '<ul class="p72-ex"><li><b>Дүкөн саат тогузда ачылат.</b><span>店は 9時に 開きます。</span></li>'+
+  '<li><b>Бул китеп кыргыз тилинде жазылган.</b><span>この 本は キルギス語で 書かれて います。</span></li>'+
+  '<li><b>Кечээ чачымды кырктырдым.</b><span>昨日 （私の）髪を 切って もらいました。</span></li>'+
+  '<li><b>Апам баланы уктатты.</b><span>母は 子どもを 寝かせました。</span></li>'+
+  '<li><b>Биз телефон аркылуу сүйлөштүк.</b><span>私たちは 電話で 話し合いました。</span></li></ul>'+
+  '<h4>なぜ「髪を切ってもらった」が「させる」の形なのか</h4><p>キルギス語では、床屋さんに髪を切ってもらうのも「（床屋に）切らせた」と使役で言います。自分で切ったなら кырктым、人に頼んだなら кырктырдым です。日本語では「切って<b>もらった</b>」と言うところなので、ここがいちばんずれる所です。</p>'+
+  '<p class="p72-n">店が「開く」ачылат も受け身の形です（ач-＝開ける、ачыл-＝開けられる→開く）。「だれがするか」を言わないとき、キルギス語は受け身をよく使います。</p>'}
+];
+
+/* ---------- 章ごとの練習問題：[文（＿が答え）, 訳, 正解, まちがい2つ, 理由] ---------- */
+var P130_Q={
+kprog:[
+ ["Азыр тамак жасап ＿.","いま料理を作っています。","жатам",["жүрөм","жаттым"],"「いま目の前でしている最中」は -ып жат-。私なので -ам。жүрөм は「最近ずっと」、жаттым は「していた（過去）」です。"],
+ ["Акыркы убакта кыргызча үйрөнүп ＿.","最近キルギス語を学んでいます。","жүрөм",["жатасың","турат"],"何週間も続けている「このごろ〜している」は жүр-（歩く）。主語は私なので жүрөм。"],
+ ["Мен сени ＿ турам.","私はきみを待っています。","күтүп",["күтөм","күткөн"],"姿勢の動詞の前の動詞は、いつも -ып の形。だれがの語尾はうしろの турам につきます。"],
+ ["Кечээ саат алтыда эмне кылып ＿?","昨日6時に何をしていたの？","жаттың",["жатасың","жүрөсүң"],"「昨日」なので過去。жат- を過去形にして、相手（きみ）なので -тың。"],
+ ["Атам гезит окуп ＿.","父は新聞を読んでいます。","отурат",["отурам","отурдум"],"座って続けているので отур-。父＝彼なので -ат。отурам は「私が」、отурдум は過去です。"],
+ ["Биз азыр сабак ＿ жатабыз.","私たちはいま授業を受けています。","окуп",["окуйбуз","окуган"],"жат- の前は -ып の形。оку- は母音で終わるので -п だけをつけて окуп。"],
+ ["Алар Бишкекте иштеп ＿.","彼らは（このごろ）ビシュケクで働いています。","жүрүшөт",["жүрөм","жатам"],"「このごろ」なので жүр-。主語が彼ら（алар）なので -үшөт。"],
+ ["Ал телефон менен сүйлөшүп ＿.","彼は電話で話しています（いま）。","жатат",["жатам","жатабыз"],"いまの最中なので жат-。主語は彼（ал）なので -ат。"]],
+kfut:[
+ ["Мен жайында Ысык-Көлгө ＿.","私は夏にイシク・クルへ行くつもりです。","бармакчымын",["бардым","барбас"],"「〜するつもり」は -макчы ＋「私は〜です」の -мын。бардым は過去、барбас は「行かないだろう」。"],
+ ["Биз жаңы үй сатып ＿.","私たちは新しい家を買うつもりです。","алмакчыбыз",["алмакчымын","алдык"],"主語が私たち（биз）なので -макчы＋-быз。алмакчымын は「私は」、алдык は「買った」。"],
+ ["Эмне ＿?","（あなたは）何をするつもりですか。","кылмакчысыз",["кыласың","кылдыңыз"],"相手の予定をていねいにたずねるときは -макчы＋сыз。кыласың はくだけた「する？」、кылдыңыз は過去。"],
+ ["Балким, ал эртең ＿.","たぶん彼は明日来るでしょう。","келер",["келди","келбейт"],"見込みの「〜だろう」は -ар／-ер。балким（たぶん）といっしょによく使います。"],
+ ["Бүгүн жамгыр ＿.","今日は雨は降らないでしょう。","жаабас",["жаады","жаайт"],"「〜しないだろう」は -бас。жаады は「降った」、жаайт は「降る」です。"],
+ ["Эртең мен сага ＿.","明日きみに電話するつもりだ。","чалмакчымын",["чалдым","чалган"],"自分で決めた予定なので -макчы＋-мын。"],
+ ["Ал келерки жылы ＿.","彼は来年結婚するつもりです。","үйлөнмөкчү",["үйлөндү","үйлөнөр"],"自分で決めた予定は -макчы。үйлөн- の ө に合わせて -мөкчү。үйлөнөр は「結婚するだろう」。"],
+ ["Мен бул китепти окуп ＿.","この本を読み終えるつもりです。","бүтмөкчүмүн",["бүттүм","бүтөт"],"бүт-（終わる）に -мөкчү（つもり）＋-мүн（私は）。ү のあとなので -макчы が -мөкчү に。"]],
+kpst:[
+ ["Мен Ошко эки жолу ＿.","私はオシュへ2回行ったことがあります。","баргамын",["бардым","барчумун"],"「〜したことがある（経験）」は -ган＋-мын（話し言葉で баргамын）。бардым は1回のできごと、барчумун は「よく行ったものだ」。"],
+ ["Бала кезимде көлдө көп ＿.","子どものころ湖でよく泳いだものです。","сүзчүмүн",["сүздүм","сүзгөмүн"],"昔くり返したことは -чу＋語尾。ү の語なので -чүмүн。"],
+ ["Ал Японияда жашаган ＿.","彼は日本に住んでいたそうです。","экен",["эле","болду"],"人から聞いた・あとで知ったことは -ган экен。"],
+ ["Мен кечээ жумушка барган ＿.","私は昨日仕事に行きませんでした。","жокмун",["эмесмин","жокпуз"],"会話の過去の否定は -ган жок＋語尾。私なので жокмун。жокпуз は「私たちは」。"],
+ ["Ал телефон ＿ жок.","彼は電話に出ませんでした。","алган",["алды","алат"],"-ган жок の形なので、前は -ган。"],
+ ["Карасам, кар жаап ＿.","見たら、雪が降っていたんです。","калыптыр",["калды","калат"],"見て初めて気づいたことは -ыптыр。калды は自分で見ていたときの「降ってしまった」。"],
+ ["Сиз Кыргызстанга мурун ＿?","あなたは以前キルギスに来たことがありますか。","келгенсизби",["келдиңизби","келесизби"],"「〜したことがありますか」は -ган＋-сиз＋-би。келдиңизби は「（あのとき）来ましたか」、келесизби は「来ますか」。"],
+ ["Атам мурун мектепте ＿.","父は昔、学校で働いていたものです。","иштечү",["иштеди","иштейт"],"昔のくり返し・習慣は -чу。иште- は母音で終わるので иштечү。"]],
+kconv:[
+ ["Үйгө ＿, тамак жедим.","家に帰って、ごはんを食べました。","келип",["келдим","келгиче"],"「〜して（順番）」は -ып。だれがの語尾は最後の жедим だけにつきます。"],
+ ["Үйгө ＿, сага чалам.","家に着いたら、きみに電話します。","жеткенде",["жетип","жеткиче"],"「〜したとき・〜したら」は -ганда。т のあとなので -кенде。"],
+ ["Тамак ＿ кийин, сейилдөөгө чыгабыз.","食事をしたあとで、散歩に出ます。","жегенден",["жегенде","жегиче"],"「〜したあとで」は -гандан кийин。кийин の前は -дан（〜から）の形。"],
+ ["Уктаардан ＿ китеп окуйм.","寝る前に本を読みます。","мурун",["кийин","чейин"],"「〜する前に」は -ардан мурун。кийин は「あとで」。"],
+ ["Сен ＿ күтөм.","きみが来るまで待ちます。","келгиче",["келгенде","келип"],"「〜するまで」は -гыча（母音調和で -гиче）。"],
+ ["Жумуштан ＿, дүкөнгө кирдим.","仕事から出て、店に寄りました。","чыгып",["чыкты","чыкса"],"順番の「〜して」は -ып。"],
+ ["Мен Бишкекке ＿, кыргызча билчү эмесмин.","ビシュケクに来たとき、キルギス語を知りませんでした。","келгенде",["келгенден кийин","келгиче"],"「〜したとき」は -ганда。"],
+ ["Сабак ＿ үйгө барба.","授業が終わるまで家に帰らないで。","бүткүчө",["бүткөндө","бүтүп"],"「〜するまで」は -гыча。бүт- の ү に合わせて -күчө。"]],
+kcond:[
+ ["Эгер убактым ＿, сага жардам берем.","もし時間があれば、きみに手伝います。","болсо",["болду","болот"],"「〜があれば」は бол-＋-со（母音調和で -са が -со）。"],
+ ["Жамгыр ＿ да, барам.","雨が降っても行きます。","жааса",["жаады","жаап"],"「〜しても」は -са да。"],
+ ["Эртең ＿, кино көрөлү.","明日（きみが）来たら、映画を見よう。","келсең",["келсем","келдиң"],"条件の -се のあとに、きみの語尾 -ң。келсем は「私が来たら」。"],
+ ["Кымбат болсо ＿, сатып алам.","高くても買います。","да",["деп","эле"],"-са のうしろに да（〜も）で「〜しても」。"],
+ ["Убактым болсо, ＿.","時間があったら行ったのに。","бармакмын",["барам","бардым"],"本当ではないことの結果は -мак＋語尾。"],
+ ["Эртең күн ачык болсо ＿.","明日晴れたらいいなあ。","экен",["керек","да"],"願いは -са экен。болсо керек は「晴れるはずだ」になります。"],
+ ["Сиз ＿, мен да барам.","あなたが行くなら、私も行きます。","барсаңыз",["барсам","бардыңыз"],"あなた（сиз）の条件は -саңыз。"],
+ ["Сен ＿, мен жалгыз барам.","きみが行かないなら、私ひとりで行く。","барбасаң",["барсаң","барбайсың"],"否定の条件は -ба＋-са＋語尾。"]],
+kaux:[
+ ["Бул тамакты жеп ＿.","この料理を食べてみてください。","көрүңүз",["коюңуз","калыңыз"],"「〜してみる」は -ып көр-。ていねいなお願いなので -үңүз。"],
+ ["Билетти мурун алып ＿.","切符を先に買っておきました。","койдум",["көрдүм","бүттүм"],"「〜しておく」は -ып кой-（置く）。"],
+ ["Китеп окуп отуруп, уктап ＿.","本を読んでいて、寝てしまいました。","калдым",["койдум","бердим"],"思わず「〜してしまった」は -ып кал-（残る）。"],
+ ["Катты жазып ＿.","手紙を書き終えました。","бүттүм",["калдым","көрдүм"],"「〜し終える」は -ып бүт-。"],
+ ["Жолду айтып ＿.","道を教えてください。","бериңизчи",["алыңызчы","коюңузчу"],"人のために「〜してくれる」は -ып бер-。"],
+ ["Телефон номериңизди жазып ＿.","あなたの電話番号をメモさせてください。","алайын",["берейин","көрөйүн"],"自分のために「書き取る」は -ып ал-。-айын は「〜しよう（私が）」。"],
+ ["Ал кыргызча жакшы сүйлөп ＿.","彼はキルギス語をよく話せるようになった。","калды",["койду","берди"],"кал- は「〜するようになった」の意味にもなります。"],
+ ["Бул көйнөктү кийип ＿.","このシャツを着てみて。","көр",["кой","кал"],"「〜してみて」（友だちに）は -ып көр（語幹だけ）。"]],
+kneed:[
+ ["Мен эртең эрте турушум ＿.","私は明日早く起きなければなりません。","керек",["мүмкүн","экен"],"「〜しなければならない」は -ышым керек。"],
+ ["Сен дарыгерге ＿ керек.","きみは医者に診てもらわないと。","көрүнүшүң",["көрүнөсүң","көрүнгөн"],"керек の前は「〜すること」の -ыш＋「きみの」-ың。"],
+ ["Ал бүгүн кечигиши ＿.","彼は今日遅れるかもしれません。","мүмкүн",["керек","экен"],"「〜かもしれない」は -ышы мүмкүн。"],
+ ["Ал азыр үйдө ＿ керек.","彼はいま家にいるはずです。","болсо",["болушу","болгон"],"推量の「〜のはずだ」は -са керек。болушу керек だと「いなければならない」。"],
+ ["Бул жерде тамеки ＿ керек.","ここでたばこを吸ってはいけません。","тартпашыңыз",["тартышыңыз","тартпайсыз"],"「〜してはいけない」は -баш＋語尾＋керек（しないことが必要）。"],
+ ["Биз саат бешке чейин ＿ керек.","私たちは5時までに着かなければなりません。","жетишибиз",["жетебиз","жеттик"],"私たちなので -ышыбыз（母音調和で -ишибиз）＋керек。"],
+ ["Ар бир жолоочу билет алууга ＿.","乗客はみな切符を買わなければなりません。","тийиш",["керекпи","мүмкүнбү"],"規則や義務は -ууга тийиш。"],
+ ["Мен барам керек.","この文はどこがまちがい？","барышым керек",["бардым керек","барсам керек"],"керек の前は「〜すること」＋だれの。「〜します」の барам は入れません。"]],
+kpart:[
+ ["Кечээ ＿ киши менин агам.","昨日来た人は私の兄です。","келген",["келди","келет"],"名詞の前で「〜した」と説明するときは -ган（母音調和で -ген）。"],
+ ["Сен ＿ китепти окуп бүттүм.","きみがくれた本を読み終えました。","берген",["бердиң","бересиң"],"「くれた本」は бер-＋-ген＋китеп。説明の文の中の動詞には人の語尾をつけません。"],
+ ["Эртең ＿ турган жерибиз алыс.","明日私たちが行く場所は遠い。","бара",["барган","барып"],"これからのことを説明するときは -а турган。"],
+ ["Бул мен ＿ кино.","これは私が見ていない映画です。","көрбөгөн",["көргөн","көрбөйм"],"「〜していない」は -баган（母音調和で -бөгөн）。"],
+ ["Мен ＿ мектеп ушул.","私が学んだ学校はこれです。","окуган",["окуйм","окудум"],"оку-＋-ган。名詞 мектеп の前で説明しています。"],
+ ["Сиз ＿ тамак абдан даамдуу.","あなたが作った料理はとてもおいしい。","жасаган",["жасадыңыз","жасайсыз"],"説明の部分は -ган の形だけ。"],
+ ["Кыргызча ＿ адам керек.","キルギス語を話せる人が必要です。","сүйлөй алган",["сүйлөйм","сүйлөдү"],"「〜できる人」も -ган で名詞の前に。сүйлөй ал-（話せる）＋-ган。"],
+ ["Иштеген жериңиз кайда?","この文の意味は？","あなたが働いている場所はどこですか",["あなたはどこで働きましたか","あなたの家はどこですか"],"иштеген жер（働いている場所）＋-иңиз（あなたの）。"]],
+kverbn:[
+ ["Китеп ＿ пайдалуу.","本を読むことは役に立ちます。","окуу",["окуйм","окуду"],"「〜すること」は単語帳の形 -уу そのまま。"],
+ ["Мага ＿ жагат.","私は泳ぐのが好きです。","сүзүү",["сүзөм","сүздүм"],"好きなもの（泳ぐこと）が主語。好きな人は мага（私に）。"],
+ ["Кыргызча ＿ үйрөнүп жатам.","キルギス語を話すことを学んでいます。","сүйлөөнү",["сүйлөө","сүйлөйм"],"「〜することを」なので -уу に「を」の -ну／-нү。"],
+ ["Анын ＿ билбейм.","彼が来たことを知りません。","келгенин",["келет","келди"],"「〜したことを」は -ган＋「彼の」-и＋「を」-н。"],
+ ["Сенин ооруп ＿ уктум.","きみが病気になったことを聞きました。","калганыңды",["калдың","каласың"],"「きみの〜したことを」は -ган＋-ың＋-ды。"],
+ ["Мага кыргыз тамагын ＿ жагат.","キルギス料理を作るのが好きです。","жасоо",["жасайм","жасады"],"「作ること」は жасоо（жаса-＋-оо）。"],
+ ["Аны ＿ мүмкүн эмес.","それをすることは不可能です。","кылуу",["кылат","кылды"],"「〜すること」は -уу。"],
+ ["Сүзүүнү үйрөнгүм келет.","この文の意味は？","泳ぐことを習いたいです",["泳ぎたいです","泳いだことがあります"],"сүзүү（泳ぐこと）＋-нү（を）＋үйрөнгүм келет（習いたい）。"]],
+kspeech:[
+ ["Ал эртең келем ＿.","彼は明日来ると言いました。","деди",["деп","деген"],"「〜と言った」は言葉のあとに деди。"],
+ ["Бул туура ＿ ойлойм.","これは正しいと思います。","деп",["деди","деген"],"「〜と思う」は деп＋ойлойм。"],
+ ["Кайда барасың деп ＿.","どこへ行くのかとたずねました。","сурады",["айтты","келди"],"「〜とたずねた」は деп сурады。"],
+ ["Айгүл ＿ кыз келди.","アイグルという女の子が来ました。","деген",["деп","деди"],"「〜という（名詞）」は деген。"],
+ ["Ал эртең ＿ деди.","彼は「明日来る」と言った。正しい形は？","келем",["келет","келди"],"伝えるときも言ったときの形のまま。彼は「（私は）来る」と言ったので келем。"],
+ ["Китеп алайын деп дүкөнгө ＿.","本を買おうと思って店に行きました。","бардым",["барам деп","бар"],"-айын деп（〜しようと思って）のあとに、実際にしたこと。"],
+ ["Эртең жамгыр жаайт ＿.","明日は雨が降るそうです。","дешет",["деди","деп"],"「〜だそうだ（人々が言う）」は дешет。"],
+ ["Сиз эмне ＿?","（あなたは）何と言いましたか。","дедиңиз",["дейт","деген"],"「言った」の あなた の形は дедиңиз。"]],
+kpurp:[
+ ["Кыргызча үйрөнүү ＿ Бишкекке келдим.","キルギス語を学ぶためにビシュケクへ来ました。","үчүн",["менен","дан"],"「〜するために」は -уу үчүн。"],
+ ["Сен ＿ үчүн жай сүйлөйм.","きみが分かるようにゆっくり話します。","түшүнүшүң",["түшүнөсүң","түшүндүң"],"人を決めた目的は -ыш＋「きみの」-ың＋үчүн。"],
+ ["Ооруп ＿, жумушка барган жокмун.","病気になったので、仕事に行きませんでした。","калгандыктан",["калды","калса"],"理由を先に言う「〜なので」は -гандыктан。"],
+ ["Жол алыс ＿, такси алдык.","道が遠かったので、タクシーに乗りました。","болгондуктан",["болсо","болуп"],"бол-＋-гон＋-дуктан。"],
+ ["Келген жокмун, ＿ ооруп калдым.","行きませんでした、なぜなら病気になったからです。","анткени",["ошондуктан","үчүн"],"理由をあとで言うときは анткени。"],
+ ["Акча ＿ үчүн иштейм.","お金をためるために働きます。","чогултуу",["чогултам","чогултту"],"үчүн の前は -уу の形。"],
+ ["Бул белек сен ＿.","このプレゼントはきみのためです。","үчүн",["менен","деп"],"үчүн は名詞にもつきます：сен үчүн（きみのために）。"],
+ ["Кеч болгондуктан, такси ＿.","遅くなったので、タクシーを呼びました。","чакырдым",["чакырсам","чакыруу"],"-гандыктан の文のあとに、結果の文を続けます。"]],
+kvoice:[
+ ["Дүкөн саат тогузда ＿.","店は9時に開きます。","ачылат",["ачат","ачтырат"],"店がひとりでに「開く」ので、ач-（開ける）に -ыл をはさんだ ачыл-。"],
+ ["Бул китеп кыргыз тилинде ＿.","この本はキルギス語で書かれています。","жазылган",["жазган","жаздырган"],"「書かれた」は受け身の -ыл＋-ган。"],
+ ["Кечээ чачымды ＿.","昨日髪を切ってもらいました。","кырктырдым",["кырктым","кыркылдым"],"人に切ってもらうのは使役 -тыр。自分で切ったなら кырктым。"],
+ ["Апам баланы ＿.","母は子どもを寝かせました。","уктатты",["уктады","уктап"],"укта-（寝る）＋-т（させる）＋-ты（した）。"],
+ ["Биз телефон аркылуу ＿.","私たちは電話で話し合いました。","сүйлөштүк",["сүйлөдүк","сүйлөттүк"],"いっしょに・し合うのは -ш（сүйлө-ш-）。"],
+ ["Эртең ＿!","また明日会おう！","көрүшөбүз",["көрөбүз","көрсөтөбүз"],"「会い合う」なので көр-＋-үш-。"],
+ ["Бул жерде нан ＿.","ここではパンが売られています。","сатылат",["сатат","саттырат"],"だれが売るかを言わないときは受け身 сат-ыл-ат。"],
+ ["Машинамды ＿.","車を修理してもらいました。","оңдоттум",["оңдодум","оңдолдум"],"人に直してもらうのは使役。оңдо-＋-т＋-тум。"]]
+};
+
+/* 目次・章の上の「この章でわかること」・アイコン（キルギス語版だけ） */
+(function(){
+if(typeof P47_LANG==="undefined"||P47_LANG!=="ky"||!window.P72_GUIDE)return;
+P130_CH.forEach(function(c){if(!P72_GUIDE.some(function(g){return g.id===c.id;}))P72_GUIDE.push(c);if(window.P79_GUIDE&&!P79_GUIDE.some(function(g){return g.id===c.id;}))P79_GUIDE.push(c);});
+try{if(window.P82_IDS)P130_CH.forEach(function(c){P82_IDS[c.id]=1;});}catch(_){}
+try{var G={kprog:["Азыр тамак жасап жатам.","「いま〜している」と「最近〜している」を言い分けられます。"],kfut:["Ысык-Көлгө бармакчымын.","「〜するつもり」「〜するだろう」を言い分けられます。"],
+  kpst:["Ошко баргамын.","「〜したことがある」「よく〜したものだ」が言えます。"],kconv:["Үйгө келип, тамак жедим.","「〜して」「〜したとき」「〜するまで」で文をつなげます。"],
+  kcond:["Жамгыр жааса да, барам.","「もし〜なら」「〜しても」が言えます。"],kaux:["Жеп көрүңүз.","「〜してみる」「〜しておく」「〜してしまう」が言えます。"],
+  kneed:["Эрте турушум керек.","「〜しなければ」「〜かもしれない」が言えます。"],kpart:["Сен берген китеп","「きみがくれた本」のように名詞をくわしくできます。"],
+  kverbn:["Мага сүзүү жагат.","「〜すること」「〜したことを」が言えます。"],kspeech:["Ал эртең келем деди.","人の言葉や考えを「〜と」で伝えられます。"],
+  kpurp:["Үйрөнүү үчүн келдим.","「〜するために」「〜なので」が言えます。"],kvoice:["Чачымды кырктырдым.","「〜される」「〜させる」「〜し合う」が言えます。"]};
+  if(window.P72_GOAL)Object.keys(G).forEach(function(k){P72_GOAL[k]=G[k];});}catch(_){}
+try{var IC={kprog:["-ып жат","#3B82C4"],kfut:["-макчы","#8A63C9"],kpst:["-ган","#2E9C8F"],kconv:["-ып,","#4A9BB0"],kcond:["-са","#C98A12"],kaux:["көр","#5B8C3A"],
+  kneed:["керек","#E0503F"],kpart:["-ган+N","#3B82C4"],kverbn:["-уу","#8A63C9"],kspeech:["деп","#2E9C8F"],kpurp:["үчүн","#C98A12"],kvoice:["-ыл","#5B8C3A"]};
+  if(window.P72_ICON)Object.keys(IC).forEach(function(id){var q=IC[id];P72_ICON[id]=function(){var fs=q[0].length>5?8.5:q[0].length>3?10:q[0].length>2?12:16;
+    return '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="11" fill="'+q[1]+'" opacity=".15"/><rect x="5" y="9" width="34" height="26" rx="8" fill="'+q[1]+'"/><text x="22" y="'+(22+fs*0.36)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">'+q[0]+'</text></svg>';};});}catch(_){}
+})();
+
+/* ===== Phase130：キルギス語版でも「B1まで管理できるホーム」にする（2026-12-20 Yuta） =====
+   Yuta：「キルギス語のほうもロシア語みたいに B1 までの管理ができるトップ画面に。3Dモデルなどはいらない。ロシア語と同じような感じに」。
+   ・AI学習コーチ（今日やること・今日は何分できる？・いまの現在地と残りの時間・100日コース・勉強時間）は
+     phase85/87/89/90/91/102/112 の入口を p85On()（ロシア語・キルギス語）に変えて、キルギス語版でも出すようにした。
+   ・このファイルは、キルギス語版だけの調整：
+     1) 検定（ТРКИ）の問題はキルギス語にないので、今日やること・100日コースに出さない（P86_LG を空に）。
+     2) レベルまでの時間の目安：A1 約110・A2 約270・B1 約550時間（公式の表はない。ロシア語の目安と、文法が規則的なことからの見積もり）。
+     3) 文法書の章のレベル：章ごとの lv（A1/A2/B1）で決める（ロシア語版は章の番号で決めている）。
+     4) 学ぶ目的は「会話」だけ（検定の選択肢を出さない）。最初の案内は「今のレベル」から始める。
+     5) ロシア語の章の練習問題（P82_Q）がキルギス語の章（basics・jpdiff）に混ざらないよう、キルギス語の問題だけにする。
+   保存：新しい保存場所は作らない（settings.p85・settings.p102 をロシア語版と同じ形で使う。キルギス語版は保存キーが別なので混ざらない）。 */
+(function(){
+if(typeof P47_LANG==="undefined"||P47_LANG!=="ky")return;
+var RU="ロシア"+"語";/* ビルドで「ロシア語」が「キルギス語」に置きかわるので、分けて書く */
+
+/* 1) 検定の問題を出さない */
+try{P86_LG=null;}catch(_){}
+
+/* 2) レベルまでの時間（色はロシア語版と同じ：A1 緑・A2 青・B1 紫） */
+try{P90_LV=[["A1",110,"#22A06B"],["A2",270,"#2F80ED"],["B1",550,"#8E5BE8"]];}catch(_){}
+
+/* 3) 文法書の章のレベル（キルギス語の章。B1 の章は phase130_ky_guide で lv:"B1" をつけて足す） */
+var KY_CHLV={basics:"A1",harmony:"A1",pred:"A1",plural:"A1",poss:"A1",cases:"A1",loc:"A1",dat:"A1",acc:"A1",abl:"A1",present:"A1",question:"A1",
+  past:"A2",want:"A2",polite:"A2",connect:"A2",compare:"A2",jpdiff:"A2"};
+try{(window.P72_GUIDE||[]).forEach(function(g){if(!g.lv&&KY_CHLV[g.id])g.lv=KY_CHLV[g.id];});}catch(_){}
+P90_CHLV=function(i){var g=(window.P72_GUIDE||[])[i];return (g&&g.lv)||"A2";};
+
+/* 5) 章の練習問題：キルギス語の章の問題だけ残す */
+try{if(window.P82_Q){var ids={};(window.P72_GUIDE||[]).forEach(function(g){ids[g.id]=1;});
+  Object.keys(P82_Q).forEach(function(k){if(!ids[k]||!window.P130_Q||!P130_Q[k])delete P82_Q[k];});
+  if(window.P130_Q)Object.keys(P130_Q).forEach(function(k){P82_Q[k]=P130_Q[k];});}}catch(_){}
+
+/* 100日コース：キルギス語の単語の数で（A1 は 1,067語。時間は上の目安で） */
+try{P85_CRS[30].words=450;P85_CRS[60].words=950;P85_CRS[90].lv="A2";P85_CRS[90].words=1250;P85_CRS[120].words=1450;
+  P85_PUR.talk.g={30:"あいさつ・自己紹介・数・値段のやりとりが短い文でできる",60:"A1のほとんど（買い物・道・食事・家族の話を短い文で）",
+    90:"A1到達の目安と、A2（過去のこと・予定・お願い）の入り口",120:"A1到達と、A2の半分くらいまで"};
+  P85_PUR.talk.lead="瞬間作文で毎日「言う」練習。AI会話とリスニングを1日おきに入れます。";}catch(_){}
+/* 4) 目的はいつも「会話」 */
+if(typeof p85Pur==="function"){p85Pur=function(){return "talk";};}
+try{P102_PUR.talk="会話";}catch(_){}
+
+/* 100日コースの画面：目的の選択肢は「会話」だけ、時間の目安をキルギス語の数字に */
+if(typeof p85CourseHtml==="function"){var _ch=p85CourseHtml;
+  p85CourseHtml=function(edit){
+    try{if(!P85.cSel||!P85.cSel.pur)P85.cSel=Object.assign({},P85.cSel||{},{pur:"talk"});}catch(_){}
+    var h=String(_ch.apply(this,arguments));
+    h=h.replace(/<button type="button" role="radio"[^>]*data-act="p85cpur" data-val="(trki|both)"[\s\S]*?<\/button>/g,"");
+    h=h.replace(/<div class="p85c-step"><b>1<\/b>何のために勉強しますか？<\/div>/,'<div class="p85c-step"><b>1</b>目的</div>');
+    h=h.replace(/A1（入門）までは約150時間[^。]*。100日でB1に届くには1日7時間が必要なので/,
+      "A1までは約110時間、A2までは約270時間、B1までは約550時間が目安です（キルギス語には公式の時間の表がないので、"+RU+"の検定の目安と、文法が規則的なことから見積もった数字です）。100日でB1に届くには1日5時間半が必要なので");
+    return h;};}
+
+/* 現在地のシート：時間の数字と参考の文をキルギス語用に */
+if(typeof p90Html==="function"){var _ph=p90Html;
+  p90Html=function(){var h=String(_ph.apply(this,arguments));
+    h=h.replace("A1 約150・A2 約350・B1 約700時間の目安","A1 約110・A2 約270・B1 約550時間の目安");
+    /* 検定の問題・ミニ模試はキルギス語版にない */
+    h=h.split("到達テストかミニ模試").join("到達テスト").split("到達テスト・ミニ模試").join("到達テスト");
+    h=h.replace("最後に、分野がまざった検定の10問を置きます。","最後に、話す練習（瞬間作文）を置きます。");
+    h=h.replace(/<p class="p85c-fnote">参考：[\s\S]*?<\/p>/,'<p class="p85c-fnote">参考：キルギス語には、公式の学習時間の表がありません。語順が日本語と同じで、語尾のつけ方も規則的なので文法は覚えやすい一方、単語はほとんどが初めて見る言葉です。そこで B1 までの時間を、'+RU+'（約700時間）の約8割と見積もっています。</p>');
+    return h;};}
+
+/* 6) 最初の案内：目的（検定／会話）は聞かずに「今のレベル」から */
+if(typeof p102ObHtml==="function"){var _ob=p102ObHtml;
+  p102ObHtml=function(){var O=P102.ob;if(O&&O.step===0){O.pur="talk";O.step=1;}
+    var h=String(_ob.apply(this,arguments));
+    if(O&&O.step===1){
+      h=h.replace('<button type="button" class="p102-obback" data-act="p102ob" data-val="back">‹ もどる</button>',O.re?'<button type="button" class="p102-obback" data-act="p102ob" data-val="close">‹ とじる</button>':'<span></span>');}
+    /* 点は3つ（レベル・時間・始め方） */
+    h=h.replace(/<div class="p102-obdots"><i[^>]*><\/i>/,'<div class="p102-obdots">');
+    if(O&&O.step===1&&!O.re)h=h.replace('<p class="p102-obk">今のレベル</p>','<p class="p102-obk">ようこそ ・ 今のレベル</p>');
+    return h;};}
 })();
 
 /* ===== init ===== */

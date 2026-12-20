@@ -12,7 +12,7 @@
    ホームの形が「ベーシック」以外（設定で選んだとき）は、今までどおり。 */
 
 /* 使い方の文言を、この形に合わせる */
-function p87Coach(){return typeof p85Plan==="function"&&typeof P47_LANG!=="undefined"&&P47_LANG==="ru";}
+function p87Coach(){return typeof p85Plan==="function"&&typeof p85On==="function"&&p85On();}
 function p87Next(){
   var P=[];try{P=p85Plan();}catch(_){}
   var i=0;while(i<P.length&&P[i].done)i++;

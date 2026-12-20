@@ -19,7 +19,7 @@
 
 var P102={cur:null,ob:null};
 function p102S(){if(!settings.p102||typeof settings.p102!=="object")settings.p102={};return settings.p102;}
-function p102Ru(){return typeof P47_LANG!=="undefined"&&P47_LANG==="ru"&&typeof p85Plan==="function";}
+function p102Ru(){return typeof p85On==="function"&&p85On()&&typeof p85Plan==="function";}
 function p102Save(){try{saveAll();}catch(_){}}
 var P102_PUR={trki:"検定（ТРКИ）",talk:"会話",both:"検定と会話"};
 var P102_LV=["はじめて","少しだけ","A1くらい","A2以上"];

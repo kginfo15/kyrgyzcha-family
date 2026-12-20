@@ -11,6 +11,8 @@
      クラウド（phase50 の data/users/<uid>）には全部。月ごとの文書 "lg2026-11"、20万字ごとに "lg2026-11.1" … と分ける。
      2台の端末で解いた記録は、読み込むときに足し合わせる（上書きしない）。
    ほかの phase から記録するときは coachLog({m:"モード", id:"問題ID", ok:true/false, s:秒(省略可), g:[文法], w:[単語ID]}) を呼ぶ。 */
+/* 2026-12-20：AI学習コーチ（今日やること・現在地・100日コース）はキルギス語版でも動かす。検定（ТРКИ）だけロシア語版 */
+function p85On(){return typeof P47_LANG==="undefined"||P47_LANG==="ru"||P47_LANG==="ky";}
 var P85_MAX_SEC=120,P85_DOC_MAX=200000,P85_LOCAL_MONTHS=2;
 var P85={mark:Date.now(),key:"",hid:0,hidAt:0,skip:0,lkey:K.set+"_p85log"};
 P85.log=(function(){var o=lget(P85.lkey,{});return (o&&typeof o==="object")?o:{};})();
@@ -213,7 +215,7 @@ function p85Card(){
 var _p85Stats=renderP48Stats;
 renderP48Stats=function(){
   var h=String(_p85Stats.apply(this,arguments));
-  if(P47_LANG!=="ru")return h;
+  if(!p85On())return h;
   try{var i=h.indexOf('<div class="p60-h">レベル</div>');var c=p85Card();h=i>=0?h.slice(0,i)+c+h.slice(i):h+c;}catch(_){}
   return h;
 };
@@ -347,7 +349,7 @@ if(typeof renderHome==="function"){
   var _p85Home=renderHome;
   renderHome=function(){
     var h=String(_p85Home.apply(this,arguments));
-    if(P47_LANG!=="ru")return h;
+    if(!p85On())return h;
     /* 開いてすぐ見えるよう、「今日のチャレンジ」のカードの上に置く */
     try{var i=h.indexOf('<div class="p51-herowrap">');if(i<0)i=h.indexOf('<div class="p81-sec"><div class="p81-h">学び方</div>');if(i>=0)h=h.slice(0,i)+p85HomeHtml()+h.slice(i);}catch(_){}
     return h;
@@ -1255,7 +1257,7 @@ function p85TimeCard(){
 var _p85Stats7=renderP48Stats;
 renderP48Stats=function(){
   var h=String(_p85Stats7.apply(this,arguments));
-  if(P47_LANG!=="ru")return h;
+  if(!p85On())return h;
   try{var j=h.indexOf('今週のまとめ'),i=j>=0?h.lastIndexOf('<div class="p60-h"',j):-1;var c=p85TimeCard();h=i>=0?h.slice(0,i)+c+h.slice(i):c+h;}catch(_){}
   return h;
 };
@@ -1398,7 +1400,7 @@ function p85CPlan(base){
   return items.slice(0,pur==="trki"?4:5);
 }
 var _p85Plan8=p85Plan;
-p85Plan=function(){var b=_p85Plan8.apply(this,arguments);try{if(p85Crs()&&P47_LANG==="ru")return p85CPlan(b);}catch(_){}return b;};
+p85Plan=function(){var b=_p85Plan8.apply(this,arguments);try{if(p85Crs()&&p85On())return p85CPlan(b);}catch(_){}return b;};
 var _p85Go8=p85Go;
 p85Go=function(v){v=String(v);
   if(v.indexOf("ch:")===0){var id=v.slice(3),c=p85Crs();if(c&&c.rd&&c.rd[id]){p77GpStart(id);}else{try{p72GuideOpen(id);}catch(_){}}return;}

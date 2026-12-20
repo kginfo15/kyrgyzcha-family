@@ -7,7 +7,7 @@
            AIコーチのボタン（.p85c-links の中のボタン、.p85c-weakb）は取り出して上の一覧へ。 */
 var P89_SEC=[];
 function p89Ic(k,s){return (typeof p81Ic==="function")?p81Ic(k,s||20):"";}
-function p89Coach(){return typeof p85DaySecs==="function"&&typeof P47_LANG!=="undefined"&&P47_LANG==="ru";}
+function p89Coach(){return typeof p85DaySecs==="function"&&typeof p85On==="function"&&p85On();}
 /* 見出しごとのアイコン */
 function p89SecIc(t){
   if(/勉強時間/.test(t))return "sun";if(/バッジ/.test(t))return "star";if(/1問/.test(t))return "cards";

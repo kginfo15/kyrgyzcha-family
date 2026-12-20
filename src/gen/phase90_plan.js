@@ -16,6 +16,8 @@
 var P90_LV=[["A1",150,"#22A06B"],["A2",350,"#2F80ED"],["B1",700,"#8E5BE8"]];
 var P90_CHLV=function(i){return i<12?"A1":(i<23?"A2":"B1");}; /* 文法書の章：100日コースの区切りと同じ（1〜12章 A1、13〜23章 A2、24〜34章 B1） */
 var P90_MINS=[10,20,30,45,60,90];
+/* いちばん上のレベルの時間（棒の幅の基準。ロシア語 700、キルギス語は phase130 で変える） */
+function p90Max(){return P90_LV[P90_LV.length-1][1];}
 function p90Today(){var t=(settings.p85||{}).today;return (t&&t.d===todayKey()&&t.min>0)?t.min:0;}
 /* 目標の分：今日答えた分 → 100日コース → 15/30/60分の設定 */
 var _p90Goal=p85Goal;
@@ -77,7 +79,7 @@ function p90Fit(items){
 }
 var P90={};
 var _p90Plan=p85Plan;
-p85Plan=function(){var it=_p90Plan.apply(this,arguments);P90.fit=null;try{if(P47_LANG==="ru")return p90Fit(it);}catch(_){}return it;};
+p85Plan=function(){var it=_p90Plan.apply(this,arguments);P90.fit=null;try{if(p85On())return p90Fit(it);}catch(_){}return it;};
 
 /* ---------- いまの現在地（レベル・残りの時間） ---------- */
 function p90ChDone(){
@@ -208,12 +210,12 @@ function p90Hist(pos,tot){
 /* 色つきの細い棒（A1 緑・A2 青・B1 紫、0〜700時間） */
 function p90Bar(P,big){
   var h='<span class="p90-bar'+(big?" big":"")+'" aria-hidden="true">';
-  P.L.forEach(function(o){var w=(o.h1-o.h0)/7,fill=Math.max(0,Math.min(1,(P.pos-o.h0)/(o.h1-o.h0)));
+  P.L.forEach(function(o){var w=(o.h1-o.h0)/p90Max()*100,fill=Math.max(0,Math.min(1,(P.pos-o.h0)/(o.h1-o.h0)));
     h+='<span class="p90-seg" style="width:'+w+'%"><i style="width:'+Math.round(fill*100)+'%;background:'+o.col+'"></i></span>';});
   return h+'</span>';
 }
 function p90Line(where){
-  if(typeof P47_LANG!=="undefined"&&P47_LANG!=="ru")return "";
+  if(!p85On())return "";
   var P=null;try{P=p90Level();}catch(_){return "";}
   var rem=P.remain>0?'あと約'+P.remain+'時間':'到達';
   return '<button type="button" class="p90-line'+(where?" p90-"+where:"")+'" data-act="p90open" aria-label="いまの現在地 '+P.cur.lv+' '+P.pct+'%、'+P.cur.lv+'まで'+rem+'。くわしく見る">'+
@@ -230,7 +232,7 @@ if(typeof renderHome==="function"){
   var _p90Home=renderHome;
   renderHome=function(){
     var h=String(_p90Home.apply(this,arguments));
-    if(typeof P47_LANG==="undefined"||P47_LANG!=="ru")return h;
+    if(!p85On())return h;
     try{var i=h.indexOf('<div class="p87-bar">');if(i<0)return h;var j=h.indexOf('</div>',i)+6;
       h=h.slice(0,j)+(p90Today()?p90Line("home"):p90Ask())+h.slice(j);}catch(_){}
     return h;
@@ -256,7 +258,7 @@ p85HomeHtml=function(){
 function p90Html(){
   var P=p90Level(),h='',ST={reached:["到達","ok"],almost:["ほぼ到達","warn"],working:["学習中",""]};
   h+='<div class="p90-now"><div><span>いまの現在地</span><b style="color:'+P.cur.col+'">'+P.cur.lv+' <small>'+P.pct+'%</small></b></div><div><span>'+P.cur.lv+'まで</span><b>'+(P.remain>0?'約'+P.remain+'<small>時間</small>':'到達')+'</b></div><div><span>このペースで</span><b>'+(P.remain<=0?'—':(P.dayN?'約'+P.dayN+'<small>日</small>':'—'))+'</b></div></div>';
-  h+=p90Bar(P,true)+'<div class="p90-scale"><span>0</span><span style="left:'+(150/7)+'%">A1 150h</span><span style="left:'+(350/7)+'%">A2 350h</span><span style="right:0">B1 700h</span></div>';
+  h+=p90Bar(P,true)+'<div class="p90-scale"><span>0</span>'+P90_LV.map(function(L,i){return i<P90_LV.length-1?'<span style="left:'+(L[1]/p90Max()*100)+'%">'+L[0]+' '+L[1]+'h</span>':'<span style="right:0">'+L[0]+' '+L[1]+'h</span>';}).join("")+'</div>';
   try{h+=p90Sched(P);}catch(_){}
   h+='<div class="p90-est"><p>'+(P.remain>0?P.cur.lv+'まで <b>約'+P.remain+'時間</b>（幅をみて'+P.lo+'〜'+P.hi+'時間）':P.cur.lv+'に到達しています')+(P.dy!=null&&Math.abs(P.dy)>=1/60?'<span class="p90-dy '+(P.dy<0?"dn":"up")+'">昨日より '+(P.dy<0?'−':'+')+p90Dur(P.dy)+'</span>':'')+'</p>'+
     '<p class="p85c-fnote" style="margin:4px 0 0">推定の確かさ：<b>'+P.conf+'</b>。'+(P.conf==="低い"?'まだ材料が少ないので、幅を広くとっています。'+P.cur.lv+'の問題を解き、到達テストを受けると確かになります。':P.conf==="中"?'到達テストかミニ模試を受けると、もっと確かになります。':'最近のテストと、たくさんの問題の結果から出しています。')+

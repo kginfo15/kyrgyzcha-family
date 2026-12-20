@@ -154,10 +154,10 @@ function p88Html(){
      '<div>ほかのアプリを開いていた時間は引きます。1問は長くても<b>2分まで</b>です。</div>'+
      '<div>弱点の講義と文法書は、<b>読んでいる時間も</b>数えます。ただし<b>1分なにも操作しないと止まり</b>、画面に触れるとまた数え始めます（開きっぱなしは数えません）。</div></div>';
   /* レベルまでの目安（検定対策の「合格まで」と同じ数字。ロシア語版だけ） */
-  if(typeof P47_LANG==="undefined"||P47_LANG==="ru"){
-    var tot=0;try{tot=p85Totals().s;}catch(_){}
+  if(typeof P47_LANG==="undefined"||P47_LANG==="ru"||P47_LANG==="ky"){
+    var tot=0;var ky=typeof P47_LANG!=="undefined"&&P47_LANG==="ky";try{tot=p85Totals().s;}catch(_){}
     h+='<div class="p81-h" style="margin-top:16px">レベルまでにかかる時間の目安</div><div class="p81-box p88-lv">'+
-       [["入門","A1","ТЭУ",150],["基礎","A2","ТБУ",350],["第1レベル","B1","ТРКИ-1",700]].map(function(r){return '<div><span>'+r[0]+'（'+r[1]+'・'+r[2]+'）</span><b>約'+r[3]+'時間</b></div>';}).join("")+
+       (ky?[["入門","A1","",110],["基礎","A2","",270],["中級の入口","B1","",550]]:[["入門","A1","ТЭУ",150],["基礎","A2","ТБУ",350],["第1レベル","B1","ТРКИ-1",700]]).map(function(r){return '<div><span>'+r[0]+'（'+r[1]+(r[2]?'・'+r[2]:'')+'）</span><b>約'+r[3]+'時間</b></div>';}).join("")+
        '</div><div class="p88-note">はじめてからの合計の目安です（一般的な学習時間の目安をもとにした大まかな数字で、人によって大きく変わります）。いまのあなたの合計は <b>'+(function(){try{return p85HM(tot);}catch(_){return Math.round(tot/60)+"分";}})()+'</b> です。</div>';
   }
   /* 自分でできること */
