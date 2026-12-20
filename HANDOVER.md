@@ -60,7 +60,7 @@ python3 -I src/kg/build_kg.py russian/index.html index.html kyrgyz/index.html
 | phase57 | その他の練習の戻るボタン |
 | phase58 | 画面切替時に先頭へ、集中表示、到達テスト（45問） |
 | phase59 | 単語の絵（`src/ru/pics*.txt` の「ID 絵文字」表）、5問ごとの中断画面の廃止 |
-| phase61 | 録音済み音声の再生（キルギス語）。`audio/ky-index.json` と `audio/ky-*.mp3` があれば端末の読み上げより優先 |
+| phase61 | 録音済み音声の再生（キルギス語、2026-12-20 から Mamtil の女性の声）。`audio/ky-index.json` と `audio/ky-*.mp3` があれば端末の読み上げより優先 |
 | phase62 | ホーム画面の形（4種）と色（8種）の選択、クイズの「次へ」を画面下に固定 |
 | phase63 | 見た目の作り直し（影・グラデーション・絵アイコンをやめ、平らな面と細い線に）、色テーマ5種、ホームの絵の表示切替 |
 | phase64 | 右上のボタンから開く「見た目の変更」シート、ホームを1画面に収めてスクロールを止める処理 |
@@ -181,16 +181,16 @@ python3 -I src/kg/build_kg.py russian/index.html index.html kyrgyz/index.html
 - **追加語**：`src/kg/add/*.txt` に「A2到達に足りない語」を足しています（約300語）。書式は `## レベル カテゴリ` の見出しと、`単語|意味|品詞|例文|例文の訳|解説` の行です。読みがなは `src/kg/kana.py` が自動で作ります。
 - **絵**：`src/kg/pics/auto.json`（ロシア語の絵の表と意味が一致した語）と `src/kg/pics/k*.txt`（手で付けた「ID 絵文字」、こちらが優先）。ロシア語は `src/ru/pics*.txt`。
 - **録音音声**：`kyrgyz/audio/` に置いています。`ky-index.json` が「文 → [ファイル名, 開始位置, 長さ]」の表で、`ky-w0.mp3` などは短い音声をつなげたファイルです。
-- **音声モデル**：`kyrgyz-ai/TTS_small`（MMS-TTS をキルギス語話者1人の録音で調整したモデル）。元の `facebook/mms-tts-kir` は「ж」の音が約3分の1で欠けるので使いません（音声認識で計測：ж の認識 30/48 → 47/48）。
-- **品質チェック**：`facebook/mms-1b-all`（kir アダプタ）で音声認識にかけます。単語は最大4候補を作り、一番正しく認識されたものを採用します。文は1回で生成します。
-- **作り直し方**（約3600件で、単語が約1.5時間、文が約45分）：
-  1. 環境の許可ホスト：`huggingface.co`、`us.aws.cdn.hf.co`（環境「Russian_A2」には追加済み）。
-  2. `pip install torch transformers scipy`。`https://huggingface.co/<モデル名>/resolve/main/<ファイル>` から、音声モデル（config.json, vocab.json, tokenizer_config.json, special_tokens_map.json, added_tokens.json, model.safetensors）と認識モデル（config.json, preprocessor_config.json, tokenizer_config.json, vocab.json, special_tokens_map.json, adapter.kir.safetensors, model.safetensors 約3.9GB）をそれぞれのフォルダに保存。
-  3. アプリから単語・例文・作文の一覧を `{"w":[],"e":[],"c":[]}` のJSONに書き出す。
-  4. `python src/kg/tts/gen_audio.py <音声モデル> <認識モデル> <一覧.json> <出力先> w` と、同じく最後を `ec` にしたものを実行。
-  5. できた `ky-index-w.json` と `ky-index-ec.json` を1つの `ky-index.json` にまとめ、MP3と一緒に `kyrgyz/audio/` に置く。
-- **公開**：Artifact を publish するとき、`files` で `audio/ky-index.json` と `audio/ky-*.mp3` を一緒に送ります。
-- **ライセンス**：音声モデルは CC BY-NC 4.0（非商用）です。アプリを販売する場合は、商用利用できる音声に差し替える必要があります。
+- **音声モデル（2026-12-20〜）**：Ulutsoft LLC がキルギス共和国国語委員会（Mamtil）向けに作った Matcha-TTS の声（女性 `woman.ckpt`）＋ HiFi-GAN。配布元 `huggingface.co/ramput-labs/kyrgyz-tts-mini`、動かすコードは `github.com/ramput-labs/kyrgyz-tts-mini`（MIT）。CPUで1文約1秒。以前の `kyrgyz-ai/TTS_small` は聞き取りテストで文字のずれ42%、新しい声は14%（`kyrgyz-ai/Wav2vec-Kyrgyz` で16件を測定）。
+- **品質チェック**：`kyrgyz-ai/Wav2vec-Kyrgyz` の音声認識にかけ、単語は3候補から一番正しく聞き取れたもの、文は最大3回作ってずれ20%以下になったもの（なければ一番よいもの）を採用。前後に0.12秒の無音。
+- **作り直し方**（約3600件、2プロセス並列で約50分）：
+  1. 許可ホスト：`huggingface.co`、`cas-bridge.xethub.hf.co`、`us.aws.cdn.hf.co`、`cdn-lfs.huggingface.co`（Default 環境に追加済み）。`pip install torch transformers librosa soundfile einops omegaconf`、`apt-get install ffmpeg`。
+  2. `kyrgyz-tts-mini` を clone し、`woman.ckpt` `man.ckpt` `vocoder.pt` を `/tmp/w/models/kg2/` に置く（`vocoder.pt` は古い保存形式なので、中身が数値だけなのを確かめてから `torch.save` で保存し直す）。音声認識モデルは `/tmp/w/models/asr/`。パスは `gen_audio_matcha.py` の先頭で指定。
+  3. `python3 -I src/kg/tts/list_texts.py kyrgyz/audio/ky-index.json kyrgyz/index.html list.json`（今の録音の一覧＋アプリ内のまだ録音のないキルギス語の文を、句読点つきで書き出す）。
+  4. `python3 src/kg/tts/gen_audio_matcha.py list.json cache woman 1.0 w` と、最後を `ec` にしたものを同時に実行（途中で止まっても続きから）。
+  5. `python3 -I src/kg/tts/pack_audio.py list.json cache kyrgyz/audio kyrgyz/audio/ky-index.json woman 1.0` で `ky-w0.mp3` などと `ky-index.json` を作る（22kHz・48kbps）。古い一覧の文がすべて残っているか最後に表示。
+- **公開**：Artifact を publish するとき、`files` で `audio/ky-index.json` と `audio/ky-*.mp3` を一緒に送り、使わなくなった `audio/ky-*.mp3` は `remove` で消します。
+- **ライセンス**：声のモデルは「研究・教育・アクセシビリティ向け」。販売するときは Ulutsoft／Mamtil に商用利用の許可を取るか、商用可の声に差し替えが必要です。旧 `src/kg/tts/gen_audio.py`（TTS_small, CC BY-NC）は記録として残しています。
 
 ## 単語の絵（イラスト画像）
 
