@@ -1,6 +1,6 @@
 """録音の中の「単語の切れ目」を調べる（穴埋め問題で、答えの単語だけを無音にするため）。
 使い方: python3 align.py audio/k 出力.json 分担番号 分担数  （音声認識モデル /tmp/w/models/asr）
-出力: {文: [切れ目(10ミリ秒単位), …]}（単語の数−1 個）"""
+出力: {文: [切れ目(10ミリ秒単位), …]}（単語の数−1 個）。切れ目がすでに付いている文は飛ばす。"""
 import sys,os,json,re,subprocess
 import numpy as np,torch
 from transformers import Wav2Vec2ForCTC,Wav2Vec2Processor
@@ -9,7 +9,7 @@ D,out,I,N=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])
 P=Wav2Vec2Processor.from_pretrained('/tmp/w/models/asr');M=Wav2Vec2ForCTC.from_pretrained('/tmp/w/models/asr').eval()
 M=torch.ao.quantization.quantize_dynamic(M,{torch.nn.Linear},torch.qint8)   # 速くするため
 V=P.tokenizer.get_vocab();blank=P.tokenizer.pad_token_id
-idx=json.load(open(os.path.join(D,'index.json')));K=[k for k in idx if ' ' in k][I::N];buf={};res={}
+idx=json.load(open(os.path.join(D,'index.json')));K=[k for k in idx if ' ' in k and len(idx[k])==3][I::N];buf={};res={}
 for n,k in enumerate(K):
     f,o,l=idx[k][:3]
     if f not in buf:buf[f]=open(os.path.join(D,f'{f}.mp3'),'rb').read()

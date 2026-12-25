@@ -43,9 +43,9 @@ for kind in sys.argv[5]:
         s=speakable(t)
         if not norm(s): continue
         word=kind=="w" and " " not in s
-        tries=3 if word else 1; best=None
+        tries=int(os.environ.get('TRIES','4')) if word else 1; best=None   # 聞き取りにくい語だけ TRIES=16 で作り直す
         for k in range(tries+ (0 if word else 2)):
-            sp=tts.synthesize(s,voice,Settings(temperature=0.667 if word else 0.5,rate=rate))
+            sp=tts.synthesize(s+('.' if word and k%2 else ''),voice,Settings(temperature=(0.667 if k<4 else 0.4+0.1*(k%5)) if word else 0.5,rate=rate))
             c=score(sp.audio,s)
             if best is None or c<best[0]: best=(c,sp.audio)
             if (not word) and best[0]<=0.2: break

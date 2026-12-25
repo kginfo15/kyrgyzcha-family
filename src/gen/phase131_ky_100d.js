@@ -1,6 +1,6 @@
 /* ===== Phase131-C：キルギス語版：1日3時間×100日のコースと、章の練習のまぜ方・読み上げ 2026-12-25 =====
    Yuta：「私のキルギス語のレベルを毎日3時間100日で B1 まで上げる、ということに貢献してほしい」。
-   1) 100日コースに「1日3時間」を足す（文法47章・約1,900語・瞬間作文30文・聞く・話すを毎日）。
+   1) 100日コースに「1日3時間」を足す（文法47章・約2,400語・瞬間作文30文・聞く・話すを毎日）。
    2) レベルの目安の文を、国の検定 Kyrgyztest（kyrgyztest.gov.kg）の数字で書き直す（前は「公式の表がない」と書いていた。誤り）。
    3) 章の練習は、手書きの問題のあとに、作文の文から作る「形を選ぶ」問題を足して10問ほどにする。
    4) 文の意味を選ぶ問題は、選ぶ前に文を読み上げる（空欄の問題は、答えの所を無音にして読む：phase61・phase101）。
@@ -11,8 +11,8 @@ var RU="ロシア"+"語";
 
 /* ---------- 1) 1日3時間のコース ---------- */
 try{
-  P85_CRS[180]={h:300,lv:"B1",words:1900,goal:"A2到達と、B1の中ほどまで（文法書47章と約1,900語）",trki:0};
-  P85_PUR.talk.g[180]="A2に到達し、B1の中ほどまで（B1の文法を全部と、約1,900語をひと通り）";
+  P85_CRS[180]={h:300,lv:"B1",words:2400,goal:"A2到達と、B1の中ほどまで（文法書47章と約2,400語）",trki:0};
+  P85_PUR.talk.g[180]="A2に到達し、B1の中ほどまで（B1の文法を全部と、約2,400語をひと通り）";
   P85_CRS_MINS=[30,60,90,120,180];
   P90_MINS=[10,30,60,90,120,180];/* 幅320pxでも1行に入る6つ */
 }catch(_){}
@@ -52,7 +52,7 @@ if(typeof p90Sec==="function"){var _sec=p90Sec;p90Sec=function(it,per){var c=nul
 var OFF="国の検定 Kyrgyztest の目安では、授業の時間は A1 が100〜120時間、A2 と B1 がそれぞれ100〜150時間で、B1 までに合わせて300〜420時間です。必要な単語は A1 が900語、A2 が約1,300語、B1 が約3,000語です。";
 if(typeof p85CourseHtml==="function"){var _ch=p85CourseHtml;p85CourseHtml=function(edit){
   var h=String(_ch.apply(this,arguments));
-  h=h.replace(/<div class="p85c-honest">[\s\S]*?<\/div>/,'<div class="p85c-honest"><b>正直な見積もり</b><p>'+OFF+'</p><p>自習の時間も入れると、このアプリでは A1 約110・A2 約270・B1 約550時間と見積もっています。<b>1日3時間（合計300時間）</b>なら、A2 に届き、B1 の文法をひと通り終えるところまでが現実的です。いちばん足りなくなるのは単語です（このアプリにあるのは約1,950語）。授業や実際の会話も合わせれば B1 に近づきますが、合格を約束するものではありません。</p><p>3時間は1回でやらず、朝・昼・夜に分けるのがおすすめです。</p></div>');
+  h=h.replace(/<div class="p85c-honest">[\s\S]*?<\/div>/,'<div class="p85c-honest"><b>正直な見積もり</b><p>'+OFF+'</p><p>自習の時間も入れると、このアプリでは A1 約110・A2 約270・B1 約550時間と見積もっています。<b>1日3時間（合計300時間）</b>なら、A2 に届き、B1 の文法をひと通り終えるところまでが現実的です。いちばん足りなくなるのは単語です（このアプリにあるのは約2,990語で、100日でひと通り習うのは約2,400語です）。授業や実際の会話も合わせれば B1 に近づきますが、合格を約束するものではありません。</p><p>3時間は1回でやらず、朝・昼・夜に分けるのがおすすめです。</p></div>');
   return h;};}
 if(typeof p90Html==="function"){var _ph=p90Html;p90Html=function(){var h=String(_ph.apply(this,arguments));
   return h.replace(/<p class="p85c-fnote">参考：[\s\S]*?<\/p>/,'<p class="p85c-fnote">参考：'+OFF+'これは授業の時間なので、自習を入れた時間として、B1 まで約550時間と見積もっています（語順が日本語と同じで語尾も規則的なので、'+RU+'の約700時間より少なめ）。</p>');};}
@@ -77,6 +77,18 @@ if(typeof p71Render==="function"){var _r=p71Render;p71Render=function(){var x0=_
 if(typeof p52Render==="function"){var _q=p52Render;p52Render=function(s){var h=_q.apply(this,arguments);
   try{var q=s&&s.p52;if(q&&q.type==="cloze"&&q.pick===null)autoSay("p131c:"+q.id+":"+(s.pos||0),null,p61Gap);}catch(_){}
   return h;};}
+/* 5) 4択の選択肢から、意味が重なる言葉をはずす（単語が約3,000語に増えて、正しい答えが2つ並ぶことがあるため）。
+   「美しい・きれいな」と「美しい」のように、どれか1つの意味が同じ・片方がもう片方を含む・括弧の中の説明に出てくる場合にはずす。 */
+if(typeof p52Pool==="function"){
+  var segs=function(m){return String(m||"").replace(/（[^）]*）/g,"").split(/[／\/・、，,]/).map(function(t){return t.replace(/^[〜～]+(を|に|が|と|の|で)?|[〜～]/g,"").replace(/(する|な|い|だ|である)$/,"").trim();}).filter(function(t){return t.length>0;});};
+  var near=function(a,b){for(var i=0;i<a.length;i++)for(var j=0;j<b.length;j++){var x=a[i],y=b[j];if(x===y)return true;if(x.length>1&&y.length>1&&(x.indexOf(y)>=0||y.indexOf(x)>=0))return true;}return false;};
+  var _pool=p52Pool;
+  p52Pool=function(w){var L=_pool.apply(this,arguments)||[],m=segs(w.meaning),k=L.filter(function(x){return !near(m,segs(x.meaning));});
+    if(k.length>=6)return k;
+    /* 分野の中だけでは足りないとき：同じ段階・同じ品詞から足す */
+    var have={};k.forEach(function(x){have[x.id]=1;});
+    return k.concat(VOCAB.filter(function(x){return !have[x.id]&&x.id!==w.id&&x.word!==w.word&&x.level===w.level&&x.pos===w.pos&&!near(m,segs(x.meaning));}));};
+}
 /* 「今日は何分できる？」が6つになったので、せまい画面で「180」がはみ出さないように見出しとボタンを2段に分ける */
 try{var c6=document.createElement("style");c6.textContent="@media(max-width:360px){.p90-ask{flex-wrap:wrap!important}.p90-ask>span{flex:0 0 100%!important}.p90-ask button{flex:1 1 0!important}}";document.head.appendChild(c6);}catch(_){}
 })();

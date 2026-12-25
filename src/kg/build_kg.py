@@ -15,6 +15,9 @@ for _w in kv:
         _w.update(word="май", kana="マイ", roma="may", meaning="5月")
         kv.append(dict(_sec, id="A1-901"))
         break
+# つづりの訂正（жай- ＋ -уу は жаюу と書く）。番号は変えないので学習記録はそのまま
+for _w in kv:
+    if _w["word"] == "дасторкон жайуу": _w["word"] = "дасторкон жаюу"
 # A2 coverage additions: add/*.txt  ("## LEVEL category" headers, then word|meaning|pos|exKg|exJa|explanation)
 sys.path.insert(0, here)
 from kana import kana as _kana, roma as _roma
@@ -203,6 +206,13 @@ for f in sorted(glob.glob(os.path.join(here, "pics", "k*.txt"))):
     for ln in open(f, encoding="utf-8"):
         a = ln.split()
         if len(a) == 2: _pics["A" + a[0]] = a[1]
+# B1 の単語は、番号ではなく「単語=絵文字」で指定する（pics/w_*.txt）
+_wid = {w["word"]: w["id"] for w in vocab}
+for f in sorted(glob.glob(os.path.join(here, "pics", "w_*.txt"))):
+    for ln in open(f, encoding="utf-8"):
+        a = ln.strip().split("=")
+        if len(a) == 2 and a[0] in _wid: _pics[_wid[a[0]]] = a[1]
+        elif ln.strip(): print("絵の単語が見つからない", ln.strip())
 _ids = set(w["id"] for w in vocab)
 _pics = {k: v for k, v in _pics.items() if k in _ids}
 s = re.sub(r"/\*P59S\*/.*?/\*P59E\*/", lambda m: "/*P59S*/" + json.dumps(_pics, ensure_ascii=False) + "/*P59E*/", s, flags=re.S)
