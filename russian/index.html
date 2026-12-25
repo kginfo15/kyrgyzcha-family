@@ -6955,63 +6955,124 @@ renderP48Stats=function(){
   document.head.appendChild(st);
 })();
 
-/* ===== PHASE61: 録音済みの音声（キルギス語）。audio/ky-index.json と audio/ky-*.mp3 があれば端末の読み上げより優先して再生 ===== */
-var P61={idx:null,full:{},el:null,token:0,unlocked:false,base:"audio/"};
+/* ===== PHASE61: 録音済みの音声（キルギス語）。端末の読み上げより優先して再生 =====
+   2026-12-25 作り直し（Yuta「問題で単語を選ぶ前に、まず読み上げてほしい。それができていない」）：
+   前は1語を鳴らすのに 8MB の音声ファイルを丸ごと読み込むことがあり、読み終わるまで無音だった。
+   ・音声を約210KBずつの小さなファイル audio/k/*.mp3 に分けた（一覧は audio/k/index.json：{文:[ファイル番号,位置,長さ,[単語の切れ目(10ミリ秒)]]}）。
+   ・穴埋め問題は、文の録音のうち答えの単語だけを無音にして、選ぶ前に読む（p61Gap）。前は端末の別の言語の声で読んでいた。
+   ・いまの問題と、このあとの数問の音声を先に読み込んでおく（p61Ahead）。同じファイルは1回だけ読む。
+   ・一覧を読み終える前に「読み上げて」と言われたら、少し待ってから録音で鳴らす。
+   ・iPhone は、最初に画面を押すまで音を出せない。押したときに実際に鳴らせるまで、何度でも準備し直す。 */
+var P61={idx:null,ready:null,bun:{},el:null,token:0,unlocked:false,base:"audio/k/"};
 function p61Norm(t){
   var s=String(t||"").toLowerCase().replace(/́/g,"");
   try{s=s.replace(/[^\p{L}\p{N}_\s\-]/gu," ");}catch(_){s=s.replace(/[.,!?;:()«»"'…—–\/]/g," ");}
   return s.replace(/\s+/g," ").trim();
 }
 function p61Has(text){return !!(P61.idx&&P61.idx[p61Norm(text)]);}
+/* 途中で別の音に替わったら、前の再生の「終わり」をすぐ知らせる（聞き流しが次の文へ進めるように） */
+function p61End(){var f=P61.fin;P61.fin=null;if(f)f(true);}
 function p61El(){if(!P61.el){P61.el=new Audio();P61.el.preload="auto";}return P61.el;}
-function p61Stop(){P61.token++;try{if(P61.el){P61.el.pause();}}catch(_){}}
-function p61Bytes(rec){
-  var name=rec[0],off=rec[1],len=rec[2],url=P61.base+"ky-"+name+".mp3";
-  if(P61.full[name])return Promise.resolve(P61.full[name].slice(off,off+len));
-  return fetch(url,{headers:{Range:"bytes="+off+"-"+(off+len-1)}}).then(function(r){
-    if(!r.ok)throw new Error("http "+r.status);
-    return r.arrayBuffer().then(function(buf){
-      if(r.status===206&&buf.byteLength<=len+16)return buf;
-      P61.full[name]=buf;return buf.slice(off,off+len); /* サーバーが範囲指定に対応していない場合は全体を保持 */
-    });
-  });
+function p61Stop(){P61.token++;p61End();try{if(P61.el){P61.el.pause();}}catch(_){}}
+/* 小さな音声ファイルを1つ読む（読み込み中・読み込みずみなら同じものを返す。失敗したら次にもう一度） */
+function p61Bun(n){
+  if(!P61.bun[n]){var ac=window.AbortController?new AbortController():null,tm=ac&&setTimeout(function(){ac.abort();},20000);
+    P61.bun[n]=fetch(P61.base+n+".mp3",ac?{signal:ac.signal}:{}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.arrayBuffer();}).then(function(b){clearTimeout(tm);return b;});
+    P61.bun[n].catch(function(){delete P61.bun[n];});}
+  return P61.bun[n];
+}
+function p61Bytes(rec){return p61Bun(rec[0]).then(function(buf){return buf.slice(rec[1],rec[1]+rec[2]);});}
+/* 先に読み込む。順番に2つずつ */
+function p61Warm(texts){
+  if(!P61.idx)return;var L=[];texts.forEach(function(t){var r=P61.idx[p61Norm(t)];if(r&&!P61.bun[r[0]]&&L.indexOf(r[0])<0)L.push(r[0]);});
+  L=L.slice(0,12);var go=function(){var n=L.shift();if(n!=null)p61Bun(n).then(go,function(){});};go();go();
+}
+/* いま開いている練習の、この問題と次の数問で使う言葉・文 */
+function p61Ahead(){
+  if(!P61.idx)return;var T=[];
+  var word=function(id){var w=typeof WMAP!=="undefined"&&WMAP[id];if(!w)return;T.push(w.word);if(w.exRu)T.push(w.exRu);};
+  try{if(typeof P71!=="undefined"&&P71&&P71.steps){P71.steps.slice(P71.pos,P71.pos+6).forEach(function(x){if(x.q){T.push(p61Fill(x.q));return;}word(x.id);if(x.c&&x.c.f)T.push(x.c.f.toks.join(""));});}}catch(_){}
+  try{var s=ui.session;if(s&&s.list){if(s.p52&&s.p52.id)word(s.p52.id);s.list.slice(s.pos,s.pos+7).forEach(word);}}catch(_){}
+  try{var c=ui.composeSession,L=c&&(c.list||c.ids);if(L)L.slice(c.pos,c.pos+5).forEach(function(id){var m=CMAP[id];if(m)T.push(m.ru);});}catch(_){}
+  p61Warm(T);
+}
+function p61Fill(q){return String(q[0]).replace("＿",q[2]);}
+/* 録音の一部（t0〜t1 秒）を無音にした音声（WAV）を作る。端末の中だけで処理する */
+function p61Mute(buf,t0,t1){
+  var C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!C)return Promise.reject(new Error("no audio context"));
+  var c;try{c=new C(1,1,22050);}catch(_){c=new C(1,1,44100);}
+  return new Promise(function(ok,ng){var r=c.decodeAudioData(buf,ok,ng);if(r&&r.then)r.then(ok,ng);}).then(function(a){
+    var d=a.getChannelData(0),sr=a.sampleRate,x0=Math.max(0,Math.round(t0*sr)),x1=Math.min(d.length,Math.round(t1*sr)),f=Math.round(sr*0.01),n=d.length;
+    var out=new DataView(new ArrayBuffer(44+n*2)),str=function(p,s){for(var i=0;i<s.length;i++)out.setUint8(p+i,s.charCodeAt(i));};
+    str(0,"RIFF");out.setUint32(4,36+n*2,true);str(8,"WAVEfmt ");out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,sr,true);out.setUint32(28,sr*2,true);out.setUint16(32,2,true);out.setUint16(34,16,true);str(36,"data");out.setUint32(40,n*2,true);
+    for(var i=0;i<n;i++){var g=i<x0?Math.min(1,(x0-i)/f):i>=x1?Math.min(1,(i-x1)/f):0;out.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]*g))*32767,true);}
+    return out.buffer;});
+}
+/* いま出ている穴埋め問題：{文全体, 答えが何語目から, 何語} */
+function p61GapNow(){
+  var cnt=function(s){return p61Norm(s).split(" ").filter(Boolean).length;},mk=function(a,b,c){return {full:a+b+c,pre:a,post:c,from:cnt(a),n:cnt(b)};};
+  try{var m=document.getElementById("p71");if(P71&&m&&m.classList.contains("show")){var x=P71.steps[P71.pos];
+    if(x&&x.q){var q=String(x.q[0]).split("＿");return q.length===2?mk(q[0],x.q[2],q[1]):null;}
+    if(x&&x.c&&x.c.f){var f=x.c.f,T=f.toks;return mk(T.slice(0,f.a).join(""),T.slice(f.a,f.z+1).join(""),T.slice(f.z+1).join(""));}return null;}}catch(_){}
+  try{var t=ui.view==="p58test"&&ui.p58&&ui.p58.items[ui.p58.pos];if(t&&t.sent){var u=t.sent.split("＿＿＿");return u.length===2?mk(u[0],t.correct,u[1]):null;}}catch(_){}
+  try{var c=ui.session&&ui.session.p52&&ui.session.p52.cloze;if(c){var v=c.sentence.split("＿＿＿");return v.length===2?mk(v[0],c.answer,v[1]):null;}}catch(_){}
+  return null;
+}
+/* 答えの所を無音にして文を読む。録音がないときは false（端末の読み上げにまかせる） */
+function p61Gap(){
+  var g=p61GapNow(),r=g&&P61.idx&&P61.idx[p61Norm(g.full)],cut=r&&r[3];if(!cut||!g.n)return false;
+  var t0=g.from?Math.max(0,cut[g.from-1]/100-0.03):0,t1=g.from+g.n-1<cut.length?cut[g.from+g.n-1]/100:999;
+  try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(_){}
+  var alt=(g.pre+" … "+g.post).trim();p61Play(g.full,null,[t0,t1]).then(function(ok){if(!ok)speak(alt);});return true;
 }
 /* 再生できたら true、録音が無い・失敗なら false で解決 */
-function p61Play(text,rate){
+function p61Play(text,rate,gap){
   var rec=P61.idx&&P61.idx[p61Norm(text)];
   if(!rec)return Promise.resolve(false);
-  var my=++P61.token;
-  return p61Bytes(rec).then(function(buf){
-    if(my!==P61.token)return true;
-    var el=p61El(),url=URL.createObjectURL(new Blob([buf],{type:"audio/mpeg"}));
+  p61End();var my=++P61.token,late=new Promise(function(r){setTimeout(function(){r(null);},3500);});
+  return Promise.race([p61Bytes(rec).then(function(b){return gap?p61Mute(b,gap[0],gap[1]):b;}),late]).then(function(buf){
+    if(my!==P61.token)return true;/* 待っているあいだに次の問題へ進んだら鳴らさない */
+    if(!buf)return false;
+    var el=p61El(),url=URL.createObjectURL(new Blob([buf],{type:gap?"audio/wav":"audio/mpeg"}));
     return new Promise(function(resolve){
       var done=false,fin=function(ok){if(done)return;done=true;try{URL.revokeObjectURL(url);}catch(_){}resolve(ok);};
-      el.onended=function(){fin(true);};el.onerror=function(){fin(false);};el.onpause=function(){if(my!==P61.token)fin(true);};
-      el.src=url;
+      P61.fin=fin;el.onended=function(){fin(true);};el.onerror=function(){fin(false);};el.onpause=function(){if(my!==P61.token)fin(true);};
+      el.src=url;P61.busy=my;
       try{el.playbackRate=Math.max(0.5,Math.min(1.5,(rate||settings.ruRate||0.9)/0.9));}catch(_){}
-      var p=el.play();if(p&&p.catch)p.catch(function(){fin(false);});
+      var p=el.play();if(p&&p.then)p.then(function(){P61.unlocked=true;},function(){fin(my!==P61.token);});
       setTimeout(function(){fin(true);},20000);
     });
-  }).catch(function(){return false;});
+  }).catch(function(){return my!==P61.token;}).then(function(v){if(P61.busy===my)P61.busy=0;return v;});
 }
 (function(){
   if(typeof P47_LANG==="undefined"||P47_LANG!=="ky"||!window.fetch)return;
-  fetch(P61.base+"ky-index.json").then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){P61.idx=j;if(ui.bnav==="settings")render();}).catch(function(){});
-  /* iPhone では最初のタップで音声再生を有効にしておく */
-  var unlock=function(){if(P61.unlocked)return;P61.unlocked=true;try{var el=p61El();el.src="data:audio/mpeg;base64,//MoxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxLEAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";var p=el.play();if(p&&p.catch)p.catch(function(){});}catch(_){}};
+  /* 一覧の読み込み。失敗したら 3秒・10秒・30秒あとにもう一度（電波が悪いとき） */
+  var load=function(k){return fetch(P61.base+"index.json").then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){P61.idx=j;p61Ahead();if(ui.bnav==="settings")render();return true;})
+    .catch(function(){if([3000,10000,30000][k])setTimeout(function(){load(k+1);},[3000,10000,30000][k]);return false;});};
+  P61.ready=load(0);
+  document.addEventListener("click",function(){setTimeout(p61Ahead,80);},true);
+  /* iPhone では、画面を押したときに一度鳴らしておくと、そのあと自動で鳴らせる。スクロールの指では許可されないので、成功するまでくり返す */
+  var unlock=function(){if(P61.unlocked||P61.busy)return;try{var el=p61El();el.src="data:audio/mpeg;base64,//MoxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxLEAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//MoxMQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";var p=el.play();if(p&&p.then)p.then(function(){P61.unlocked=true;},function(){});else P61.unlocked=true;}catch(_){}};
   document.addEventListener("touchend",unlock,true);document.addEventListener("click",unlock,true);
+  /* 一覧がまだのときは、最大2.5秒だけ待つ */
+  var wait=function(){return P61.idx?Promise.resolve():Promise.race([P61.ready,new Promise(function(r){setTimeout(r,2500);})]);};
   var _spk=speak;
-  speak=function(text,rate){
-    if(!p61Has(text)){p61Stop();return _spk.apply(this,arguments);}
+  var say=function(text,rate){
+    var a=arguments;
+    if(!p61Has(text)){p61Stop();return _spk.apply(window,a);}
     try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(_){}
-    var a=arguments,self=this;
-    p61Play(text,rate).then(function(ok){if(!ok)_spk.apply(self,a);});
+    p61Play(text,rate).then(function(ok){if(!ok)_spk.apply(window,a);});
+  };
+  speak=function(text,rate){
+    if(P61.idx||P61.gave)return say(text,rate);
+    p61Stop();var my=P61.token;wait().then(function(){if(!P61.idx)P61.gave=1;if(my===P61.token)say(text,rate);});
   };
   var _su=speakUtterance;
   speakUtterance=function(text,lang,rate,voice){
-    if(String(lang||"").indexOf("ja")===0||!p61Has(text))return _su.apply(this,arguments);
     var a=arguments,self=this;
-    return p61Play(text,rate).then(function(ok){if(!ok)return _su.apply(self,a);});
+    if(String(lang||"").indexOf("ja")===0)return _su.apply(this,a);
+    var my=P61.token;return wait().then(function(){if(my!==P61.token)return;if(!p61Has(text))return _su.apply(self,a);
+      return p61Play(text,rate).then(function(ok){if(!ok)return _su.apply(self,a);});});
   };
   try{var ss=window.speechSynthesis;if(ss&&ss.cancel){var _c=ss.cancel.bind(ss);ss.cancel=function(){p61Stop();return _c();};}}catch(_){}
   var _set=renderSettings;
@@ -15494,7 +15555,7 @@ var P79_GUIDE=[
   '<table class="p72-t"><tr><th></th><th>くちびるを丸めない</th><th>くちびるを丸める</th></tr><tr><td><b>舌がうしろ</b>（太い音）</td><td>а・ы</td><td>о・у</td></tr><tr><td><b>舌が前</b>（細い音）</td><td>е（э）・и</td><td>ө・ү</td></tr></table>'+
   '<p>ө は「エ」の舌で口を「オ」の形に丸めた音、ү は「イ」の舌で口を「ウ」の形に丸めた音です。どちらも日本語にない音なので、このアプリのカタカナでは ө を「オ」、ү を「ウ」で書いています（көп コプ、күн クン）。実際の音は録音で確かめてください。</p>'+
   '<h4>語尾は、直前の母音と同じグループになる</h4><p>語尾の母音は、<b>その語のいちばん最後の母音</b>と同じグループの音に変わります。これを<b>母音調和</b>と呼びます。口の形を変えずに言えるので、発音がなめらかになるのです。</p>'+
-  '<table class="p72-t"><tr><th>語の最後の母音</th><th>「ア」型の語尾</th><th>「ウ」型の語尾</th><th>例（へ）</th></tr><tr><td>а・ы</td><td>а</td><td>ы</td><td>шаар<em>га</em>（町へ）</td></tr><tr><td>о・у</td><td>о</td><td>у</td><td>тоо<em>го</em>（山へ）</td></tr><tr><td>е・и</td><td>е</td><td>и</td><td>мектеп<em>ке</em>（学校へ）</td></tr><tr><td>ө・ү</td><td>ө</td><td>ү</td><td>үй<em>гө</em>（家へ）</td></tr></table>'+
+  '<table class="p72-t"><tr><th>語の最後の母音</th><th>「ア」型の語尾</th><th>「ウ」型の語尾</th><th>例（へ）</th></tr><tr><td>а・ы</td><td>а</td><td>ы</td><td>шаар<em>га</em>（町へ）</td></tr><tr><td>о</td><td>о</td><td>у</td><td>тоо<em>го</em>（山へ）</td></tr><tr><td>у</td><td>а</td><td>у</td><td>суу<em>га</em>（水へ）</td></tr><tr><td>е・и</td><td>е</td><td>и</td><td>мектеп<em>ке</em>（学校へ）</td></tr><tr><td>ө・ү</td><td>ө</td><td>ү</td><td>үй<em>гө</em>（家へ）</td></tr></table>'+
   '<p class="p72-eg">「ア」型の語尾：へ（-га）、で（-да）、から（-дан）、複数（-лар）など。<br>「ウ」型の語尾：を（-ны）、の（-нын）、私は〜です（-мын）、私の（-ым）など。<br>この解説書では、語尾を代表の形（-га、-ны など）で書きます。実際には上の表のように4通りに変わります。</p>'+
   '<h4>子音でも変わる</h4><p>語尾の最初の子音も、前の音に合わせて変わります。<b>к・п・с・т・ч・ш</b>（のどがふるえない音）で終わる語のあとでは、語尾もかたい音になります。</p>'+
   '<ul class="p72-ex"><li><b>шаарда</b><span>町で（р のあと → д）</span></li><li><b>мектепте</b><span>学校で（п のあと → т）</span></li><li><b>Бишкекке</b><span>ビシュケクへ（к のあと → к）</span></li><li><b>үйгө</b><span>家へ（й のあと → г）</span></li></ul>'+
@@ -15700,7 +15761,7 @@ p77GpSteps=function(t){
 /* ---------- キルギス語の語尾の見分け（ロシア語の性・格の判定を使わない） ---------- */
 var KV="аыоуеэиөүяёю";
 function kyVow(s){for(var i=s.length-1;i>=0;i--){var c=s.charAt(i);if(KV.indexOf(c)>=0)return c;}return "а";}
-function kyA(s){var v=kyVow(s);return /[аыя]/.test(v)?"а":/[оуёю]/.test(v)?"о":/[еэи]/.test(v)?"е":"ө";}
+function kyA(s){var v=kyVow(s);/* у のあとは о ではなく а（жумушка・сууга）。2026-12-25 訂正 */return /[аыяую]/.test(v)?"а":/[оё]/.test(v)?"о":/[еэи]/.test(v)?"е":"ө";}
 function kyI(s){var v=kyVow(s);return /[аыя]/.test(v)?"ы":/[оуёю]/.test(v)?"у":/[еэи]/.test(v)?"и":"ү";}
 function kyEnd(s){var c=s.charAt(s.length-1);return KV.indexOf(c)>=0?"v":/[кпстфхцчшщ]/.test(c)?"x":"d";}
 /* 名詞の格・複数の形を規則で作る */
@@ -15730,11 +15791,14 @@ function kyNounInfo(b,t){var suf=kyStemMatch(b,t);if(suf===null)return null;var 
   return o;}
 var KY_CJ={"位格":"位格（〜で・〜に）","与格":"与格（〜へ・〜に）","奪格":"奪格（〜から）","対格":"対格（〜を）","属格":"属格（〜の）"};
 function kyNounLabel(o,lg){var a=[];if(o.pl)a.push("複数");if(o.ps)a.push("「"+o.ps+"」の語尾");a.push(o.c?(lg?KY_CJ[o.c]:o.c):"主格（語尾なし）");if(o.pr)a.push("「〜です」の語尾");if(o.q)a.push("質問の -бы");return a.join("＋");}
-function kyStem(w){var b=p71Plain(w.word).toLowerCase();if(w.pos!=="verb")return b;if(b==="жеш")return "же";
-  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/[аеоө]у$/.test(b))return b.slice(0,-1);if(/оо$/.test(b))return b.slice(0,-2)+"а";if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
-function kyVerbLabel(st,t){var suf=t.indexOf(st)===0?t.slice(st.length):null;if(suf===null)return "";
+function kyStem(w){var b=p71Plain(w.word).toLowerCase();if(w.pos!=="verb")return b;if(b==="жеш")return "же";if(b==="коюу")return "кой";
+  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/[аеоө]у$/.test(b))return b.slice(0,-1);if(/оо$/.test(b))return b.slice(0,-2)+(/о[^аыоуеэиөүяёю]*$/.test(b.slice(0,-2))?"о":"а");if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
+/* 語幹の最後の г は、うしろの語尾によって к になる（чыгуу → чыкты、угуу → укту）。2026-12-25 */
+function kyVSuf(st,t){if(t.indexOf(st)===0)return t.slice(st.length);var l=st.slice(-1),a={"г":"к","б":"п"}[l];return a&&st.length>=2&&t.indexOf(st.slice(0,-1)+a)===0?t.slice(st.length):null;}
+function kyVerbLabel(st,t){var suf=kyVSuf(st,t);if(suf===null)return "";
   var b1=kyVerbB1(suf,st);if(b1)return b1;
   if(/^[ыиуү]?(ңыз|ңиз|ңуз|ңүз)(чы|чи|чу|чү)?$/.test(suf))return "ていねいなお願い（〜してください）";
+  if(/^(гыла|гиле|гула|гүлө|кыла|киле|кула|күлө)$/.test(suf))return "みんなへの命令・さそい（〜して）";
   if(/^(гы|ги|гу|гү|кы|ки|ку|кү)/.test(suf))return "「〜したい」の形（-гы ＋ келет）";
   if(/^(ба|бе|бо|бө|па|пе|по|пө)/.test(suf))return "否定（〜しない）";
   if(/^(ды|ди|ду|дү|ты|ти|ту|тү)/.test(suf))return "過去形（〜した）";
@@ -15791,7 +15855,7 @@ function kyFind(n){
   if(/^де(п|ди|йт|йм|шет|диңиз|дим|диң|ген|генди|генде|сең|се|сем)$/.test(n)){var dp=VOCAB.filter(function(v){return p71N(v.word)==="деп";})[0];if(dp)return dp;}
   if(!KY_WL){KY_WL=VOCAB.filter(function(w){return !/[\s\-]/.test(p71N(w.word))&&p71N(w.word).length>=2;}).slice().sort(function(a,b){return p71N(b.word).length-p71N(a.word).length;});}
   for(var i=0;i<KY_WL.length;i++){var w=KY_WL[i],b=p71N(w.word);
-    if(w.pos==="verb"){var st=kyStem(w);if(st.length>=2&&n.indexOf(st)===0&&n!==b&&kyVerbLabel(st,n))return w;continue;}
+    if(w.pos==="verb"){var st=kyStem(w);if(st.length>=2&&kyVSuf(st,n)!==null&&n!==b&&kyVerbLabel(st,n))return w;continue;}
     if(n.length<=b.length)continue;var suf=kyStemMatch(b,n);if(suf===null)continue;
     if(KY_PRED.test(suf)||KY_Q.test(suf))return w;
     if(/^(noun|proper_noun|pronoun|number|numeral)$/.test(w.pos)){var o=kyNounInfo(b,n);if(o&&(o.c||o.ps||o.pl||o.pr||o.q)&&o.suf.length<=8)return w;}}
@@ -15824,7 +15888,7 @@ p72CtxGloss=function(ws,k){
   if(/^(эмне|ким|канча|кайда|кайдан|качан)$/.test(x.n))return {html:esc(String(w.meaning).split(/[／\/、,]/)[0]),label:"疑問の言葉",note:""};
   var mean=String(r.mean||w.meaning||"").split(/[／\/、,]/)[0].replace(/（.*?）/g,"").trim();
   if(w.pos==="verb"){var l=kyVerbLabel(kyStem(w),x.n),pv=k>0?ws[k-1].n:"";
-    if(/^ал/.test(x.n)&&p71N(w.word)==="алуу"&&/[аеоөй]$/.test(pv))return {html:"できる",label:"「〜できる」の形（-а ＋ ал-）"+(/(бы|би|бу|бү)$/.test(x.n)?"・質問":/ба/.test(x.n)?"・否定":""),note:""};
+    if(/^ал/.test(x.n)&&p71N(w.word)==="алуу"&&/[аеоөй]$/.test(pv)&&k>0&&(function(){var q=p72Look(ws[k-1].t),z=q&&q.id&&WMAP[q.id];return z&&z.pos==="verb";})())return {html:"できる",label:"「〜できる」の形（-а ＋ ал-）"+(/(бы|би|бу|бү)$/.test(x.n)?"・質問":/ба/.test(x.n)?"・否定":""),note:""};
     if(/^жат/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"〜しているところ",label:"「いま〜している」の形（-ып ＋ жат-）",note:""};
     if(/^жүр/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"（このごろ）〜している",label:"「最近〜している」の形（-ып ＋ жүр-）",note:""};
     if(/^(отур|тур)/.test(x.n)&&/[ыиуү]п$/.test(pv)&&/^(отуруу|туруу)$/.test(p71N(w.word)))return {html:"〜し続けている",label:"「（座って・立って）〜している」の形（-ып ＋ "+(/^отур/.test(x.n)?"отур-":"тур-")+"）",note:""};
@@ -16733,7 +16797,11 @@ P82_Q.pos=[
    4) 「使い方」に、B1までの時間と周回の目安を足す
    記録：章の練習（t:"gq"）の結果は保存しません（その場の正解率とまちがえた文だけを結果画面に出す）。新しい保存場所は作っていません。 */
 (function(){
-if(!window.P72_GUIDE||P47_LANG==="ky")return;
+if(!window.P72_GUIDE)return;
+/* 2026-12-25：キルギス語版でも「2) 章専用の練習問題」を使う。前はここで全体を止めていたため、キルギス語の章の問題が一度も出ていなかった。
+   1)・3)・4) はロシア語の内容なので、ロシア語版だけ。 */
+var KY=P47_LANG==="ky";if(KY)window.P82_IDS=window.P82_IDS||{};
+if(!KY){
 
 /* ---------- 1) 章を入れる ---------- */
 P82_CH.forEach(function(c){
@@ -16779,6 +16847,8 @@ var P82_FIX={
  ["девятнадцать","девятна́дцати","девятна́дцатью"],["двадцать","двадцати́","двадцатью́"],["тридцать","тридцати́","тридцатью́"]].forEach(function(r){
   P82_FIX[r[0]]=NUM5+"生格・与格・前置格 "+r[1]+"、造格 "+r[2]+"。"+NUMEND;});
 VOCAB.forEach(function(w){var k=String(w.word||"").replace(/́/g,"").toLowerCase();if(P82_FIX[k])w.changeRule=P82_FIX[k];});
+
+}
 
 /* ---------- 2) 章専用の練習問題 ---------- */
 function p82Steps(t){var Q=P82_Q[t]||[];return shuffle(Q.map(function(q,i){return {t:"gq",id:"gq:"+t+":"+i,q:q,opts:shuffle([q[2]].concat(q[3]))};})).slice(0,10);}
@@ -16849,8 +16919,8 @@ p72GuideRender=function(){_gr.apply(this,arguments);var m=document.getElementByI
   var t=P72G.id;if(!P82_Q[t])return;
   m.querySelectorAll(".p77-gpb small").forEach(function(s){s.textContent="この章のために作った問題を"+Math.min(10,P82_Q[t].length)+"問。答えたあとに理由つきの解説が出ます。";});};
 
-/* ---------- 4) 使い方に B1 までの目安 ---------- */
-var _gh=p81GuideHtml;
+/* ---------- 4) 使い方に B1 までの目安（ロシア語版だけ） ---------- */
+if(!KY){var _gh=p81GuideHtml;
 p81GuideHtml=function(){var h=_gh.apply(this,arguments);
   var b='<div class="p81-gh">B1（中級の入り口）までの目安</div><div class="p82-plan">'+
    '<p>ロシアの検定の基準では、ゼロからB1までに<b>約440〜460時間</b>の学習が必要とされています。このアプリの中だけでできるのは、そのうち<b>約190時間分</b>です（下の表の合計）。残りは、AI会話・読み物・ロシア語の動画や音声などで「読む・聞く・話す」を増やしてください。</p>'+
@@ -16865,6 +16935,8 @@ p81GuideHtml=function(){var h=_gh.apply(this,arguments);
    '<p><b>全部覚えるまで</b>　最後の単語を習ってから、120日あけても答えられるようになるまで、最短でも約4か月かかります。1日30分なら約1年2か月、1日1時間なら約7か月が目安です。</p>'+
    '<p class="p82-mut">時間は1レッスン約4分として計算した見積もりです。人によって速さは変わります。</p></div>';
   return h.replace('<div class="p81-tipbox">',b+'<div class="p81-tipbox">');};
+
+}
 
 /* ---------- 見た目 ---------- */
 var st=document.createElement("style");st.textContent=
@@ -18765,6 +18837,7 @@ var P85_CRS={
   90:{h:150,lv:"A1",words:913,goal:"ТЭУ（A1・入門）合格の目安",trki:3},
   120:{h:200,lv:"A2",words:1383,goal:"A1合格と、A2（ТБУ）の途中まで",trki:3}
 };
+var P85_CRS_MINS=[30,60,90,120];/* 選べる1日の時間（キルギス語版は phase131_ky_100d で 180 を足す） */
 var P85_CMS=[25,50,75,100];
 /* 2026-11-28 Yuta：「検定を目指す人・日常会話をしたい人に分かれる。コースを選ぶときに目的を選べるように」。
    course.pur = "trki"（検定）| "talk"（日常会話）| "both"（両方）。前から使っている人は "trki"（予定は変わらない）。
@@ -18934,7 +19007,7 @@ function p85CourseHtml(edit){
     h+='<div class="p85c-step"><b>1</b>何のために勉強しますか？</div><div class="p85c-psel" role="radiogroup" aria-label="目的">'+["trki","talk","both"].map(function(k){var P=P85_PUR[k];
       return '<button type="button" role="radio" aria-checked="'+(k===pu)+'" class="p85c-popt p85c-p-'+k+(k===pu?" on":"")+'" data-act="p85cpur" data-val="'+k+'"><i>'+P85_PIC[k]+'</i><span><b>'+esc(P.name)+'</b><small>'+esc(P.lead)+'</small></span></button>';}).join("")+'</div>';
     if(!pu){h+='<p class="p85c-fnote">目的を選ぶと、1日の時間と届く目安が出ます。あとからいつでも変えられます。</p>';return h;}
-    h+='<div class="p85c-step"><b>2</b>1日に何分できますか？</div><div class="p85c-csel" role="radiogroup" aria-label="1日の時間">'+[30,60,90,120].map(function(m){var C=P85_CRS[m];return '<button type="button" role="radio" aria-checked="'+(m===cur)+'" class="p85c-copt'+(m===cur?" on":"")+'" data-act="p85cmin" data-val="'+m+'"><b>1日'+(m<60?m+"分":(m/60)+"時間")+'</b><span>100日で約'+C.h+'時間</span><em>'+esc(P85_PUR[pu].g[m])+'</em></button>';}).join("")+'</div>';
+    h+='<div class="p85c-step"><b>2</b>1日に何分できますか？</div><div class="p85c-csel" role="radiogroup" aria-label="1日の時間">'+P85_CRS_MINS.map(function(m){var C=P85_CRS[m];return '<button type="button" role="radio" aria-checked="'+(m===cur)+'" class="p85c-copt'+(m===cur?" on":"")+'" data-act="p85cmin" data-val="'+m+'"><b>1日'+(m<60?m+"分":(m/60)+"時間")+'</b><span>100日で約'+C.h+'時間</span><em>'+esc(P85_PUR[pu].g[m])+'</em></button>';}).join("")+'</div>';
     h+='<div class="p85c-honest"><b>正直な見積もり</b><p>A1（入門）までは約150時間、A2までは約350時間、B1までは約700時間が目安です（試験対策モードの「合格までの道のり」と同じ数字）。100日でB1に届くには1日7時間が必要なので、このコースでは目指しません。'+
       (pu==="talk"?'会話の力は点数では測りにくいので、到達テストと瞬間作文の正答率で目安を出します。実際に人と話す練習は、AI会話や外のAIでの会話練習を使ってください。':(pu==="both"?'検定と会話に時間を分けるので、検定だけのコースより問題集を解く数は少なめです。':'本番の作文と会話は、瞬間作文で別に練習してください。'))+
       '毎日の分をこなせば上の見込みに届くように組みますが、100%約束するものではありません。</p></div>';
@@ -25516,7 +25589,13 @@ try{var st=document.createElement("style");st.textContent=css;document.head.appe
    3) 解説の「③ 主格の作り方」で、男性・女性・中性がすべて「辞書の形」だけの表は役に立たないので出さない */
 (function(){
 var T=null;
-window.p96Say2=function(a,b){try{clearTimeout(T);if(a)speak(a);if(b){var ms=1200+String(a||"").length*90;T=setTimeout(function(){try{speak(b);}catch(_){}},ms);}}catch(_){}};
+/* 次の問題へ進む・やめる・閉じるを押したら、「少しあけて読む」予約を取り消す（前の問題の文が、次の問題の上で鳴らないように。2026-12-25） */
+window.addEventListener("click",function(e){var el=e.target&&e.target.closest?e.target.closest("[data-act]"):null;
+  if(el&&/next$|quit|close|again/i.test(el.getAttribute("data-act"))){clearTimeout(T);try{clearTimeout(P52_SAYT);}catch(_){}}},true);
+window.p96Say2=function(a,b){try{clearTimeout(T);
+  /* キルギス語版：録音のない形（まちがいの選択肢など）は、別の言語の声で読まずに、正しい文だけを読む */
+  if(b&&P47_LANG==="ky"&&typeof p61Has==="function"&&P61.idx&&!p61Has(a)){speak(b);return;}
+  if(a)speak(a);if(b){var ms=1200+String(a||"").length*90;T=setTimeout(function(){try{speak(b);}catch(_){}},ms);}}catch(_){}};
 /* 2段階の案内（「2回選ぶ問題です」）を1行に */
 function tidy(m){if(!m)return;
   var how=m.querySelector(".p83-how");if(how){var b=how.querySelector(":scope>b");if(b&&/^2回選ぶ問題です$/.test(b.textContent))b.textContent="2回選ぶ：";how.classList.add("p96-how");}
@@ -27109,7 +27188,10 @@ function p101AutoQ(){
   var key=pos+"|"+t;if(P101Q.k===key)return;P101Q.k=key;
   if(typeof autoOk==="function"&&!autoOk())return;
   /* 到達テストは、答えると前の問題の答えの言葉を読む（phase102）ので、それが終わってから次の問題を読む */
-  if(pos.indexOf("58:")===0&&ui.p58.pos>0){var pp=ui.p58.pos;setTimeout(function(){try{if(ui.view==="p58test"&&ui.p58&&ui.p58.pos===pp&&P101Q.k===key)speak(t);}catch(_){}},1500);return;}
+  if(pos.indexOf("58:")===0&&ui.p58.pos>0){var pp=ui.p58.pos;setTimeout(function(){try{if(ui.view==="p58test"&&ui.p58&&ui.p58.pos===pp&&P101Q.k===key&&!(P47_LANG==="ky"&&/…/.test(t)&&p61Gap()))speak(t);}catch(_){}},1500);return;}
+  /* キルギス語版：録音の、答えの部分だけを無音にして読む（phase61） */
+  try{if(P47_LANG==="ky"&&/…/.test(t)&&typeof p61Gap==="function"){var kk=key,go=function(){if(P101Q.k===kk&&!p61Gap())speak(t);};
+    if(!P61.idx&&P61.ready&&!P61.gave)P61.ready.then(go);else go();return;}}catch(_){}
   try{speak(t);}catch(_){}
 }
 (function(){
@@ -27216,7 +27298,10 @@ function p102Apply(base){
     var U=p102Unit(s),n=p102Count(s,U),cur=base.filter(function(x){return x.act===s.act;})[0]||base.filter(function(x){return x.k===s.k&&x.k!=="lec";})[0];
     var done=!!s.dn;
     if(!done){
-      if(U.bin)done=cur?!!cur.done:true;               /* 数えられない項目：元の判定。今の提案から消えた＝終わった */
+      /* 文法書の章は、その章そのものが終わったかで見る（ほかの章で代用すると「まだ」のままになる。2026-12-25） */
+      var cid=s.k==="ch"&&String(s.act).indexOf("ch:")===0?String(s.act).slice(3):"",crs=cid&&p85Crs();
+      if(cid&&crs)done=p85ChDone(crs,cid);
+      else if(U.bin)done=cur?!!cur.done:true;               /* 数えられない項目：元の判定。今の提案から消えた＝終わった */
       else if(U.lec)done=n>=U.g||(cur?!!cur.done:false);
       else if(s.k==="test")done=n>=U.g||!cur;           /* 到達テストを終えると提案から消える */
       else done=n>=U.g||(cur?!!cur.done&&n>0:false);
@@ -30958,7 +31043,7 @@ var P130_CH=[
   '<li><b>Сен берген китепти окуп бүттүм.</b><span>きみが くれた 本を 読み 終えました。</span></li>'+
   '<li><b>Эртең бара турган жерибиз алыс.</b><span>私たちが 明日 行く 場所は 遠いです。</span></li>'+
   '<li><b>Бул мен көрбөгөн кино.</b><span>これは 私が 見て いない 映画です。</span></li></ul>'+
-  '<p class="p72-eg">келген ＝ кел-（来る）＋ -ген（〜した）。うしろの киши（人）を説明しています。<br>-ган も母音調和で -ген／-гон／-гөн、к・п・с・т・ч・ш のあとは -кан／-кен になります（иштеген、ичкен）。</p>'+
+  '<p class="p72-eg">келген ＝ кел-（来る）＋ -ген（〜した）。うしろの киши（人）を説明しています。<br>-ган も母音調和で -ген／-гон／-гөн、к・п・с・т・ч・ш のあとは -кан／-кен になります（ичкен、айткан）。</p>'+
   '<h4>「〜が」はそのままか「〜の」</h4><p>説明の文の中の主語は、そのまま（<b>мен</b> окуган китеп）でも、「〜の」と所有の語尾をつけても（<b>менин</b> окуган китеб<b>им</b>）言えます。初めは「そのまま」で十分です。</p>'+
   '<p class="p72-n">なぜ -ган がよく出るのか：-ган は「〜した人・もの」という名詞にもなり、「いろいろな過去」の章の барганмын（行ったことがある）や、「〜したとき」の келгенде にも使われます。1つの形がいろいろな文の部品になるので、B1 でいちばん大事な語尾の1つです。</p>'},
 
@@ -31036,7 +31121,7 @@ kfut:[
  ["Ал келерки жылы ＿.","彼は来年結婚するつもりです。","үйлөнмөкчү",["үйлөндү","үйлөнөр"],"自分で決めた予定は -макчы。үйлөн- の ө に合わせて -мөкчү。үйлөнөр は「結婚するだろう」。"],
  ["Мен бул китепти окуп ＿.","この本を読み終えるつもりです。","бүтмөкчүмүн",["бүттүм","бүтөт"],"бүт-（終わる）に -мөкчү（つもり）＋-мүн（私は）。ү のあとなので -макчы が -мөкчү に。"]],
 kpst:[
- ["Мен Ошко эки жолу ＿.","私はオシュへ2回行ったことがあります。","баргамын",["бардым","барчумун"],"「〜したことがある（経験）」は -ган＋-мын（話し言葉で баргамын）。бардым は1回のできごと、барчумун は「よく行ったものだ」。"],
+ ["Мен Ошко эки жолу ＿.","私はオシュへ2回行ったことがあります。","баргамын",["бардым","барчумун"],"「〜したことがある（経験）」は -ган＋-мын（話し言葉で баргамын）。бардым はできごとの報告、барчумун は「よく行ったものだ」。"],
  ["Бала кезимде көлдө көп ＿.","子どものころ湖でよく泳いだものです。","сүзчүмүн",["сүздүм","сүзгөмүн"],"昔くり返したことは -чу＋語尾。ү の語なので -чүмүн。"],
  ["Ал Японияда жашаган ＿.","彼は日本に住んでいたそうです。","экен",["эле","болду"],"人から聞いた・あとで知ったことは -ган экен。"],
  ["Мен кечээ жумушка барган ＿.","私は昨日仕事に行きませんでした。","жокмун",["эмесмин","жокпуз"],"会話の過去の否定は -ган жок＋語尾。私なので жокмун。жокпуз は「私たちは」。"],
@@ -31046,7 +31131,7 @@ kpst:[
  ["Атам мурун мектепте ＿.","父は昔、学校で働いていたものです。","иштечү",["иштеди","иштейт"],"昔のくり返し・習慣は -чу。иште- は母音で終わるので иштечү。"]],
 kconv:[
  ["Үйгө ＿, тамак жедим.","家に帰って、ごはんを食べました。","келип",["келдим","келгиче"],"「〜して（順番）」は -ып。だれがの語尾は最後の жедим だけにつきます。"],
- ["Үйгө ＿, сага чалам.","家に着いたら、きみに電話します。","жеткенде",["жетип","жеткиче"],"「〜したとき・〜したら」は -ганда。т のあとなので -кенде。"],
+ ["Үйгө ＿, сага чалам.","家に着いたら、きみに電話します。","жеткенде",["жеткен","жеткиче"],"「〜したとき・〜したら」は -ганда。т のあとなので -кенде。"],
  ["Тамак ＿ кийин, сейилдөөгө чыгабыз.","食事をしたあとで、散歩に出ます。","жегенден",["жегенде","жегиче"],"「〜したあとで」は -гандан кийин。кийин の前は -дан（〜から）の形。"],
  ["Уктаардан ＿ китеп окуйм.","寝る前に本を読みます。","мурун",["кийин","чейин"],"「〜する前に」は -ардан мурун。кийин は「あとで」。"],
  ["Сен ＿ күтөм.","きみが来るまで待ちます。","келгиче",["келгенде","келип"],"「〜するまで」は -гыча（母音調和で -гиче）。"],
@@ -31065,9 +31150,9 @@ kcond:[
 kaux:[
  ["Бул тамакты жеп ＿.","この料理を食べてみてください。","көрүңүз",["коюңуз","калыңыз"],"「〜してみる」は -ып көр-。ていねいなお願いなので -үңүз。"],
  ["Билетти мурун алып ＿.","切符を先に買っておきました。","койдум",["көрдүм","бүттүм"],"「〜しておく」は -ып кой-（置く）。"],
- ["Китеп окуп отуруп, уктап ＿.","本を読んでいて、寝てしまいました。","калдым",["койдум","бердим"],"思わず「〜してしまった」は -ып кал-（残る）。"],
+ ["Китеп окуп отуруп, уктап ＿.","本を読んでいて、寝てしまいました。","калдым",["көрдүм","бердим"],"思わず「〜してしまった」は -ып кал-（残る）。"],
  ["Катты жазып ＿.","手紙を書き終えました。","бүттүм",["калдым","көрдүм"],"「〜し終える」は -ып бүт-。"],
- ["Жолду айтып ＿.","道を教えてください。","бериңизчи",["алыңызчы","коюңузчу"],"人のために「〜してくれる」は -ып бер-。"],
+ ["Жолду айтып ＿.","道を教えてください。","бериңизчи",["алыңызчы","көрүңүзчү"],"人のために「〜してくれる」は -ып бер-。"],
  ["Телефон номериңизди жазып ＿.","あなたの電話番号をメモさせてください。","алайын",["берейин","көрөйүн"],"自分のために「書き取る」は -ып ал-。-айын は「〜しよう（私が）」。"],
  ["Ал кыргызча жакшы сүйлөп ＿.","彼はキルギス語をよく話せるようになった。","калды",["койду","берди"],"кал- は「〜するようになった」の意味にもなります。"],
  ["Бул көйнөктү кийип ＿.","このシャツを着てみて。","көр",["кой","кал"],"「〜してみて」（友だちに）は -ып көр（語幹だけ）。"]],
@@ -31112,7 +31197,7 @@ kpurp:[
  ["Сен ＿ үчүн жай сүйлөйм.","きみが分かるようにゆっくり話します。","түшүнүшүң",["түшүнөсүң","түшүндүң"],"人を決めた目的は -ыш＋「きみの」-ың＋үчүн。"],
  ["Ооруп ＿, жумушка барган жокмун.","病気になったので、仕事に行きませんでした。","калгандыктан",["калды","калса"],"理由を先に言う「〜なので」は -гандыктан。"],
  ["Жол алыс ＿, такси алдык.","道が遠かったので、タクシーに乗りました。","болгондуктан",["болсо","болуп"],"бол-＋-гон＋-дуктан。"],
- ["Келген жокмун, ＿ ооруп калдым.","行きませんでした、なぜなら病気になったからです。","анткени",["ошондуктан","үчүн"],"理由をあとで言うときは анткени。"],
+ ["Келген жокмун, ＿ ооруп калдым.","来ませんでした、なぜなら病気になったからです。","анткени",["ошондуктан","үчүн"],"理由をあとで言うときは анткени。"],
  ["Акча ＿ үчүн иштейм.","お金をためるために働きます。","чогултуу",["чогултам","чогултту"],"үчүн の前は -уу の形。"],
  ["Бул белек сен ＿.","このプレゼントはきみのためです。","үчүн",["менен","деп"],"үчүн は名詞にもつきます：сен үчүн（きみのために）。"],
  ["Кеч болгондуктан, такси ＿.","遅くなったので、タクシーを呼びました。","чакырдым",["чакырсам","чакыруу"],"-гандыктан の文のあとに、結果の文を続けます。"]],
@@ -31123,7 +31208,7 @@ kvoice:[
  ["Апам баланы ＿.","母は子どもを寝かせました。","уктатты",["уктады","уктап"],"укта-（寝る）＋-т（させる）＋-ты（した）。"],
  ["Биз телефон аркылуу ＿.","私たちは電話で話し合いました。","сүйлөштүк",["сүйлөдүк","сүйлөттүк"],"いっしょに・し合うのは -ш（сүйлө-ш-）。"],
  ["Эртең ＿!","また明日会おう！","көрүшөбүз",["көрөбүз","көрсөтөбүз"],"「会い合う」なので көр-＋-үш-。"],
- ["Бул жерде нан ＿.","ここではパンが売られています。","сатылат",["сатат","саттырат"],"だれが売るかを言わないときは受け身 сат-ыл-ат。"],
+ ["Бул жерде нан ＿.","ここではパンが売られています。","сатылат",["сатылды","саттырат"],"だれが売るかを言わないときは受け身 сат-ыл-ат。"],
  ["Машинамды ＿.","車を修理してもらいました。","оңдоттум",["оңдодум","оңдолдум"],"人に直してもらうのは使役。оңдо-＋-т＋-тум。"]]
 };
 
@@ -31145,13 +31230,878 @@ try{var IC={kprog:["-ып жат","#3B82C4"],kfut:["-макчы","#8A63C9"],kpst
     return '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="11" fill="'+q[1]+'" opacity=".15"/><rect x="5" y="9" width="34" height="26" rx="8" fill="'+q[1]+'"/><text x="22" y="'+(22+fs*0.36)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">'+q[0]+'</text></svg>';};});}catch(_){}
 })();
 
+/* ===== Phase131-A：キルギス語の文法書をロシア語版と同じ厚みにする（A1・A2）2026-12-25 Yuta =====
+   Yuta：「いろいろな教材を横断的に探して、ロシア語と同じレベル感でキルギス語の文法書を構築してほしい」。
+   ・文法の事実（語尾の形・使い方）は、英語・ロシア語・キルギス語・トルコ語・日本語の資料をくらべて確かめた（一覧は HANDOVER.md）。
+     文法の事実そのものには著作権がない。説明文・例文・表の組み立て・問題は、どれも写さず・訳さず、このアプリのために書いた。
+   ・このファイル：前からある18章への書き足し（P131_ADD）と、新しい章のうち A1・A2 の12章（P131_CHA）。
+     B1 の5章と、目次への組み込みは phase131_ky_gram_b.js。
+   ・問題（P131_QA）は1行1問： 文（＿が空欄）|訳|正解|まちがい1=ちがう理由|まちがい2=ちがう理由|ポイント
+   ・例文の単語は単語帳の語とその変化形だけ。書き足すときも守ること。 */
+/* 章の部品：見出し・段落・例文・表・注意・たとえば */
+function g131H(t){return '<h4>'+t+'</h4>';}
+function g131P(t){return '<p>'+t+'</p>';}
+function g131E(a){return '<ul class="p72-ex">'+a.map(function(x){return '<li><b>'+x[0]+'</b><span>'+x[1]+'</span></li>';}).join("")+'</ul>';}
+function g131T(rows){return '<table class="p72-t">'+rows.map(function(r,i){return '<tr>'+r.map(function(c){return i?'<td>'+c+'</td>':'<th>'+c+'</th>';}).join("")+'</tr>';}).join("")+'</table>';}
+function g131N(t){return '<p class="p72-n">'+t+'</p>';}
+function g131G(t){return '<p class="p72-eg">'+t+'</p>';}
+
+/* ---------- 前からある18章への書き足し（章の最後につける） ---------- */
+var P131_ADD={
+basics:g131H("なぜ語順が日本語と同じでよいのか")+
+ g131P("英語は「だれが・だれを」を<b>並べる順番</b>で表します。キルギス語と日本語は、名詞のうしろにつけた<b>印（語尾・助詞）</b>で表します。印があるので、順番を少し変えても意味は変わりません。")+
+ g131E([["Мен базарга барам.","私は 市場へ 行きます。（ふつうの順）"],["Базарга мен барам.","市場へは 私が 行きます。（「私が」を強める）"]])+
+ g131P("動詞のすぐ前が、いちばん<b>言いたいこと</b>の席です。上の2つ目は、「だれが行くか」を伝えたいので мен が動詞の前に来ています。")+
+ g131H("くわしくする言葉は前に置く")+
+ g131P("「大きい家」「私の本」のように、くわしくする言葉は名詞の<b>前</b>に置きます。これも日本語と同じです。")+
+ g131E([["чоң үй","大きい 家"],["Биз жаңы үйдө жашайбыз.","私たちは 新しい 家に 住んでいます。"]])+
+ g131H("まちがえやすい所")+
+ g131P("英語のくせで動詞を前に出してしまうことがあります。Мен барам базарга. は話し言葉では聞きますが、練習では<b>動詞を最後</b>にしましょう。"),
+
+harmony:g131H("語尾を選ぶ手順")+
+ g131P("迷ったら、次の2つを順番に見るだけです。")+
+ g131G("① 最後の<b>母音</b>を見る → 語尾の母音が決まる<br>② 最後の<b>1文字</b>を見る → 語尾の最初の子音が決まる")+
+ g131T([["語","① 最後の母音","② 最後の文字","「〜へ」"],["көл（湖）","ө","л","көл<em>гө</em>"],["банк（銀行）","а","к","банк<em>ка</em>"],["Ош（オシュ）","о","ш","Ош<em>ко</em>"],["жол（道）","о","л","жол<em>го</em>"]])+
+ g131H("例外：у のあとは「ア」型が а になる")+
+ g131P("表では о・у のあとが о になっていますが、<b>最後の母音が у</b> のとき、「ア」型の語尾は о ではなく <b>а</b> です。口を丸める力が у のあとでは続かないためです。")+
+ g131E([["суу<em>га</em>","水へ（у のあと → -га。-го ではない）"],["жумуш<em>ка</em>","仕事へ（у のあと → -ка）"]])+
+ g131N("ү のあとは、規則どおり ө になります：үй<em>гө</em>（家へ）、күн<em>дө</em>（日に）。"),
+
+pred:g131H("質問と打ち消しを組み合わせる")+
+ g131P("語尾は<b>「です」→「か」</b>の順に並びます。日本語の「ですか」と同じ順番です。")+
+ g131T([["","例","意味"],["です","студент<em>сиз</em>","あなたは学生です"],["ですか","студент<em>сизби</em>","あなたは学生ですか"],["ではありません","студент <em>эмессиз</em>","あなたは学生ではありません"]])+
+ g131H("形容詞にも同じ語尾がつく")+
+ g131E([["Мен бактылуумун.","私は 幸せ です。"],["Биз даярбыз.","私たちは 準備ができて います。"],["Сен жашсың.","きみは 若い。"]])+
+ g131H("まちがえやすい所")+
+ g131P("Мен студент. と語尾を忘れても、мен があるので意味は通じます。でも正しくは <b>студентмин</b> です。逆に、語尾があれば мен は<b>省けます</b>：Студентмин.（〔私は〕学生です）。日本語で「学生です」だけで通じるのと似ていますが、キルギス語では語尾が「だれが」をはっきり教えてくれます。"),
+
+plural:g131H("人にも物にもつく -лар")+
+ g131P("日本語の「〜たち」と同じように、人をまとめて呼ぶときにも使えます。物にも使えるところが日本語とちがいます。")+
+ g131E([["Балдар мектепке барышат.","子どもたちは 学校へ 行きます。"],["Китептер үстөлдүн үстүндө.","本は（何冊も） 机の 上に あります。"]])+
+ g131G("бала（子ども）→ бал<em>дар</em> は特別な形です。балалар とは言いません。")+
+ g131H("なぜ「たくさん」と言う語のあとにもつけないのか")+
+ g131P("көп（たくさん）、бир нече（いくつかの）のあとも、数と同じで名詞は1つのときの形のままです。<b>数の情報は1回言えば十分</b>、という考え方です。")+
+ g131E([["Мен көп китеп окудум.","私は たくさんの 本を 読みました。（китептер ではない）"]])+
+ g131H("日本語とのずれ")+
+ g131P("日本語は「本が机にある」で1冊でも何冊でも言えます。キルギス語では、2つ以上とわかっていて数を言わないときは -лар をつけるのがふつうです。"),
+
+poss:g131H("なぜ「私の」を2回言うのか")+
+ g131P("менин атым は「私の・名前・私の」と2回言っているように見えます。大事なのは<b>うしろの語尾 -ым のほう</b>で、前の менин は「ほかの人ではなく私の」と強めたいときに足すものです。だから Атым Таро. だけでも正しい文です。")+
+ g131E([["Атым Айгүл.","（私の） 名前は アイグル です。"],["Бул менин үйүм, анын үйү эмес.","これは 私の 家で、 彼の 家では ありません。（くらべるので менин を言う）"]])+
+ g131H("家族の言い方")+
+ g131E([["Апам мугалим.","（私の） 母は 先生 です。"],["Атаңыз кайда иштейт?","あなたの お父さんは どこで 働いて いますか。"],["Кызы студент.","彼の 娘は 学生 です。"]])+
+ g131N("日本語では自分の母を「母は」とだけ言いますが、キルギス語では апа<em>м</em>（私の母）と語尾をつけるのが自然です。")+
+ g131H("まちがえやすい所")+
+ g131P("менин ат と語尾を忘れるのが、いちばん多いまちがいです。話し言葉では биздин үй（うち）のように「私たちの」だけ語尾を省く言い方があります。まずは<b>いつも語尾をつける</b>と覚えましょう。"),
+
+cases:g131H("語尾の並ぶ順番")+
+ g131P("1つの名詞にいくつも語尾がつくときは、いつも<b>「たくさん」→「だれの」→「格」</b>の順です。日本語の「友だち・たち・に」と同じで、格（助詞）がいちばん最後に来ます。")+
+ g131T([["名詞","たくさん","だれの","格","意味"],["дос","<em>тор</em>","<em>ум</em>","","私の友人たち"],["дос","<em>тор</em>","<em>ум</em>","<em>дан</em>","私の友人たちから"],["китеп","<em>тер</em>","","<em>ди</em>","（それらの）本を"]])+
+ g131H("質問の言葉も、格で変わる")+
+ g131T([["格","人（だれ）","物（なに）","場所"],["〜が","ким","эмне",""],["〜の","кимдин","эмненин",""],["〜に・へ","кимге","эмнеге","кайда"],["〜を","кимди","эмнени",""],["〜で","кимде","эмнеде","кайда"],["〜から","кимден","эмнеден","кайдан"]])+
+ g131G("答えの語尾は、質問の語尾と同じです。Кимге?（だれに？）→ Досума.（友人に）。Кайдан?（どこから？）→ Үйдөн.（家から）。")+
+ g131H("「〜と一緒に」「〜で（道具）」は格ではない")+
+ g131P("「友人と」「バスで」は、語尾ではなく<b>別の言葉 менен</b> をうしろに置きます。くわしくは「うしろに置く言葉」の章で説明します。")+
+ g131E([["Мен автобус менен барам.","私は バス で 行きます。"]]),
+
+loc:g131H("時を言う「〜に」も -да")+
+ g131E([["Саат беште келем.","5時に 来ます。"],["Майда Ошко барабыз.","5月に オシュへ 行きます。"]])+
+ g131H("なぜ「持つ」と言わないのか")+
+ g131P("менде … бар は「私のところに…がある」という考え方です。日本語の「私には兄がいる」と同じです。家族のように<b>切りはなせないもの</b>は、「だれの」の語尾を使って言います。")+
+ g131T([["","言い方","意味"],["今そばに持っている物","<em>Менде</em> ачкыч <em>бар</em>.","私は鍵を持っています"],["家族・自分のもの","<em>Менин</em> уул<em>ум</em> <em>бар</em>.","私には息子がいます"]])+
+ g131H("否定と過去")+
+ g131P("「ない」は жок。「あった」は бар эле、「なかった」は жок эле と言います。")+
+ g131E([["Менде убакыт жок.","私は 時間が ありません。"],["Кечээ сабак жок эле.","昨日は 授業が ありません でした。"]])+
+ g131H("まちがえやすい所")+
+ g131P("Мен машина бар. と мен のままにしないこと。「私<b>に</b>」なので <b>менде</b> です。"),
+
+dat:g131H("-га を使う動詞")+
+ g131P("日本語の「に」と同じになるものが多いのですが、<b>「を」になるもの</b>もあります。ここは動詞とセットで覚えます。")+
+ g131T([["動詞","キルギス語","日本語"],["чалуу（電話する）","досум<em>а</em> чалам","友人<b>に</b>電話します"],["жардам берүү（助ける）","апам<em>а</em> жардам берем","母<b>を</b>手伝います"],["минүү（乗る）","автобус<em>ка</em> минем","バス<b>に</b>乗ります"],["ишенүү（信じる）","са<em>га</em> ишенем","きみ<b>を</b>信じます"]])+
+ g131N("жардам берүү は直訳すると「助けを<b>あげる</b>」。あげる相手だから「に」（-га）です。日本語の「を」に引っぱられないようにしましょう。")+
+ g131H("値段の「〜で」・期間の「〜の予定で」")+
+ g131P("値段や期間を言うときも -га を使います。")+
+ g131E([["Бул китепти жүз сомго алдым.","この 本を 100 ソムで 買いました。"],["Бир жумага келдим.","1 週間の 予定で 来ました。"]]),
+
+acc:g131H("-ны をつけるかどうかの見分け方")+
+ g131G("日本語の文に<b>「その」</b>を足しても意味が変わらない → つける。<br>「なにか」「〜というもの」に言いかえられる → つけない。")+
+ g131T([["つけない","つける"],["чай ичем（お茶を飲む）","чай<em>ды</em> ичтим（そのお茶を飲んだ）"],["китеп окуйм（読書をする）","бул китеп<em>ти</em> окуйм（この本を読む）"],["—","Айгүл<em>дү</em> көрдүм（アイグルを見た：名前はいつも決まった人）"]])+
+ g131H("なぜ「お茶を飲む」に -ны がないのか")+
+ g131P("чай ичем は「茶飲みをする」のように、名詞と動詞が<b>ひとまとまり</b>になっています。どのお茶かは問題にしていません。だから語尾がなく、名詞はふつう動詞の<b>すぐ前</b>に置きます。")+
+ g131H("人をさす言葉の「を」と「の」")+
+ g131T([["","〜を","〜の"],["мен","мени","менин"],["сен","сени","сенин"],["сиз","сизди","сиздин"],["ал","аны","анын"],["биз","бизди","биздин"],["алар","аларды","алардын"]])+
+ g131E([["Мен сени күтөм.","私は きみを 待ちます。"],["Аны билесизби?","彼を 知って いますか。"]])+
+ g131N("мени（私を）と менин（私の）は、最後の н があるかないかだけのちがいです。うしろの名詞が「私の物・私の人」なら менин、「私」が動作を受けるなら мени です。"),
+
+abl:g131H("日本語では「に」「を」になる -дан")+
+ g131P("気持ちや動きの<b>出どころ</b>と考えると、なぜ「から」なのか分かります。")+
+ g131T([["動詞","キルギス語","日本語"],["коркуу（怖がる）","ит<em>тен</em> коркот","犬<b>を</b>怖がる（怖さが犬から来る）"],["суроо（たずねる）","мугалим<em>ден</em> сурадым","先生<b>に</b>たずねた（答えが先生から来る）"],["чыгуу（出る）","үй<em>дөн</em> чыктым","家<b>を</b>出た（家から外へ）"],["түшүү（降りる）","автобус<em>тан</em> түштүм","バス<b>を</b>降りた（バスから外へ）"]])+
+ g131H("「〜の中の1つ」「いくつかを」")+
+ g131E([["Достордон бири келди.","友人の 一人が 来ました。"],["Нандан жеңиз.","パンを（少し） 召し上がって ください。（全部ではなく、そこから取る）"]])+
+ g131H("「1つずつ」")+
+ g131P("数に -дан をつけると「〜ずつ」になります：бирден（1つずつ）、экиден（2つずつ）。"),
+
+present:g131H("「〜しません」の形")+
+ g131T([["だれが","行く","行かない"],["мен","барам","бар<em>бай</em>м"],["сен","барасың","бар<em>бай</em>сың"],["сиз","барасыз","бар<em>бай</em>сыз"],["ал","барат","бар<em>бай</em>т"],["биз","барабыз","бар<em>бай</em>быз"],["алар","барышат","бар<em>ыш</em>пайт"]])+
+ g131G("-ба（しない）は母音で終わるので、そのあとの「〜する」の語尾は -й になります：бар＋ба＋й＋м。")+
+ g131E([["Мен эт жебейм.","私は 肉を 食べません。"],["Ал бүгүн иштебейт.","彼は 今日 働きません。"]])+
+ g131H("なぜ今と未来が同じ形なのか")+
+ g131P("日本語の「行きます」も、「毎日行きます」と「明日行きます」の両方に使えます。キルギス語も同じで、<b>күн сайын（毎日）か эртең（明日）</b>のような時の言葉が区別してくれます。")+
+ g131H("まちがえやすい所")+
+ g131P("母音で終わる語幹に -а をつけて окуам としないこと。母音のあとは <b>-й</b>：окуйм、иштейм、сүйлөйм です。"),
+
+past:g131H("-ды はどんな過去か")+
+ g131P("-ды は、<b>自分で見て知っている・はっきり終わった</b>できごとに使います。「昨日」「さっき」のような時の言葉とよく合います。経験（〜したことがある）や、人から聞いたことには別の形があります（B1 の「いろいろな過去」）。")+
+ g131H("現在と過去で「私たち」の語尾がちがう")+
+ g131T([["","〜します","〜しました"],["私","бара<em>м</em>","барды<em>м</em>"],["私たち","бара<em>быз</em>","барды<em>к</em>"]])+
+ g131P("過去形と「もし〜なら」（-са）は、この短い語尾（-м・-ң・-ңыз・-к）を使います。いちばん目立つちがいは「私たち」の -к です。")+
+ g131H("「〜しましたか」")+
+ g131E([["Тамак жедиңизби?","ごはんを 食べ ましたか。"],["Кечээ кайда бардың?","昨日 どこへ 行ったの。"]])+
+ g131N("質問の -бы は、いつもいちばん最後です：жеди＋ңиз＋би。"),
+
+question:g131H("質問の言葉の一覧")+
+ g131T([["言葉","意味","例"],["ким","だれ","Ким келди?"],["эмне","なに","Эмне болду?（何があった？）"],["кайсы","どの","Кайсы китеп?"],["кандай","どんな","Кандай үй?"],["качан","いつ","Качан келесиз?"],["канча","いくつ・いくら","Канча турат?"],["кантип","どうやって","Кантип барам?"],["эмне үчүн","なぜ","Эмне үчүн келдиң?"]])+
+ g131P("質問の言葉は文の先頭に動かしません。<b>答えが入る場所</b>にそのまま置きます。")+
+ g131E([["Сен кимди күтөсүң?","きみは だれを 待って いるの。"],["Мен досумду күтөм.","私は 友人を 待って います。（同じ場所に答えが入る）"]])+
+ g131H("「〜ではありませんか」「〜でしょう？」")+
+ g131P("эмес に質問の -бы をつけた <b>эмеспи</b>（с のあとなので -пи）は、「〜じゃない？」と確かめる言い方です。")+
+ g131E([["Бул сенин китебиң эмеспи?","これは きみの 本じゃ ない？"]]),
+
+want:g131H("「〜したい」の人ごとの形")+
+ g131T([["だれが","行きたい","飲みたい"],["私","баргы<em>м</em> келет","ички<em>м</em> келет"],["きみ","баргы<em>ң</em> келет","ички<em>ң</em> келет"],["あなた","баргы<em>ңыз</em> келет","ички<em>ңиз</em> келет"],["彼・彼女","баргы<em>сы</em> келет","ички<em>си</em> келет"],["私たち","баргы<em>быз</em> келет","ички<em>биз</em> келет"]])+
+ g131P("変わるのは -гы のうしろの「だれの」だけで、келет はいつも同じです。「私の行きたさが<b>来る</b>」と言っているので、来るのは「行きたさ」（＝3人称）だからです。")+
+ g131E([["Уктагым келип жатат.","（今） 眠く なって います。"],["Менин баргым келбейт.","私は 行きたく ありません。（話し言葉では Мен баргым келбейт. もよく使います）"]])+
+ g131H("「〜したかった」")+
+ g131P("келет を келди（来た）にします：баргым келди（行きたくなった・行きたかった）。")+
+ g131H("「〜してもいい」との区別")+
+ g131P("-а ал- は<b>力や事情で「できる」</b>。「〜してもいいですか」と許しをもらうのは別の形です（「〜してもいい・だめ」の章）。"),
+
+polite:g131H("たのみ方の強さ")+
+ g131T([["形","例","感じ"],["語幹だけ","Кел!","来い・来て（子ども・親しい友人に）"],["-чы をつける","Кел<em>чи</em>.","来てよ（やわらかい）"],["-ыңыз","Кел<em>иңиз</em>.","来てください"],["-ыңызчы","Кел<em>иңизчи</em>.","来ていただけますか（いちばんやわらかい）"]])+
+ g131H("「〜しないでください」")+
+ g131P("語幹に -ба をつけてから -ңыз をつけます。")+
+ g131E([["Бул жерге кирбеңиз.","ここに 入らないで ください。"],["Кечикпеңиз.","遅れないで ください。"],["Коркпо!","怖がらないで。"]])+
+ g131N("年上の人・初めて会う人には必ず -ыңыз の形を使います。キルギスでは年上の人への言葉づかいがとても大切にされます。"),
+
+connect:g131H("つなぐ言葉の一覧")+
+ g131T([["言葉","意味","使い方"],["жана","〜と・そして","同じ種類のものを並べる"],["менен","〜と","名詞と名詞を結ぶ（ата менен апа）"],["да","〜も","名詞のうしろに置く"],["бирок","でも","前と反対のことを言う"],["же","または","どちらか"],["анткени","なぜなら","理由を<b>あとから</b>言う"],["ошондуктан","だから","結果を<b>あとから</b>言う"]])+
+ g131E([["Мен чарчадым, ошондуктан үйгө барам.","私は 疲れました、 だから 家へ 帰ります。"],["Үйгө барам, анткени чарчадым.","家へ 帰ります、 なぜなら 疲れた からです。"]])+
+ g131P("同じことを、結果を先に言うか、理由を先に言うかで使い分けます。日本語の「だから」と「なぜなら」と同じです。")+
+ g131H("「〜も」の да は離して書く")+
+ g131P("「〜も」の да は、名詞から<b>離して</b>書きます。くっついている -да は「〜で・〜に」です：үйүм да（私の家も）／үйүмдө（私の家で）。")+
+ g131E([["Мен да барам.","私 も 行きます。"]]),
+
+compare:g131H("-раак と -дан の使い分け")+
+ g131T([["言い方","例","意味"],["Bをはっきり言う","Бишкек Ош<em>тон</em> чоң.","ビシュケクはオシュより大きい"],["Bを言わない","Чоң<em>ураак</em> үй керек.","もっと大きい家が必要だ"],["いちばん","<em>эң</em> чоң шаар","いちばん大きい町"]])+
+ g131P("-дан があれば「より」の意味はもう伝わるので、形容詞は<b>そのまま</b>でかまいません。英語の bigger のように必ず形を変える、ということはありません。")+
+ g131H("「〜よりは…のほうが」 караганда")+
+ g131E([["Кофеге караганда чайды жакшы көрөм.","コーヒー より お茶が 好きです。"]])+
+ g131N("караганда の前は -га です（кофе<em>ге</em>）。もとは「〜に<b>目を向けて見る</b>と」という意味だからです。")+
+ g131H("「同じくらい」")+
+ g131E([["Бул эки үй бирдей.","この 2つの 家は 同じです。"]]),
+
+jpdiff:g131H("もう少しくわしく：ずれる助詞の表")+
+ g131T([["日本語","キルギス語","理由"],["母<b>を</b>手伝う","апа<em>ма</em> жардам берем","「助けをあげる」相手"],["犬<b>が</b>怖い","ит<em>тен</em> коркомун","怖さの出どころ"],["キルギス語<b>が</b>わかる","кыргыз тили<em>н</em> түшүнөм","わかる対象は「を」"],["先生<b>に</b>聞く","мугалим<em>ден</em> сурайм","答えの出どころ"],["映画<b>が</b>好き","кино<em>ну</em> жакшы көрөм","好む対象は「を」"]])+
+ g131H("日本語にあって、キルギス語にないもの")+
+ g131P("<b>「は」と「が」の区別はありません。</b>どちらも語尾なしです。どちらの気持ちかは、語順（動詞のすぐ前が「〜が」）と話の流れで伝わります。")+
+ g131E([["Ким келди?","だれが 来たの？"],["Айгүл келди.","アイグルが 来た。"],["Айгүл үйдө.","アイグルは 家に いる。"]])
+};
+
+/* ---------- 新しい章（A1・A2）。after＝この章のうしろに入れる ---------- */
+var P131_CHA=[
+{id:"kabc",lv:"A1",after:"basics",t:"文字と音（ө・ү・ң と、のばす音）",s:"ロシア文字＋3文字。日本人がまちがえやすい音だけ先に。",u:[1,2],b:
+ g131H("ロシア文字に、3つだけ足す")+
+ g131P("キルギス語はロシア文字（キリル文字）に <b>ө・ү・ң</b> の3つを足した36文字で書きます。1つの文字はほぼいつも同じ音なので、ロシア語より読みやすい言葉です。")+
+ g131T([["文字","音","例"],["ө","「エ」の舌で、口を「オ」の形に","көл（湖）・сөз（言葉）"],["ү","「イ」の舌で、口を「ウ」の形に","үй（家）・күн（日）"],["ң","「りんご」の「ん」（鼻に抜く）","жаңы（新しい）・жеңил（軽い）"],["ы","口を横に引いたまま「ウ」","кыз（女の子）・ысык（熱い）"],["ж","「ジャ・ジュ・ジョ」のジ","жол（道）・жакшы（よい）"]])+
+ g131N("ロシア語を知っている人へ：ж はロシア語より「ジ」に近い、はじける音です。また、キルギス語にはロシア語のような「弱く読む о」がありません。書いてあるとおり、はっきり「オ」と読みます。")+
+ g131H("母音が2つ並んだら、のばす")+
+ g131P("аа・оо・уу・ээ・өө・үү は<b>「ー」とのばす音</b>です。長さで別の言葉になるので、日本語の「おばさん／おばあさん」と同じように大事です。")+
+ g131E([["тоо","山（トー）"],["суу","水（スー）"],["саат","時間・時計（サート）"]])+
+ g131H("語の最後の п・к は、母音の前でやわらかくなる")+
+ g131P("うしろに母音で始まる語尾がつくと、<b>п → б、к → г</b> に変わります。母音にはさまれると、声を出したまま続けて言うほうが楽だからです。日本語の「ほん＋はこ → ほん<b>ば</b>こ」に似ています。банк（銀行）のようにロシア語から来た言葉では、変わらないことがあります（банкым）。")+
+ g131T([["もとの形","＋「私の」","変化"],["китеп（本）","ките<em>б</em>им","п → б"],["тамак（食事）","тама<em>г</em>ым","к → г"],["жүрөк（心臓）","жүрө<em>г</em>үм","к → г"]])+
+ g131G("子音で始まる語尾（-ке・-тен など）の前では変わりません：китепке、китептен。")+
+ g131H("強く読む場所")+
+ g131P("だいたい<b>最後の音節</b>を少し強く言います。語尾がつくと、強い場所もうしろへ動きます。ロシア語のように1語ずつ覚える必要はありません。")},
+
+{id:"kpron",lv:"A1",after:"cases",t:"「私・あなた・これ・それ」の形の一覧",s:"мага・ага・муну など、不規則な形をまとめて。",u:[3,5,6],b:
+ g131H("人をさす言葉の6つの形")+
+ g131T([["","〜は","〜の","〜に","〜を","〜に（ある）","〜から"],["私","мен","менин","<b>мага</b>","мени","менде","менден"],["きみ","сен","сенин","<b>сага</b>","сени","сенде","сенден"],["あなた","сиз","сиздин","сизге","сизди","сизде","сизден"],["彼・彼女","ал","анын","<b>ага</b>","аны","анда","андан"],["私たち","биз","биздин","бизге","бизди","бизде","бизден"],["彼ら","алар","алардын","аларга","аларды","аларда","алардан"]])+
+ g131P("とくに不規則なのは<b>太字の3つ（мага・сага・ага）</b>です。мен・сен の「の」「を」も менин・мени、сенин・сени と短い形なので、そのまま覚えましょう（мендин・менди とは言いません）。сиз・биз・алар は、ふつうの名詞と同じ語尾です。")+
+ g131N("ал は、語尾がつくと л が消えて <b>ан-</b> に変わります（анын・аны・анда・андан）。「に」だけは ага です。")+
+ g131E([["Мага айтыңызчы.","私に 言って ください。"],["Мен ага ишенем.","私は 彼を 信じます。（直訳：彼に）"],["Бул кат сизден.","この 手紙は あなた から です。"]])+
+ g131H("сен と сиз のどちらを使うか")+
+ g131P("<b>сиз</b>（あなた）は、年上・初対面・仕事の相手に使います。<b>сен</b>（きみ）は、友人・年下・子どもに使います。相手が何人もいるときは、сиз → сиздер、сен → силер です。迷ったら сиз を使えば失礼になりません。")+
+ g131H("「これ・それ・あれ」")+
+ g131T([["","これ","（まさに）これ","それ（話に出た）","あれ（遠く）"],["〜は","бул","ушул","ошол","тигил"],["〜を","муну","ушуну","ошону","тигини"],["〜に","буга","ушуга","ошого","тигиге"],["〜の","мунун","ушунун","ошонун","тигинин"]])+
+ g131E([["Муну алам.","これを ください。（直訳：これを取ります）"],["Ошону айтып жатам.","その ことを 言って いる んです。"]])+
+ g131G("名詞の前に置くときは、形は変わりません：бул китепти（この本を）。語尾は名詞のほうにつきます。муну китепти とは言いません。")},
+
+{id:"kneg",lv:"A1",after:"question",t:"「〜ない」のまとめ（эмес・жок・-ба）",s:"打ち消しは、何を打ち消すかで決まります。",u:[1,2,10],b:
+ g131H("まず、何を打ち消すかを見る")+
+ g131T([["打ち消すもの","言い方","例"],["名詞・形容詞（〜では<b>ない</b>）","эмес","Бул суу <em>эмес</em>.（これは水ではない）"],["ある・いる（〜が<b>ない</b>）","жок","Суу <em>жок</em>.（水がない）"],["動作（〜<b>しない</b>）","動詞に -ба","Ич<em>пей</em>м.（飲まない）"],["した事実（〜<b>しなかった</b>）","-ган жок","Ич<em>кен жок</em>мун.（飲まなかった）"]])+
+ g131P("日本語はどれも「ない」で終わるので同じに見えますが、キルギス語では別の言葉です。「水じゃない」「水がない」「飲まない」の3つを区別するのがコツです。")+
+ g131E([["Мен дарыгер эмесмин, мен мугалиммин.","私は 医師では ありません、 私は 先生です。"],["Үйдө эч ким жок.","家に だれも いません。"],["Мен кофе ичпейм.","私は コーヒーを 飲みません。"]])+
+ g131H("-ба の形")+
+ g131P("前の音で最初の子音が、母音調和で母音が変わります。母音・声の出る子音のあとは <b>-ба</b>、к・п・с・т・ч・ш のあとは <b>-па</b> です。")+
+ g131T([["動詞","〜しない"],["бар-（行く）","бар<em>бай</em>м"],["кел-（来る）","кел<em>бей</em>м"],["ич-（飲む）","ич<em>пей</em>м"],["сүйлө-（話す）","сүйлө<em>бөй</em>м"]])+
+ g131H("過去の「しなかった」は2つある")+
+ g131P("<b>барбадым</b> は「（あのとき）行かなかった」ときっぱり言う形（「行かないことにした」という感じが出ることもあります）、<b>барган жокмун</b> は「行っていない」という事実の報告です。会話で「行きませんでした」と言うときは <b>барган жокмун</b> が自然です。")+
+ g131E([["Мен кечээ иштеген жокмун.","私は 昨日 働きません でした。"]])+
+ g131H("まちがえやすい所")+
+ g131P("Мен барам эмес. のように、「〜します」の形（барам）のあとに эмес を置くのは誤りです。「〜しません」は<b>動詞の中</b>（-ба）に入れて барбайм と言います。")},
+
+{id:"knum",lv:"A1",after:"present",t:"数・順番・「2人で」",s:"数のあとは名詞の形が変わらない。だから数はやさしい。",u:[7,8],b:
+ g131H("数の作り方は日本語と同じ")+
+ g131P("大きい数から順に並べるだけです。он бир（10＋1＝11）、жыйырма беш（20＋5＝25）、эки жүз（2×100＝200）。")+
+ g131T([["1〜10","бир・эки・үч・төрт・беш・алты・жети・сегиз・тогуз・он"],["10ごと","он・жыйырма・отуз・кырк・элүү・алтымыш・жетимиш・сексен・токсон"],["大きい数","жүз（100）・миң（1000）"]])+
+ g131N("ちがいは2つ。10ごとの数は「2×10」とは言わず、20＝жыйырма のように1つずつ別の言葉です。また「1万」という言葉がなく、10,000は он миң（10×1000）と言います。")+
+ g131E([["Бул үч жүз элүү сом.","これは 350 ソム です。"],["Менде эки китеп бар.","私は 2冊の 本を 持って います。"]])+
+ g131P("数のあとの名詞は<b>1つのときの形のまま</b>（эки китеп）。ロシア語のように数によって名詞の形が変わることはありません。「冊・本・人」のような数え方の言葉も、ふだんは不要です。")+
+ g131H("「〜番目」は -ынчы")+
+ g131T([["数","〜番目"],["бир","бир<em>инчи</em>"],["эки","эки<em>нчи</em>"],["үч","үч<em>үнчү</em>"],["төрт","төрт<em>үнчү</em>"],["он","он<em>унчу</em>"]])+
+ g131P("母音で終わる数には -нчы、子音で終わる数には -ынчы。母音調和で4通りに変わります。階・バスの番号・日付にも使います。")+
+ g131E([["Биз үчүнчү кабатта жашайбыз.","私たちは 3 階に 住んで います。"]])+
+ g131H("「2人で・3つとも」は -өө")+
+ g131P("1〜7の数に -оо／-өө をつけると、人や物のまとまりを表します：<b>бирөө</b>（1人・だれか）、<b>экөө</b>（2人・2つとも）、<b>үчөө</b>（3人）。うしろに「私たちの」をつけて экөөбүз（私たち2人）とも言います。")+
+ g131E([["Экөөбүз базарга бардык.","私たち 2人で 市場へ 行きました。"]])+
+ g131G("「約〜」は、数のあとに -дай をつけるか、前に болжол менен（およそ）を置きます：болжол менен он киши（およそ10人）。")},
+
+{id:"ktime",lv:"A1",after:"knum",t:"時の言い方（時刻・曜日・月・〜前・〜後）",s:"「3時に」「月曜日に」「2日前」「1時間後」。",u:[8,9],b:
+ g131H("時刻は саат を前に置く")+
+ g131T([["言いたいこと","キルギス語","しくみ"],["3時です","Саат үч.","時計・3"],["3時に","Саат үч<em>тө</em>","3＋で"],["3時半","Саат үч <em>жарым</em>","3・半分"],["3時10分すぎ","Саат үч<em>төн</em> он мүнөт <em>өттү</em>","3から10分が過ぎた"],["3時10分前","Саат үч<em>кө</em> он мүнөт <em>калды</em>","3へ10分が残った"]])+
+ g131P("「すぎ」は<b>3時から</b>進んだので -дан、「前」は<b>3時へ</b>向かっているので -га。格の意味がそのまま生きています。")+
+ g131E([["Саат канча болду?","何時に なりましたか。"],["Сабак саат тогузда башталат.","授業は 9時に 始まります。"]])+
+ g131H("曜日・月・季節の「〜に」")+
+ g131T([["","形","例"],["曜日","そのまま＋күнү／-да","дүйшөмбү күнү（月曜日に）"],["月","-да／-та","майда（5月に）・августта（8月に）"],["日付","〜番目＋月＋-да","бешинчи майда（5月5日に）"],["季節","決まった形","жазында・жайында・күзүндө・кышында"]])+
+ g131N("бүгүн（今日）・эртең（明日）・кечээ（昨日）には何もつけません。日本語で「明日<b>に</b>行く」と言わないのと同じです。")+
+ g131H("「〜前」「〜後」「〜からずっと」")+
+ g131T([["日本語","キルギス語","前の形"],["2日前（に）","эки күн <em>мурун</em>","そのまま"],["2日後（に）","эки күн<em>дөн кийин</em>","-дан"],["月曜日から（ずっと）","дүйшөмбү<em>дөн бери</em>","-дан"],["5時まで","саат беш<em>ке чейин</em>","-га"]])+
+ g131E([["Мен эки жыл мурун Кыргызстанга келдим.","私は 2 年 前に キルギスへ 来ました。"],["Бир сааттан кийин чалам.","1 時間 後に 電話します。"]])+
+ g131H("「〜のあいだ（時間の長さ）」")+
+ g131P("長さには何もつけません：Эки саат күттүм.（2時間待ちました）。日本語と同じです。")},
+
+{id:"kpossc",lv:"A2",after:"past",t:"「だれの」＋格（үйүмө・үйүндө）",s:"「私の家へ」「彼の家で」。キルギス語でいちばんつまずく所。",u:[2,4,9],b:
+ g131H("2つの語尾を続けてつける")+
+ g131P("「私の家へ」は、<b>үй（家）＋үм（私の）＋ө（へ）</b>と順番につけます。ここで格の語尾の形が少し変わるのが、つまずきやすい所です。変わるのは次の2か所だけです。")+
+ g131H("その1：私の・きみの のあとの「へ」は -а だけ")+
+ g131P("-м（私の）と -ң（きみの）のあとでは、-га の <b>г が消えて</b> -а（-е・-о・-ө）だけになります。")+
+ g131E([["Мен үйүмө барам.","私は 私の 家へ 帰ります。（үйүмгө ではない）"],["Досума белек алдым.","（私の） 友人に 贈り物を 買いました。"],["Апаңа айт.","きみの お母さんに 言って。"]])+
+ g131H("その2：彼の（-ы・-сы）のあとは н が入る")+
+ g131P("「彼の・彼女の・その」の語尾のあとでは、格の前に <b>н</b> がはさまります。そして「を」は <b>н だけ</b>になります。")+
+ g131T([["","私の家","彼の家"],["〜は","үйүм","үйү"],["〜の","үйүмдүн","үйү<em>нүн</em>"],["〜へ","үйүм<em>ө</em>","үйү<em>нө</em>"],["〜を","үйүмдү","үйү<em>н</em>"],["〜で","үйүмдө","үйү<em>ндө</em>"],["〜から","үйүмдөн","үйү<em>нөн</em>"]])+
+ g131E([["Ал үйүндө.","彼は （自分の） 家に います。"],["Апасына жардам берди.","彼は お母さんを 手伝い ました。"],["Анын атын билбейм.","彼の 名前を 知りません。"]])+
+ g131H("なぜ н が入るのか")+
+ g131P("昔の「彼の」の語尾には、もともと н がありました。何もうしろに来ないときは落ちて、語尾が続くときだけ残ったのです。ал（彼）が анын・аны と <b>ан-</b> になるのも同じ н です。「3人称には н がひそんでいる」と覚えましょう。")+
+ g131H("「AのB」にもこの形が出る")+
+ g131P("бала<b>нын</b> китеби（子どもの本）のように、「AのB」のBにはいつも「その」の語尾がつきます。だから格をつけると、必ず н が出てきます。кыргыз тили（キルギス語）のように、1つの名前になった言葉では、A に -нын をつけません。それでも B の語尾（тил<b>и</b>）は残ります。")+
+ g131E([["Шаардын борборунда жашайм.","町の 中心に 住んで います。（борбор＋у＋нда）"],["Кыргыз тилин үйрөнүп жатам.","キルギス語を 学んで います。（тил＋и＋н）"]])+
+ g131G("үстүндө（〜の上に）・ичинде（〜の中に）・жанында（〜のそばに）も、実はこの形です：үст（上）＋ү（その）＋ндө（で）。")},
+
+{id:"kperm",lv:"A2",after:"want",t:"「〜してもいい」「〜してはいけない」",s:"-са болот／-ганга болбойт。",u:[11,12],b:
+ g131H("「〜してもいい」は「〜したら、よい」")+
+ g131P("「もし〜なら」の -са に <b>болот</b>（よい・なる）をつけます。直訳は「〜したら、いいです」。日本語の「〜してもいいです」とよく似た作り方です。")+
+ g131T([["だれが","〜してもいい","例（入る）"],["私","-сам болот","кир<em>сем болот</em>"],["きみ","-саң болот","кир<em>сең болот</em>"],["あなた","-саңыз болот","кир<em>сеңиз болот</em>"],["だれでも","-са болот","кир<em>се болот</em>"]])+
+ g131E([["Кирсем болобу?","入っても いいですか。"],["Бул жерге отурсаңыз болот.","ここに 座っても いいですよ。"],["Сүрөткө тартса болобу?","写真を とっても いいですか。"]])+
+ g131N("だれがするかは -са のうしろの語尾が決めます。болот はいつも同じ形です。質問にするときは т が落ちて、болот＋бу → <b>болобу</b> になります（барат → барабы も同じ）。")+
+ g131H("「〜してはいけない」は -ганга болбойт")+
+ g131P("動詞を -ган（〜した・〜すること）の形にして「に」の -га をつけ、<b>болбойт</b>（よくない・だめ）を置きます。だれにでも当てはまる決まりを言う形です。")+
+ g131E([["Бул жерде тамеки тартканга болбойт.","ここで たばこを 吸っては いけません。"],["Кеч калганга болбойт.","遅刻しては いけません。"]])+
+ g131H("「できる」と「してもいい」はちがう")+
+ g131T([["","言い方","意味"],["力がある・事情が許す","сүзө алам","（泳ぎ方を知っているので）泳げます"],["許される","сүзсөм болот","（ここで）泳いでもいいです"]])+
+ g131P("日本語の「ここで泳げますか」は両方の意味になりますが、キルギス語では分かれます。<b>許しをもらうなら -са болобу?</b> です。")+
+ g131H("答え方")+
+ g131P("Ооба, болот.（はい、いいですよ）／Жок, болбойт.（いいえ、だめです）。")},
+
+{id:"kimper",lv:"A2",after:"polite",t:"「〜しよう」「〜させて」「〜しなさい」全部の形",s:"-айын・-алы・-гыла・-сын を1つの表で。",u:[12,13],b:
+ g131H("だれに向かって言うかで、形が決まる")+
+ g131T([["だれが","意味","бар-（行く）","кел-（来る）"],["私が","（私が）〜しよう","бар<em>айын</em>","кел<em>ейин</em>"],["いっしょに","〜しよう","бар<em>алы</em>","кел<em>ели</em>"],["きみ","〜して","бар","кел"],["きみたち","〜して","бар<em>гыла</em>","кел<em>гиле</em>"],["あなた","〜してください","бар<em>ыңыз</em>","кел<em>иңиз</em>"],["彼・彼女","〜させて・〜するように","бар<em>сын</em>","кел<em>син</em>"]])+
+ g131P("日本語の「行こう」は1つの形で「私が行こう」と「いっしょに行こう」の両方に使えますが、キルギス語では<b>-айын（私だけ）と -алы（みんなで）</b>に分かれます。")+
+ g131E([["Мен жардам берейин.","私が 手伝い ましょう。"],["Кечинде кино көрөлү.","夕方に 映画を 見よう。"],["Балдар, отургула.","みんな、 座って。"],["Ал эртең келсин.","彼は 明日 来る ように。（来させて）"]])+
+ g131H("母音で終わる動詞")+
+ g131P("母音のあとでは最初の母音が й に変わります：иште- → иште<em>йин</em>（私が働こう）・иште<em>йли</em>（働こう）。оку- は оку<em>юн</em>（私が読もう）です。")+
+ g131H("「〜しないで・〜しないでおこう」")+
+ g131P("語幹のうしろに -ба をはさみます：бар<em>ба</em>（行かないで）、бар<em>баңыз</em>（行かないでください）、бар<em>байлы</em>（行かないでおこう）。")+
+ g131E([["Бүгүн барбайлы.","今日は 行かないで おこう。"]])+
+ g131H("-сын は願いにも使う")+
+ g131P("お祝いや願いの言葉に、この -сын がよく出てきます。「〜でありますように」です。")+
+ g131E([["Жолуңуз ачык болсун!","道中 ご無事で！（直訳：あなたの道が 開いて いますように）"],["Баары жакшы болсун.","すべて うまく いきますように。"]])+
+ g131H("質問にすると「〜しましょうか」")+
+ g131P("-айын／-алы に -бы をつけると、申し出や相談になります：Жардам берейинби?（手伝いましょうか）、Баралыбы?（行きましょうか）。")},
+
+{id:"kpostp",lv:"A2",after:"kpossc",t:"うしろに置く言葉（менен・үчүн・чейин・жөнүндө）",s:"前の名詞の形で、3つのグループに分けて覚える。",u:[4,6,14],b:
+ g131H("英語の「前置詞」が、うしろに来る")+
+ g131P("英語の with や for に当たる言葉は、キルギス語では名詞の<b>うしろ</b>に置きます。日本語の「〜と一緒に」「〜のために」と同じ場所です。大事なのは、<b>前の名詞がどの形になるか</b>が言葉ごとに決まっていることです。")+
+ g131H("グループ1：名詞はそのまま")+
+ g131T([["言葉","意味","例"],["менен","〜と・〜で（道具）","досум менен（友人と）・автобус менен（バスで）"],["үчүн","〜のために","бала үчүн（子どものために）"],["жөнүндө／тууралуу","〜について","жумуш жөнүндө（仕事について）"],["аркылуу","〜を通って・〜で","телефон аркылуу（電話で）"],["сайын","〜ごとに","күн сайын（毎日）"],["боюнча","〜によると・〜の分野で","план боюнча（計画どおり）"]])+
+ g131H("グループ2：-га をつけてから")+
+ g131T([["言葉","意味","例"],["чейин","〜まで","Ошко чейин（オシュまで）"],["караганда","〜とくらべて","мага караганда（私とくらべて）"],["карабастан","〜なのに・〜にかまわず","жамгырга карабастан（雨なのに）"],["каршы","〜に反対して","буга каршы（これに反対）"]])+
+ g131P("どれも「どこへ向かうか・何に向き合うか」という意味なので、向かう先の -га です。")+
+ g131H("グループ3：-дан をつけてから")+
+ g131T([["言葉","意味","例"],["кийин","〜のあとで","сабактан кийин（授業のあとで）"],["мурун","〜の前に","тамактан мурун（食事の前に）"],["бери","〜からずっと","жаздан бери（春から）"],["башка","〜のほかに","менден башка（私のほかに）"]])+
+ g131P("мурун は、「2日前」のように<b>長さ</b>を言うときは、前の言葉に何もつけません（эки күн мурун）。「食事の前」のように<b>できごとの前</b>を言うときは -дан です（тамактан мурун）。")+
+ g131P("どれも「どこを起点にするか」という意味なので、出発点の -дан です。")+
+ g131E([["Мен досум менен сүйлөштүм.","私は 友人 と 話しました。"],["Саат алтыга чейин иштейм.","6時 まで 働きます。"],["Сабактан кийин базарга барам.","授業の あとで 市場へ 行きます。"]])+
+ g131H("場所の言葉：「〜の上に・中に・そばに」")+
+ g131P("場所は、<b>名詞＋「の」（-нын）＋場所の言葉</b>で言います。「机<b>の</b>上<b>に</b>」と日本語と同じ組み立てです。")+
+ g131E([["Китеп үстөлдүн үстүндө.","本は 机の 上に あります。"],["Мышык керебеттин астында.","猫は ベッドの 下に います。"],["Менин жанымда отур.","私の そばに 座って。"]])+
+ g131N("動きがあれば格が変わります：үстүндө（上に〔ある〕）、үстүнө（上へ〔置く〕）、үстүнөн（上から〔取る〕）。")+
+ g131G("人をさす言葉の注意：мен・сен・ал は、менен の前で「〜を」と同じ形になります：<b>мени менен</b>（私と）・<b>сени менен</b>（きみと）・<b>аны менен</b>（彼と）。сиз・биз はそのまま сиз менен・биз менен です。")},
+
+{id:"kgov",lv:"A2",after:"kpostp",t:"動詞と格のセット（だれに・だれを・だれから）",s:"日本語の助詞とずれる動詞を、理由つきで。",u:[5,13,14],b:
+ g131H("動詞ごとに「前に来る形」が決まっている")+
+ g131P("日本語でも「友だち<b>に</b>会う」「友だち<b>を</b>待つ」と、動詞によって助詞が決まっています。キルギス語も同じですが、日本語と<b>ちがう組み合わせ</b>があります。ずれるものだけ覚えましょう。")+
+ g131H("-га（〜に）を使う動詞")+
+ g131T([["動詞","例","日本語の助詞"],["жардам берүү","мага жардам бер","私<b>を</b>助けて ←ずれる"],["ишенүү","сага ишенем","きみ<b>を</b>信じる ←ずれる"],["катышуу","жыйынга катышам","会議に参加する"],["чалуу","апама чалам","母に電話する"],["жагуу","мага жагат","私<b>は</b>気に入っている ←ずれる"]])+
+ g131H("-дан（〜から）を使う動詞")+
+ g131T([["動詞","例","日本語の助詞"],["коркуу","иттен коркот","犬<b>を</b>怖がる ←ずれる"],["суроо","мугалимден сура","先生<b>に</b>たずねる ←ずれる"],["уялуу","андан уялам","彼<b>に対して</b>恥ずかしい ←ずれる"],["чыгуу","үйдөн чыгам","家<b>を</b>出る ←ずれる"],["баш тартуу","жумуштан баш тартты","仕事<b>を</b>断った ←ずれる"]])+
+ g131H("-ны（〜を）を使う動詞")+
+ g131T([["動詞","例","日本語の助詞"],["күтүү","сени күтөм","きみを待つ"],["жакшы көрүү","аны жакшы көрөм","彼<b>が</b>好きだ ←ずれる"],["түшүнүү","сизди түшүндүм","あなたの言うこと<b>が</b>分かった ←ずれる"],["сагынуу","үйүмдү сагындым","家<b>が</b>恋しい ←ずれる"]])+
+ g131H("менен（〜と）を使う動詞")+
+ g131E([["Мен аны менен тааныштым.","私は 彼 と 知り合い ました。"],["Биз уулубуз менен сыймыктанабыз.","私たちは 息子を 誇りに 思って います。（直訳：息子と）"]])+
+ g131H("「好き」は2つの言い方がある")+
+ g131T([["","жакшы көрүү","жагуу"],["しくみ","私が<b>それを</b>好む","それが<b>私に</b>気に入る"],["例","Мен бул <em>ырды</em> жакшы көрөм.","<em>Мага</em> бул ыр жагат."],["使う場面","前から好き・大好き","見て・聞いて「いいね」"]])+
+ g131N("жагат のときは、好きな人が мага（私に）、好きなものが主語です。Мен жагат とは言いません。")},
+
+{id:"kindef",lv:"A2",after:"kgov",t:"「だれか・だれも・自分・おたがい」",s:"бирөө・эч ким・баары・өзүм。",u:[6,13],b:
+ g131H("「だれか」「だれも」「だれでも」の表")+
+ g131T([["","人","物","時・場所"],["〜か（ある1つ）","бирөө","бир нерсе","бир жерде"],["〜も…ない","эч ким","эч нерсе","эч качан・эч жерде"],["全部","баары","баары","ар дайым・бардык жерде"],["それぞれ","ар бир адам","ар бир нерсе","ар күнү"]])+
+ g131H("эч のあとは、必ず打ち消しにする")+
+ g131P("日本語の「だれ<b>も</b>来<b>ない</b>」と同じで、эч ким には打ち消しの動詞が必要です。英語の nobody のように、それだけで「いない」の意味にはなりません。")+
+ g131E([["Эч ким келген жок.","だれも 来ません でした。"],["Мен эч нерсе билбейм.","私は 何も 知りません。"],["Бирөө чалды.","だれかが 電話して きました。"]])+
+ g131P("эч ким にも格の語尾がつきます：эч ким<em>ге</em> айтпа（だれ<b>にも</b>言わないで）、эч ким<em>ди</em> көргөн жокмун（だれ<b>も</b>見なかった）。")+
+ g131H("өз：自分")+
+ g131P("<b>өз</b> に「だれの」の語尾をつけて使います。")+
+ g131T([["だれ","自分で・自分が","自分の家"],["私","өз<em>үм</em>","өз үйүм"],["きみ","өз<em>үң</em>","өз үйүң"],["彼","өз<em>ү</em>","өз үйү"],["私たち","өз<em>үбүз</em>","өз үйүбүз"]])+
+ g131E([["Муну өзүм жасадым.","これは 自分で 作り ました。"],["Ал өз үйүндө жашайт.","彼は 自分の 家に 住んで います。"]])+
+ g131N("名詞の前に置くときは өз のまま（өз үйүм）。1つだけで使うときは өзүм と語尾をつけます。")+
+ g131H("бири-бири：おたがい")+
+ g131E([["Биз бири-бирибизге жардам беребиз.","私たちは おたがいに 助け合って います。"]])+
+ g131P("うしろに「私たちの」（-быз）と格（-ге）がつきます。жардам берүү は -га をとる動詞なので、ここも -ге です。")},
+
+{id:"kadj",lv:"A2",after:"compare",t:"形容詞と「どのように」の言葉",s:"形が変わらない形容詞。強め方と、名詞としての使い方。",u:[7,14],b:
+ g131H("形容詞は変化しない")+
+ g131P("名詞がいくつあっても、どの格でも、前に置く形容詞の形は<b>いつも同じ</b>です。語尾は名詞だけにつきます。")+
+ g131T([["例","意味"],["жаңы үй","新しい家"],["жаңы үй<em>лөр</em>","新しい家々"],["жаңы үй<em>дө</em>","新しい家で"]])+
+ g131H("そのまま「〜く・〜に」にもなる")+
+ g131P("日本語の「速い → 速<b>く</b>」のような形の変化がいりません。同じ言葉を動詞の前に置けば、「どのように」になります。")+
+ g131E([["Ал тез чуркайт.","彼は 速く 走ります。"],["Сиз кыргызча жакшы сүйлөйсүз.","あなたは キルギス語を 上手に 話します。"],["Бул жакшы китеп.","これは よい 本です。"]])+
+ g131H("程度を言う言葉")+
+ g131T([["言葉","意味","例"],["абдан","とても","абдан сулуу"],["аябай","ものすごく（話し言葉）","аябай ысык"],["өтө","とても・あまりに","өтө кымбат"],["бир аз","少し","бир аз суук"],["эң","いちばん","эң жакшы"]])+
+ g131H("色や様子を強める「くり返し」")+
+ g131P("はじめの「子音＋母音」に п を足して前にくり返すと、「まっ〜」の意味になります。日本語の「<b>まっ</b>赤」「<b>まっ</b>黒」とそっくりです。ак（白い）は特別に <b>аппак</b>（п が2つ）です。")+
+ g131T([["もとの形","強めた形","意味"],["кызыл","<em>кып</em>кызыл","まっ赤"],["кара","<em>кап</em>кара","まっ黒"],["ак","<em>ап</em>пак","まっ白"],["жашыл","<em>жап</em>жашыл","真緑（まみどり）"]])+
+ g131H("「大きいの」「新しいのを」")+
+ g131P("形容詞に「その」の語尾をつけると、名詞なしで「〜の（もの）」と言えます。買い物で便利です。")+
+ g131E([["Мага чоңун бериңиз.","私に 大きいのを ください。"],["Арзаны барбы?","安いのは ありますか。"]])+
+ g131N("чоңу（その大きいの）＋-н（を）＝чоңун。「だれの＋格」の章の、「彼の」のあとの「を」と同じ形です。")}
+];
+
+/* ---------- 問題（1行1問） ---------- */
+var P131_QA={
+basics:[
+"Мен базарга ＿.|私は市場へ行きます。|барам|барат=барат は「彼・彼女が行く」の形です。|бардык=бардык は「私たちが行った」の形です。|動詞は文の最後。мен（私は）なので語尾は -м です。",
+"Апа чай ＿.|母はお茶を飲みます。|ичет|ичем=ичем は「私が飲む」の形です。|ичебиз=ичебиз は「私たちが飲む」の形です。|母（彼女）がするので語尾は -т（ичет）。",
+"Мен ＿ барам.|私はビシュケクへ行きます。|Бишкекке|Бишкек=「へ」に当たる語尾がありません。|Бишкектен=-тен は「〜から」です。|「〜へ」は名詞のうしろに -га をくっつけます。к のあとなので -ке。",
+"Мен ＿.|私は学生です。|студентмин|студент=「私は〜です」の語尾がありません。|студентсиз=-сиз は「あなたは〜です」です。|「です」は語尾 -мин で言います。",
+"Биз ＿ үйдө жашайбыз.|私たちは新しい家に住んでいます。|жаңы|жаңыда=形容詞には格の語尾をつけません。|жаңылар=形容詞には複数の語尾をつけません。|くわしくする言葉は名詞の前に、そのままの形で置きます。",
+"Базарга ＿ барам.|市場へは「私が」行きます。（だれが行くかを強める）|мен|менин=менин は「私の」です。|мага=мага は「私に」です。|言いたいことは動詞のすぐ前に置きます。"],
+harmony:[
+"Мен ＿ барам.|私は湖へ行きます。|көлгө|көлга=ө のあとに а は来ません（母音調和）。|көлкө=л は声の出る子音なので к ではなく г です。|最後の母音が ө → -гө。最後の文字が л → г。",
+"Апам ＿ барат.|母は仕事へ行きます。|жумушка|жумушко=у のあとの「ア」型は о ではなく а です。|жумушга=ш のあとは г ではなく к です。|у のあとは а。ш のあとは к なので -ка。",
+"Биз ＿ барабыз.|私たちは山へ行きます。|тоого|тоога=最後の母音が о なので、語尾も о になります。|тооко=母音のあとは к ではなく г です。|о のあとは -го。",
+"Ал ＿ иштейт.|彼は銀行で働いています。|банкта|банкда=к のあとは д ではなく т です。|банкте=а のあとに е は来ません。|最後の母音 а → а、к のあと → т で -та。",
+"Мен ＿ барам.|私はオシュへ行きます。|Ошко|Ошка=о のあとは а ではなく о です。|Ошго=ш のあとは г ではなく к です。|о → о、ш → к で -ко。",
+"Китеп ＿.|本は学校にあります。|мектепте|мектепта=е のあとは а ではなく е です。|мектепде=п のあとは д ではなく т です。|е → е、п → т で -те。"],
+kabc:[
+"Бул менин ＿.|これは私の本です。|китебим|китепим=母音の前では п が б に変わります。|китеби=-и は「彼の」です。|母音で始まる語尾の前で п → б。",
+"＿ даяр.|私の食事ができています。|Тамагым|Тамакым=母音の前では к が г に変わります。|Тамагың=-ың は「きみの」です。|母音で始まる語尾の前で к → г。",
+"Биздин үй ＿.|私たちの家は新しい。|жаңы|жаны=н だけでは別の音です。「りんご」の「ん」は ң。|жаңыда=形容詞に「〜で」の語尾はつきません。|ң は鼻に抜ける「ん」。",
+"＿ муздак.|水が冷たい。|Суу|Су=母音をのばして суу と書きます。|Сут=牛乳は сүт です。|уу は「ー」とのばす音。",
+"Ал ＿ барат.|彼は店へ行きます。|дүкөнгө|дүкөнге=ө のあとに е は来ません（母音調和）。|дүкөнкө=н は声の出る子音なので к ではなく г です。|変わるのは п と к だけ。語尾は -гө。",
+"Мен ＿ чыктым.|私は店から出ました。|дүкөндөн|дүкөндон=ө のあとに о は来ません（母音調和）。|дүкөнгө=-гө は「〜へ」です。|出る場所は「〜から」。ө に合わせて -дөн。"],
+pred:[
+"Биз ＿.|私たちは準備ができています。|даярбыз|даярмын=-мын は「私は」です。|даярсыз=-сыз は「あなたは」です。|「私たちは〜です」は -быз。",
+"Сиз ＿?|あなたは学生ですか。|студентсизби|студентбисиз=「です」→「か」の順に並べます。|студентминби=-мин は「私は」です。|日本語の「です・か」と同じ順で -сиз＋-би。",
+"Мен мугалим ＿.|私は先生ではありません。|эмесмин|жокмун=жок は「ない・いない」。名詞の打ち消しは эмес です。|эмес=「私は」の語尾がありません。|名詞の打ち消しは эмес＋「私は」の -мин。",
+"Ал жакшы ＿.|彼はよい医師です。|дарыгер|дарыгерсиң=-сиң は「きみは」です。|дарыгермин=-мин は「私は」です。|ал（彼）には語尾がつきません。",
+"Сен ＿.|きみは賢い。|акылдуусуң|акылдуумун=-мун は「私は」です。|акылдуусуз=-суз は「あなたは（ていねい）」です。|сен の語尾は -сың。у のあとなので -суң。",
+"Алар студент ＿.|彼らは学生ではありません。|эмес|жок=жок は「ない・いない」です。|эмесмин=-мин は「私は」です。|алар には人の語尾がつかないので эмес だけ。"],
+plural:[
+"Менде үч ＿ бар.|私は3冊の本を持っています。|китеп|китептер=数のあとでは -лар をつけません。|китепти=-ти は「を」。ここは「本が」です。|数を言ったら名詞は1つのときの形。",
+"＿ мектепке барышат.|子どもたちは学校へ行きます。|Балдар|Балалар=бала の複数は特別に балдар です。|Бала=1人になります。動詞の -ышат は「彼らが」です。|бала → балдар。",
+"Менин ＿ көп.|私には友人がたくさんいます。|досторум|досумдар=「たくさん」→「だれの」の順です。|достору=-у は「彼の」です。|дос＋тор（たち）＋ум（私の）。",
+"Биз ＿ көрдүк.|私たちは山々を見ました。|тоолорду|тоодорду=母音のあとは д ではなく л です。|тоотор=т は к・п・с などのあとです。|тоо は母音で終わるので -лор。",
+"Мен көп ＿ окудум.|私はたくさんの本を読みました。|китеп|китептер=көп のあとも、数と同じで -лар はつけません。|китептен=-тен は「〜から」です。|数の情報は1回言えば十分。",
+"＿ сулуу.|（その）女の子たちはきれいです。|Кыздар|Кызлар=з のあとは л ではなく д です。|Кызтар=т は声の出ない子音のあとです。|з（声の出る子音）のあとは -дар。"],
+poss:[
+"Менин ＿ Айгүл.|私の名前はアイグルです。|атым|атың=-ың は「きみの」です。|аты=-ы は「彼の・彼女の」です。|「私の」は -ым。",
+"＿ ким?|あなたのお名前は？|Атыңыз|Атым=-ым は「私の」です。|Аты=-ы は「彼の」です。|「あなたの」は -ыңыз。",
+"Анын ＿ мугалим.|彼の父は先生です。|атасы|атам=-м は「私の」です。|атаы=母音のあとは -ы ではなく -сы です。|ата は母音で終わるので「彼の」は -сы。",
+"Биздин ＿ чоң.|私たちの家は大きい。|үйүбүз|үйүңүз=-үңүз は「あなたの」です。|үйүм=-үм は「私の」です。|「私たちの」は -ыбыз。ү に合わせて -үбүз。",
+"Сенин ＿ кайда?|きみの本はどこ？|китебиң|китебим=-им は「私の」です。|китеби=-и は「彼の」です。|「きみの」は -ың → -иң。п は б に。",
+"＿ дарыгер.|（私の）母は医師です。|Апам|Апаң=-ң は「きみの」です。|Апабыз=-быз は「私たちの」です。|母音のあとの「私の」は -м だけ。менин は省けます。"],
+cases:[
+"Мен ＿ кат алдым.|私は（私の）友人たちから手紙をもらいました。|досторумдан|досумдортон=「たくさん」が「私の」より先です。|достордонум=格はいちばん最後です。|たくさん → だれの → 格。",
+"Китеп ＿.|本は家にあります。|үйдө|үйгө=-гө は「へ」。動きがありません。|үйдөн=-дөн は「から」です。|ある場所は -да。",
+"Ал ＿ чыкты.|彼は家から出ました。|үйдөн|үйдө=-дө は「〜で・に」です。|үйдү=-дү は「を」。日本語の「家を出る」に引っぱられないように。|出発点は -дан。",
+"— ＿ бердиң? — Досума.|「だれにあげたの？」「友人に」|Кимге|Кимди=кимди は「だれを」です。|Кимден=кимден は「だれから」です。|答えが「〜に」なら質問も「〜に」。",
+"Бул ＿ үйү.|これは子どもの家です。|баланын|баланы=-ны は「を」です。|балага=-га は「に」です。|「〜の」は -нын。",
+"— ＿ келдиңиз? — Япониядан.|「どこから来ましたか」「日本から」|Кайдан|Кайда=кайда は「どこ（へ・で）」です。|Качан=качан は「いつ」です。|「〜から」をたずねるのは кайдан。"],
+kpron:[
+"＿ айтыңызчы.|私に言ってください。|Мага|Мени=мени は「私を」です。|Менге=мен の「に」は特別な形 мага です。|мен → мага。",
+"Мен ＿ ишенем.|私は彼を信じます。|ага|аны=ишенүү は「〜に」をとる動詞です。|алга=ал の「に」は特別な形 ага です。|ал → ага。",
+"＿ алам.|これをください。|Муну|Бул=「を」の形が必要です。|Буга=буга は「これに」です。|бул → муну（これを）。",
+"Мен ＿ китепти окудум.|私はこの本を読みました。|бул|муну=名詞の前では形を変えません。語尾は китепти のほうに。|мунун=мунун は「これの」です。|名詞の前の бул は変化しません。",
+"＿ аты ким?|彼の名前は？|Анын|Аны=аны は「彼を」です。|Ага=ага は「彼に」です。|ал の「の」は анын。",
+"Бул белек ＿.|この贈り物はあなたからです。|сизден|сизге=сизге は「あなたに」です。|сиздин=сиздин は「あなたの」です。|「〜から」は -ден。",
+"Апам ＿ күтүп жатат.|母は私を待っています。|мени|менин=うしろに名詞がないので「私の」は使えません。|мага=күтүү は「〜を」をとります。|「私を」は мени。最後に н はつきません。",
+"Мен ＿ айтып жатам.|私はそのことを言っているんです。|ошону|ошол=「を」の形が必要です。|ошого=ошого は「それに」です。|ошол → ошону。"],
+loc:[
+"＿ машина бар.|私は車を持っています。|Менде|Мен=「私のところに」と言うので -де が必要です。|Мага=мага は「私に（向かって）」。必要なとき（керек）の形です。|持っている＝менде … бар。",
+"Бөлмөдө суу ＿.|部屋に水がありません。|жок|эмес=эмес は「〜ではない」。存在の打ち消しは жок です。|бар=反対の「ある」です。|「ない」は жок。",
+"Мен ＿ жашайм.|私はビシュケクに住んでいます。|Бишкекте|Бишкекке=-ке は行き先の「に」です。|Бишкектен=-тен は「から」です。|とどまっている場所の「に」は -да → -те。",
+"Саат ＿ келем.|5時に来ます。|беште|бешке=-ке は「5時へ・5時まで」です。|бештен=-тен は「5時から」です。|時の「に」も -да。ш のあとなので -те。",
+"Менин ＿ бар.|私には息子がいます。|уулум|уул=менин があるときは「私の」の語尾も必要です。|уулуң=-уң は「きみの」です。|家族は「私の〜がある」と言います。",
+"Сизде телефон ＿?|あなたは電話を持っていますか。|барбы|бар=質問の -бы がありません。|жокмун=「私は〜ない」の形です。|бар＋-бы で「ありますか」。"],
+dat:[
+"Мен ＿ барам.|私は学校へ行きます。|мектепке|мектепте=-те は「学校で」。行き先ではありません。|мектептен=-тен は「学校から」です。|行き先は -га → -ке。",
+"＿ суу керек.|私は水が必要です。|Мага|Мен=керек は「〜に必要」と言います。|Менде=менде は「私のところに（ある）」です。|керек の前は「〜に」。",
+"Мен ＿ чалдым.|私は友人に電話しました。|досума|досумду=чалуу（電話する）は「〜に」をとります。|досумга=「私の」のあとの「に」は -а だけです。|дос＋ум＋а。",
+"Мен апама ＿ берем.|私は母を手伝います。|жардам|жардамды=「助けをあげる」はひとまとまりなので「を」はつけません。|жардамга=「助けに」では意味が通りません。|жардам берүү の相手は апама（母に）。",
+"Бул китепти жүз ＿ алдым.|この本を100ソムで買いました。|сомго|сомдо=-до は場所の「で」です。|сомду=-ду は「を」です。|値段の「で」は -га。",
+"Биз ＿ миндик.|私たちはバスに乗りました。|автобуска|автобусту=日本語と同じで「に」です。|автобуста=-та は「バスの中で」です。|乗る先は -га → -ка。"],
+acc:[
+"Мен бул ＿ окудум.|私はこの本を読みました。|китепти|китеп=бул（この）がつくと決まった物なので -ны が必要です。|китепке=-ке は「へ」です。|「この〜を」には必ず -ны。",
+"Мен күн сайын ＿ ичем.|私は毎日お茶を飲みます。|чай|чайды=どのお茶か決まっていないので -ны はつけません。|чайга=-га は「へ」です。|「お茶というもの」を飲む → 語尾なし。",
+"Мен ＿ күтөм.|私はきみを待ちます。|сени|сенин=сенин は「きみの」です。|сага=сага は「きみに」です。|「きみを」は сени。",
+"Бул ＿ китеби.|これは子どもの本です。|баланын|баланы=-ны は「を」です。|бала=「の」の語尾が必要です。|A-нын B-и の形。",
+"Мен ＿ көрдүм.|私はアイグルを見ました。|Айгүлдү|Айгүл=名前はいつも決まった人なので -ны が必要です。|Айгүлдүн=-дүн は「の」です。|人の名前の「を」は必ずつけます。",
+"Шаардын ＿ чоң.|町の中心は大きい。|борбору|борбор=「AのB」のBには「その」の語尾がつきます。|борборду=-ду は「を」です。|шаар-дын борбор-у。"],
+abl:[
+"Мен ＿ келдим.|私は日本から来ました。|Япониядан|Японияда=-да は「日本で」です。|Японияга=-га は「日本へ」です。|出発点は -дан。",
+"Бишкек ＿ чоң.|ビシュケクはオシュより大きい。|Оштон|Ошто=-то は「オシュで」です。|Ошко=-ко は「オシュへ」です。|「より」は -дан。о と ш に合わせて -тон。",
+"Бала ＿ коркот.|子どもは犬を怖がります。|иттен|итти=怖さの出どころなので「から」です。|итке=-ке は「犬へ」です。|коркуу は -дан をとります。",
+"Мен ＿ сурадым.|私は先生にたずねました。|мугалимден|мугалимге=答えが先生から来るので -ден です。|мугалимди=-ди は「先生を」です。|суроо は -дан をとります。",
+"Биз ＿ түштүк.|私たちはバスを降りました。|автобустан|автобусту=日本語の「を」に引っぱられないように。バス「から」です。|автобуска=-ка は「バスへ」。乗るときの形です。|降りる＝〜から。",
+"Ал ＿ чыкты.|彼は部屋から出ました。|бөлмөдөн|бөлмөдө=-дө は「部屋で」です。|бөлмөгө=-гө は「部屋へ」です。|出るときは -дан → ө のあとで -дөн。"],
+present:[
+"Мен китеп ＿.|私は本を読みます。|окуйм|окуам=母音で終わる語幹には -а ではなく -й です。|окуйт=-т は「彼が」です。|оку-＋-й＋-м。",
+"Биз эртең Ошко ＿.|私たちは明日オシュへ行きます。|барабыз|барасыз=-сыз は「あなたが」です。|бардык=бардык は「行きました」です。|予定も「〜します」の形で言えます。",
+"Мен эт ＿.|私は肉を食べません。|жебейм|жейм=「食べます」になります。|жеген жок=「食べていない」。だれがの語尾もありません。|語幹 же-＋-бе＋-й＋-м。",
+"Сиз кайда ＿?|あなたはどこで働いていますか。|иштейсиз|иштейсиң=-сиң は сен（きみ）の形です。|иштейм=-м は「私が」です。|сиз には -сиз。",
+"Алар күн сайын ＿.|彼らは毎日来ます。|келишет|келем=-м は「私が」です。|келебиз=-биз は「私たちが」です。|「彼らが」は -ишет。",
+"Ал кофе ＿.|彼はコーヒーを飲みません。|ичпейт|ичбейт=ч のあとは б ではなく п です。|ичпейм=-м は「私が」です。|ич-＋-пе＋-й＋-т。"],
+knum:[
+"Мен ＿ кабатта жашайм.|私は3階に住んでいます。|үчүнчү|үч=「3つの階」になります。「3番目の」が必要です。|үчөө=үчөө は「3人・3つとも」です。|「〜番目」は -ынчы。ү に合わせて -үнчү。",
+"Менде беш ＿ бар.|私はりんごを5つ持っています。|алма|алмалар=数のあとは -лар をつけません。|алманын=「りんごの」です。|数のあとの名詞は変わりません。",
+"＿ базарга бардык.|私たち2人で市場へ行きました。|Экөөбүз|Экинчибиз=экинчи は「2番目」です。|Эки=「2」だけでは「私たち2人」になりません。|эки → экөө（2人）＋бүз（私たち）。",
+"Бул ＿ сом.|これは250ソムです。|эки жүз элүү|жүз эки элүү=大きい数から順に並べます。|эки элүү жүз=百の位が先です。|2×100＋50。",
+"＿ чалды.|だれか（1人）が電話してきました。|Бирөө|Биринчи=биринчи は「1番目」です。|Бир=бир だけだと「1」です。|бир＋өө で「1人・だれか」。",
+"Бул менин ＿ сабагым.|これは私の1番目（最初）の授業です。|биринчи|бирөө=бирөө は「だれか」です。|бирден=бирден は「1つずつ」です。|「1番目の」は биринчи。"],
+ktime:[
+"Сабак саат ＿ башталат.|授業は9時に始まります。|тогузда|тогузга=-га は「9時へ・まで」です。|тогуз=「に」の語尾が必要です。|「〜時に」は -да。",
+"Эки ＿ кийин келем.|2日後に来ます。|күндөн|күнгө=-гө と кийин は組み合わせません。|күндө=кийин の前は「から」の形です。|кийин（あとで）は -дан をとります。",
+"Саат үчкө он мүнөт ＿.|3時10分前です。|калды|өттү=өттү（過ぎた）なら үчтөн です。|келди=時刻には使いません。|「3時へ10分が残った」。",
+"Саат үчтөн он мүнөт ＿.|3時10分すぎです。|өттү|калды=калды（残った）なら үчкө です。|болду=「10分になった」では意味が合いません。|「3時から10分が過ぎた」。",
+"Мен эки жыл ＿ келдим.|私は2年前に来ました。|мурун|кийин=кийин は「あとで」です。|чейин=чейин は「まで」です。|「〜前」は мурун。長さの語はそのまま。",
+"Саат ＿ чейин иштейм.|5時まで働きます。|бешке|бештен=-тен は「5時から」です。|беште=-те は「5時に」です。|чейин（まで）は -га をとります。",
+"＿ келем.|明日来ます。|Эртең|Эртеңде=эртең には「に」をつけません。|Кечээ=кечээ は「昨日」です。|今日・明日・昨日には語尾がいりません。",
+"Биз ＿ Ысык-Көлгө барабыз.|私たちは8月にイシク・クルへ行きます。|августта|августда=т のあとは д ではなく т です。|августка=-ка は「8月へ」です。|月の「に」は -да → -та。"],
+question:[
+"Сиз студентсиз＿?|あなたは学生ですか。|би|бы=и のあとは ы ではなく и です。|пи=з は声の出る子音なので б です。|母音調和で -би。",
+"Сен ＿ бардың?|きみはどこへ行ったの？|кайда|качан=качан は「いつ」です。|кайдан=кайдан は「どこから」です。|「どこへ」は кайда。",
+"Бул ＿ турат?|これはいくらですか。|канча|кандай=кандай は「どんな」です。|качан=качан は「いつ」です。|値段は канча турат。",
+"＿ үчүн келдиң?|なぜ来たの？|Эмне|Ким=「だれのために」になります。|Кайсы=「どの」です。|эмне үчүн で「何のために・なぜ」。",
+"Сен ＿ күтөсүң?|きみはだれを待っているの？|кимди|ким=「だれが」になります。|кимге=кимге は「だれに」です。|күтүү は「〜を」なので кимди。",
+"Бул сенин китебиң ＿?|これはきみの本じゃない？|эмеспи|жокпу=жок は「ない・いない」です。|барбы=「ありますか」です。|名詞の打ち消し эмес＋質問の -пи。"],
+kneg:[
+"Бул суу ＿.|これは水ではありません。|эмес|жок=「水がない」になります。|ичпейм=「飲みません」です。|「〜ではない」は эмес。",
+"Үйдө нан ＿.|家にパンがありません。|жок|эмес=「パンではない」になります。|болбойт=「だめだ」です。|「〜がない」は жок。",
+"Мен чай ＿.|私はお茶を飲みません。|ичпейм|ичем эмес=「〜します」の形のあとに эмес は置けません。|жокмун=「私はいない」です。|動作の打ち消しは動詞の中に -ба。",
+"Мен кечээ ＿ жокмун.|私は昨日働きませんでした。|иштеген|иштейм=жок の前は -ган の形です。|иштеди=-ди と жок は組み合わせません。|「しなかった」は -ган жок。",
+"Ал бүгүн ＿.|彼は今日来ません。|келбейт|келпейт=л は声の出る子音なので п ではなく б です。|келбейм=-м は「私が」です。|кел-＋-бе＋-й＋-т。",
+"Менин убактым ＿.|私には時間がありません。|жок|эмесмин=「私は〜ではない」です。|эмес=「私の時間ではない」になります。|時間が「ない」。"],
+past:[
+"Кечээ биз базарга ＿.|昨日、私たちは市場へ行きました。|бардык|бардыбыз=過去形の「私たち」は -быз ではなく -к です。|барабыз=「行きます」です。|過去の「私たち」は -дык。",
+"Мен чай ＿.|私はお茶を飲みました。|ичтим|ичдим=ч のあとは д ではなく т です。|ичти=「彼が飲んだ」です。|ич-＋-ти＋-м。",
+"Сиз тамак ＿?|あなたはごはんを食べましたか。|жедиңизби|жедибиңиз=質問の -би はいちばん最後です。|жедиңби=-ң は сен（きみ）の形です。|же-＋-ди＋-ңиз＋-би。",
+"Ал мага кат ＿.|彼は私に手紙を書きました。|жазды|жаздым=-м は「私が」です。|жазат=「書きます」です。|ал には何もつけず -ды だけ。",
+"Биз Бишкекте ＿.|私たちはビシュケクで働きました。|иштедик|иштедиң=-ң は「きみが」です。|иштейбиз=「働いています」です。|иште-＋-ди＋-к。",
+"Сен эмне ＿?|きみは何を見たの？|көрдүң|көрдүм=-м は「私が」です。|көрдүк=-к は「私たちが」です。|сен の過去は -ң。"],
+kpossc:[
+"Мен ＿ барам.|私は（私の）家へ帰ります。|үйүмө|үйүмгө=「私の」のあとの「へ」は г が消えて -ө だけです。|үйүмдө=-дө は「家で」です。|үй＋үм＋ө。",
+"Ал ＿.|彼は（自分の）家にいます。|үйүндө|үйүдө=「彼の」のあとは н が入ります。|үйүнө=-нө は「家へ」です。|үй＋ү＋ндө。",
+"Анын ＿ билбейм.|彼の名前を知りません。|атын|атыны=「彼の」のあとの「を」は н だけです。|атына=-на は「名前に」です。|ат＋ы＋н。",
+"Ал ＿ жардам берди.|彼は（自分の）母を手伝いました。|апасына|апасын=жардам берүү は「〜に」をとります。|апасыга=「彼の」のあとは н が入って -на です。|апа＋сы＋на。",
+"Мен ＿ белек алдым.|私は（私の）友人に贈り物を買いました。|досума|досумга=「私の」のあとは -а だけです。|досуна=-уна は「彼の友人に」です。|дос＋ум＋а。",
+"Шаардын ＿ жашайм.|町の中心に住んでいます。|борборунда|борборуда=「その」のあとは н が入ります。|борборго=「AのB」の「その」の語尾がありません。|борбор＋у＋нда。",
+"Мен кыргыз ＿ үйрөнөм.|私はキルギス語を学びます。|тилин|тилди=кыргыз тили の -и（その）のあとなので -н です。|тилинде=「キルギス語で」です。|тил＋и＋н。",
+"Ал ＿ чыкты.|彼は（自分の）家から出ました。|үйүнөн|үйүнө=「家へ」です。|үйүмдөн=「私の家から」です。|「彼の」のあとの「から」は -нөн。"],
+want:[
+"Мен Ошко ＿ келет.|私はオシュへ行きたいです。|баргым|баргың=-ң は「きみの」です。|барам=келет の前は -гы＋だれの、の形です。|бар-＋-гы＋-м。",
+"Чай ＿ келет.|（私は）お茶が飲みたい。|ичким|ичгим=ч のあとは г ではなく к です。|ичкиң=「きみが飲みたい」です。|ич-＋-ки＋-м。",
+"Мен кыргызча ＿ алам.|私はキルギス語を話せます。|сүйлөй|сүйлөп=алам（できる）の前は -а／-й の形です。|сүйлөйм=人の語尾は алам だけにつけます。|сүйлө-＋-й＋алам。",
+"Сиз эмне ＿ келет?|あなたは何を食べたいですか。|жегиңиз|жегим=-м は「私の」です。|жегибиз=-биз は「私たちの」です。|「あなた」は -гиңиз。",
+"Мен бүгүн ＿ албайм.|私は今日行けません。|бара|барып=「できる」の ал- の前は -а です。|барам=人の語尾は うしろの動詞だけです。|бар-＋-а＋албайм。",
+"Анын ＿ келбейт.|彼は行きたくありません。|баргысы|баргым=「私の」です。|баргың=「きみの」です。|「彼の」は母音のあとなので -сы。"],
+kperm:[
+"＿ болобу?|（私は）入ってもいいですか。|Кирсем|Кирем=болобу の前は「もし〜なら」の -са の形です。|Кирсең=-ң は「きみが」です。|кир-＋-се＋-м。",
+"Бул жерде тамеки ＿ болбойт.|ここでたばこを吸ってはいけません。|тартканга|тартсам=「私が吸ったらだめ」。だれにでも当てはまる決まりは -ганга です。|тартууну=болбойт の前は「〜に」の形です。|тарт-＋-кан＋-га。",
+"Бул жерге ＿ болот.|（あなたは）ここに座ってもいいです。|отурсаңыз|отурасыз=болот の前は -са の形です。|отурсам=「私が座っても」です。|「あなた」は -саңыз。",
+"Мен жакшы ＿ алам.|私は上手に泳げます。（泳ぎ方を知っている）|сүзө|сүзсөм=「泳いでもいい」の形です。|сүзүп=ал-（できる）の前は -а です。|力があるのは -а алам。",
+"Сүрөткө тартса ＿?|写真をとってもいいですか。|болобу|барбы=「ありますか」です。|керекпи=「必要ですか」です。|「〜してもいいですか」は -са болобу。",
+"Кеч ＿ болбойт.|遅刻してはいけません。|калганга|калганда=-ганда は「〜したとき」です。|калат=言い切る形です。болбойт の前は -ганга の形です。|「〜してはいけない」は -ганга болбойт。"],
+polite:[
+"Бул жерге ＿.|ここに入らないでください。|кирбеңиз|кириңиз=反対の「入ってください」です。|кирбейсиз=「あなたは入りません」です。|кир-＋-бе＋-ңиз。",
+"Мага жардам ＿.|助けてください（とてもやわらかく）。|бериңизчи|бер=友人・子どもに言う形です。|бересиз=「あなたはくれます」です。|-иңиз＋-чи。",
+"＿!|（友だちに）来てよ。|Келчи|Келиңиз=ていねいな形です。|Келди=「来た」です。|語幹＋-чи。",
+"Кайра ＿.|もう一度言ってください。|айтыңыз|айттыңыз=「言いました」です。|айтасыз=「言います」です。|ていねいなお願いは -ыңыз。",
+"＿!|（きみ）怖がらないで。|Коркпо|Коркбо=к のあとは б ではなく п です。|Коркпойм=「私は怖がらない」です。|корк-＋-по。",
+"Күтө ＿.|（少し）待っていてください。|туруңуз|турдуңуз=「待っていました」です。|турасыз=「待っています」です。|күтө тур- で「少し待つ」。ていねいな -уңуз をつけます。"],
+kimper:[
+"Мен жардам ＿.|私が手伝いましょう。|берейин|берели=-ели は「いっしょに」です。|берсин=-син は「彼に〜させて」です。|「私が〜しよう」は -айын。",
+"Кечинде кино ＿.|夕方に（いっしょに）映画を見よう。|көрөлү|көрөйүн=「私が見よう」になります。|көргүлө=「きみたち、見て」です。|「いっしょに」は -алы。",
+"Балдар, ＿!|みんな、座って！|отургула|отур=1人に言う形です。|отуралы=「いっしょに座ろう」です。|相手が何人もいるときは -гыла。",
+"Ал эртең ＿.|彼は明日来るように（来させて）。|келсин|келет=「来ます」と事実を言っています。|келиңиз=目の前の「あなた」に言う形です。|そこにいない人には -сын。",
+"Бүгүн ＿.|今日は行かないでおこう。|барбайлы|барбайбыз=「私たちは行きません」と事実を言っています。|барба=「（きみは）行かないで」です。|бар-＋-ба＋-йлы。",
+"Баары жакшы ＿!|すべてうまくいきますように！|болсун|болсо=「もしなったら」です。|болгула=「きみたち、なって」です。|願いは -сын。о に合わせて -сун。",
+"Терезени ＿?|（私が）窓を開けましょうか。|ачайынбы|ачтымбы=「私は開けましたか」と過去になります。|ачсынбы=「彼に開けさせますか」です。|ач-＋-айын＋-бы。",
+"Мен китеп ＿.|私は本を読もう。|окуюн|окуайын=母音のあとでは -айын になりません。|окуйлу=「いっしょに読もう」です。|оку-＋-юн。"],
+kpostp:[
+"Мен автобус ＿ барам.|私はバスで行きます。|менен|үчүн=「バスのために」です。|чейин=「バスまで」です。|乗り物・道具の「で」は менен。",
+"Саат ＿ чейин иштейм.|6時まで働きます。|алтыга|алтыдан=чейин は「〜へ」の形をとります。|алты=語尾が必要です。|чейин の前は -га。",
+"＿ кийин базарга барам.|授業のあとで市場へ行きます。|Сабактан|Сабакка=кийин は「〜から」の形をとります。|Сабак=語尾が必要です。|кийин の前は -дан。",
+"Китеп үстөлдүн ＿.|本は机の上にあります。|үстүндө|астында=「下に」です。|үстүнө=「上へ（置く）」。動きがありません。|үст＋ү＋ндө。",
+"Биз жумуш ＿ сүйлөштүк.|私たちは仕事について話しました。|жөнүндө|чейин=「まで」です。|сайын=「ごとに」です。|「〜について」は жөнүндө。名詞はそのまま。",
+"Мен ＿ менен сүйлөштүм.|私は彼と話しました。|аны|ал=менен の前で ал は аны に変わります。|ага=ага は「彼に」です。|аны менен（彼と）。",
+"Менин ＿ отур.|私のそばに座って。|жанымда|жанында=「彼の・そのそばに」です。|жаныңда=「きみのそばに」です。|жан＋ым（私の）＋да。",
+"Бул белек сен ＿.|この贈り物はきみのためです。|үчүн|менен=「きみと」です。|боюнча=「〜によると」です。|「〜のため」は үчүн。"],
+kgov:[
+"Мен ＿ жардам бердим.|私は母を手伝いました。|апама|апамды=「助けをあげる」相手なので「に」です。|апамдан=「母から」です。|жардам берүү は -га。",
+"＿ бул ыр жагат.|私はこの歌が気に入っています。|Мага|Мен=жагуу は「私に気に入る」と言います。|Мени=「私を」です。|好きな人が -га、好きなものが主語。",
+"Мен бул ＿ жакшы көрөм.|私はこの歌が好きです。|ырды|ырга=жакшы көрүү は「〜を」をとります。|ыр=бул があるので「を」が必要です。|「〜を好む」。",
+"Ал ＿ коркот.|彼は犬を怖がります。|иттен|итти=怖さの出どころなので -дан です。|итке=「犬に」です。|коркуу は -дан。",
+"Билбесең, ＿ сура.|分からなければ、先生にたずねて。|мугалимден|мугалимге=答えの出どころなので -дан です。|мугалимди=「先生を」です。|суроо は -дан。",
+"Мен үйүмдү ＿.|私は家が恋しい。|сагындым|ишендим=ишенүү は「〜に」（үйүмө）をとります。|жагат=жагат なら人が мага になります。|сагынуу は「〜を」をとります。",
+"Мен ＿ ишенем.|私はきみを信じます。|сага|сени=ишенүү は「〜に」をとります。|сенден=「きみから」です。|ишенүү は -га。",
+"Мен аны ＿ тааныштым.|私は彼と知り合いました。|менен|үчүн=「彼のために」です。|жөнүндө=「彼について」です。|таанышуу は менен。"],
+kindef:[
+"Эч ким ＿.|だれも来ませんでした。|келген жок|келди=эч のあとは必ず打ち消しにします。|келет=эч のあとは必ず打ち消しにします。|эч ким＋打ち消し。",
+"Мен эч нерсе ＿.|私は何も知りません。|билбейм|билем=эч のあとは打ち消しが必要です。|билбейт=-т は「彼が」です。|эч нерсе＋-ба。",
+"＿ чалды.|だれかが電話してきました。|Бирөө|Эч ким=Эч ким なら動詞が打ち消しになります。|Баары=баары は「みんな」です。|「だれか」は бирөө。",
+"Муну ＿ жасадым.|これは自分で作りました。|өзүм|өзү=「彼自身」です。動詞は -м（私が）です。|өз=1つだけで使うときは語尾が必要です。|私がした → өзүм。",
+"Ал ＿ үйүндө жашайт.|彼は自分の家に住んでいます。|өз|өзү=名詞の前では өз のままです。|өзүм=「私自身」です。|名詞の前は өз。",
+"Эч ＿ айтпа.|だれにも言わないで。|кимге|ким=「だれも（が）」です。言う相手なので「に」。|кимди=「だれも（を）」です。|эч ким にも格がつきます。",
+"＿ келди.|みんな来ました。|Баары|Эч ким=Эч ким は打ち消しと使います。|Бирөө=「だれか（1人）」です。|「みんな・全部」は баары。",
+"Биз ＿ жардам беребиз.|私たちはおたがいに助け合います。|бири-бирибизге|бири-бири=「私たちの」と「に」の語尾が必要です。|бири-бирибизди=жардам берүү は「〜に」をとります。|бири-бири＋биз＋ге。"],
+connect:[
+"Мен чарчадым, ＿ үйгө барам.|疲れました、だから家へ帰ります。|ошондуктан|анткени=анткени は理由の前に置きます。|бирок=「でも」です。|結果の前は ошондуктан。",
+"Үйгө барам, ＿ чарчадым.|家へ帰ります、なぜなら疲れたからです。|анткени|ошондуктан=ошондуктан は結果の前に置きます。|же=「または」です。|理由の前は анткени。",
+"Мен ＿ барам.|私も行きます。|да|дан=「〜から」の語尾です。|жана=名詞と名詞をつなぐ言葉です。|「〜も」は離して書く да。",
+"Үй чоң, ＿ эски.|家は大きいが、古い。|бирок|анткени=「なぜなら」です。|ошондуктан=「だから」です。|反対のことは бирок。",
+"Чай ＿ кофе?|お茶、それともコーヒー？|же|жана=「お茶とコーヒー（両方）」です。|бирок=「でも」です。|どちらかは же。",
+"Ата ＿ апа үйдө.|父と母は家にいます。|менен|же=「父か母」です。|да=「も」です。名詞と名詞はつなぎません。|2人を結ぶのは менен。"],
+compare:[
+"Бишкек ＿ чоң.|ビシュケクはオシュより大きい。|Оштон|Ошко=「オシュへ」です。|Оштун=「オシュの」です。|「より」は -дан。",
+"Мага ＿ үй керек.|私はもっと大きい家が必要です。|чоңураак|эң чоң=「いちばん大きい」です。|чоңдон=「大きいのから」です。|くらべる相手を言わないときは -раак。",
+"Бул ＿ жакшы китеп.|これはいちばんよい本です。|эң|абдан=「とても」です。|бир аз=「少し」です。|いちばんは эң。",
+"Кофеге ＿ чайды жакшы көрөм.|コーヒーよりお茶が好きです。|караганда|кийин=「あとで」。前の形も -дан です。|чейин=「まで」です。|-га караганда で「〜とくらべて」。",
+"Бул эки үй ＿.|この2つの家は同じです。|бирдей|бирөө=「だれか・1つ」です。|биринчи=「1番目」です。|同じ＝бирдей。",
+"Мага ＿ бериңиз.|もっと安いのをください。|арзаныраагын|арзан=「安い」だけで、くらべる意味と「〜のを」がありません。|арзанга=「安く（安い値で）」です。|арзаныраак＋ы（その）＋н（を）。к は г に。"],
+kadj:[
+"Биз ＿ үйлөрдү көрдүк.|私たちは新しい家々を見ました。|жаңы|жаңылар=形容詞に複数の語尾はつけません。|жаңыны=形容詞に「を」はつけません。|前に置く形容詞は変化しません。",
+"Сиз кыргызча ＿ сүйлөйсүз.|あなたはキルギス語を上手に話します。|жакшы|жакшыга=語尾はいりません。|жакшыны=「よいのを」になります。|形容詞は、そのまま「〜に・〜く」になります。",
+"Бул ＿ кымбат.|これは高すぎます。|өтө|бир аз=「少し」です。|эң=「いちばん」です。|「あまりに」は өтө。",
+"Мага ＿ бериңиз.|大きいのをください。|чоңун|чоң=「大きい」だけで、「〜のを」がありません。|чоңго=「大きいのに」です。|чоң＋у（その）＋н（を）。",
+"Алма ＿.|りんごはまっ赤です。|кыпкызыл|капкызыл=最初の音 кы をくり返すので кып です。|кызылраак=「もっと赤い」です。|кы＋п＋кызыл。",
+"Ал ＿ чуркайт.|彼は速く走ります。|тез|тезден=「速いのから」です。|тезде=語尾はいりません。|動詞の前に、そのまま置きます。"],
+jpdiff:[
+"Мен ＿ жакшы көрөм.|私は映画が好きです。|кинону|кино=好む対象には「を」をつけます。|киного=「映画に」です。|日本語は「が」、キルギス語は「を」。",
+"Мен ＿ үйрөнөм.|私は先生に（先生から）習います。|мугалимден|мугалимге=教えの出どころなので「から」です。|мугалимди=「先生を」です。|習う相手は -дан。",
+"Мен сизди ＿.|あなたの言うことが分かります。|түшүнөм|жагат=жагат なら мага … の形です。|ишенем=ишенүү は сизге です。|түшүнүү は「〜を」をとります。",
+"＿ үйдө.|アイグルは家にいる。|Айгүл|Айгүлдү=「は」に当たる語尾はありません。|Айгүлгө=「アイグルに」です。|「は」「が」は語尾なし。",
+"Ал мени ＿.|彼は私を待っています。|күтүп жатат|жардам берет=жардам берүү は мага をとります。|чалат=чалуу は мага をとります。|мени（私を）と合うのは күтүү。",
+"Мен үйдөн ＿.|私は家を出ました。|чыктым|кирдим=「入る」は үйгө です。|бардым=「行く」は үйгө です。|「家から」と合うのは чыгуу。"]
+};
+
+/* ===== Phase131-B：キルギス語の文法書（B1 の新しい5章）と、目次・練習・答えの説明への組み込み 2026-12-25 =====
+   ・書き方の決まりは phase131_ky_gram_a.js と同じ（事実は複数の資料で確認、文章・例文・問題は書き下ろし）。
+   ・このファイルの後ろ半分：
+     1) 書き足し（P131_ADD）を前からの18章につけ、新しい17章を学ぶ順番の場所に入れる
+     2) 1行1問の問題を P130_Q（→ phase130_ky_coach が P82_Q に入れる）の形にする
+     3) 答えたあとに「ほかの答えがちがう理由」を出す
+   保存するデータは増やさない・変えない（章の「読んだ」印は章の id で保存しているので、番号が変わっても消えない）。 */
+var P131_CHB=[
+{id:"kele",lv:"B1",after:"kpst",t:"「〜だった」эле と「〜だったんだ」экен",s:"名詞・形容詞の過去と、今気づいたこと・聞いたこと。",u:[23],b:
+ g131H("「です」を過去にするのは эле")+
+ g131P("-ды は動詞につく語尾なので、「学生<b>だった</b>」「寒<b>かった</b>」には使えません。そのかわりに、文の最後に <b>эле</b>（〜だった）を置きます。")+
+ g131T([["だれが","語尾","例"],["мен","эле<em>м</em>","студент элем（学生でした）"],["сен","эле<em>ң</em>","студент элең"],["сиз","эле<em>ңиз</em>","студент элеңиз"],["ал","эле","студент эле"],["биз","эле<em>к</em>","студент элек"]])+
+ g131P("語尾は過去形（-дым・-дың）と同じ短い形です。")+
+ g131E([["Мен мурун мугалим элем.","私は 以前 先生 でした。"],["Кечээ абдан суук эле.","昨日は とても 寒かった です。"],["Кечээ сиз үйдө жок элеңиз.","昨日 あなたは 家に いません でした。"]])+
+ g131H("экен：今はじめて分かった")+
+ g131P("<b>экен</b> は、「見てみたら〜だった」「聞いたところ〜だそうだ」という、<b>新しく知ったこと</b>の印です。日本語の「〜<b>なんだ</b>！」「〜<b>んですね</b>」にぴったり当たります。")+
+ g131E([["Бул тамак даамдуу экен!","この 料理は おいしい んですね！（食べて分かった）"],["Ал дарыгер экен.","彼は 医師 だそうです。（聞いて知った）"]])+
+ g131T([["","言い方","気持ち"],["前から知っている","Бул тамак даамдуу.","この料理はおいしい（いつもの事実）"],["今気づいた","Бул тамак даамдуу <em>экен</em>.","おいしい！（食べてみて驚いた）"],["過去の事実","Тамак даамдуу <em>эле</em>.","おいしかった（自分で食べて覚えている）"]])+
+ g131H("-ган эле：それより前にもう")+
+ g131P("過去のある時より<b>さらに前</b>に終わっていたことは、-ган のあとに эле を置きます。「（そのときには）もう〜していた」です。")+
+ g131E([["Мен келгенде, ал кетип калган эле.","私が 来た とき、 彼は もう 帰って しまって いました。"]])+
+ g131H("質問の形")+
+ g131P("эле に質問の -бы がつくと、2つがくっついて <b>беле</b> になります。")+
+ g131E([["Ал кечээ үйдө беле?","彼は 昨日 家に いました か。"]])+
+ g131H("まちがえやすい所")+
+ g131P("自分のことに экен を使うと「自分でも知らなかったが、〜だったらしい」という意味になります。ふつうの昔話は элем を使いましょう。また、эле には「〜だけ」というまったく別の意味もあります（かぎりたい言葉のすぐうしろに置きます：Бир <b>эле</b> китеп 1冊だけの本）。")},
+
+{id:"kdir",lv:"B1",after:"kaux",t:"「〜し始める」「〜していく・くる」「どっと〜する」",s:"動詞のうしろの動詞、その2。",u:[26],b:
+ g131H("前の章の続き：うしろの動詞が意味を足す")+
+ g131P("「〜してみる」「〜してしまう」のほかに、<b>始まり・方向・勢い</b>を足す動詞があります。注意するのは、前の動詞が <b>-ып</b> になるものと <b>-а／-й</b> になるものがあることです。")+
+ g131T([["形","意味","例"],["<em>-а</em> башта-（始める）","〜し始める","окуй баштадым（読み始めた）"],["<em>-а</em> бер-（あげる）","かまわず〜し続ける","айта бериңиз（どうぞ続けて言って）"],["<em>-ып</em> чык-（出る）","最後まで〜する","окуп чыктым（読み終えた）"],["<em>-ып</em> кет-（去る）","〜していく・すっかり〜する","учуп кетти（飛んでいった）"],["<em>-ып</em> кел-（来る）","〜してくる・ずっと〜してきた","алып келдим（持ってきた）"],["<em>-ып</em> жибер-（送る）","思わず・勢いよく〜する","күлүп жиберди（ふき出した）"],["<em>-ып</em> ташта-（捨てる）","思い切って〜してしまう","сындырып таштады（こわしてしまった）"]])+
+ g131H("なぜ「始める」の前は -а なのか")+
+ g131P("-ып は「〜し<b>終えて</b>」という感じをもつ語尾で、-а は「〜し<b>ながら・これから</b>」という感じです。始めるときはまだ終わっていないので -а、読み終えるときは終わるので -ып。意味から考えると区別しやすくなります。ただし -ып жатам（〜している）のように、終わっていなくても -ып を使う組み合わせがあるので、最後はうしろの動詞とセットで覚えましょう。「できる」の -а ал- が -а なのも同じ理由です。")+
+ g131E([["Мен кыргызча үйрөнө баштадым.","私は キルギス語を 学び 始め ました。"],["Кечинде жамгыр жаай баштады.","夕方に 雨が 降り 始め ました。"],["Бул китепти окуп чыктым.","この 本を 最後まで 読み ました。"]])+
+ g131H("「持ってくる」「持っていく」")+
+ g131P("「取る」の алып と方向の動詞で作ります。日本語の「取って・来る」と同じ組み立てです。")+
+ g131T([["","来る","行く"],["物","алып кел-（持ってくる）","алып бар-・алып кет-（持っていく）"],["人","алып кел-（連れてくる）","алып бар-（連れていく）"]])+
+ g131E([["Мага суу алып келиңизчи.","私に 水を 持って きて ください。"],["Уулумду мектепке алып барам.","息子を 学校へ 連れて いきます。"]])+
+ g131H("まちがえやすい所")+
+ g131P("бүт-（〜し終える）と чык-（最後まで〜する）は似ています。<b>бүт- は「作業が終わった」</b>、<b>чык- は「始めから終わりまで通した」</b>という感じです。本や話には окуп чыктым がよく合います。")},
+
+{id:"kask",lv:"B1",after:"kspeech",t:"「どこか知らない」「来るかどうか」（文の中の質問）",s:"質問を、文の部品として入れる。",u:[29,30],b:
+ g131H("質問の文を「〜を」にする")+
+ g131P("「彼が<b>どこに住んでいるか</b>知らない」のように、質問を文の中に入れるときは、質問の動詞を<b>「〜すること」の形＋だれの＋「を」</b>にします。英語の that や if に当たる言葉はいりません。")+
+ g131T([["いつのこと","形","例（彼が来る）"],["もう起きたこと・今のこと","-ган＋だれの＋「を」","келген<em>ин</em>（来たことを）"],["これからのこと","-ар＋だれの＋「を」","келер<em>ин</em>（来るだろうことを）"]])+
+ g131P("「を」は、「彼の」のあとは <b>-н</b>（келгенин）、「私の」「きみの」のあとは <b>-ды</b>（келгенимди・келгениңди）です。中の文の「だれが」は、ал（そのまま）でも анын（彼の）でも言えます：Анын кайда иштегенин билбейм.")+
+ g131E([["Ал кайда иштегенин билбейм.","彼が どこで 働いた のか 知りません。"],["Ал качан келерин билбейм.","彼が いつ 来る のか 知りません。"],["Эмне кыларымды билбейм.","（私は） 何を すれば いいのか 分かりません。"]])+
+ g131G("келерин ＝ кел-（来る）＋ -ер（〜するだろう）＋ -и（彼の）＋ -н（を）。「だれの＋格」の章の「彼の」のあとの「を」が、ここで役に立ちます。")+
+ g131H("「〜かどうか」は、肯定と否定を並べる")+
+ g131P("「来る<b>か</b>来ない<b>か</b>」と、-ар と -бас の形を並べます。日本語の「来るか来ないか」とまったく同じ考え方です。語尾はうしろのほうにだけつけます。")+
+ g131E([["Ал келер-келбесин айткан жок.","彼は 来るか 来ないか 言い ません でした。"]])+
+ g131H("「〜かとたずねた」は деп сура-")+
+ g131P("人にたずねたことを伝えるときは、質問の文を<b>そのままの形</b>で言って、деп（〜と）をつけます。語順も形も変える必要がないので、これがいちばん簡単です。")+
+ g131E([["Ал: «Качан келесиң?» деп сурады.","彼は 「いつ 来るの？」 と たずね ました。"],["Кирсем болобу деп сурадым.","入っても いいか と たずね ました。"]])+
+ g131H("ていねいな質問に使う")+
+ g131E([["Дарыкана кайда экенин билесизби?","薬局が どこに あるか ご存じ ですか。"]])+
+ g131P("名詞や場所には動詞がないので、<b>экен</b>（〜であること）に語尾をつけます：экен＋ин（彼の）→ экенин。知らない人に道をたずねるとき、直接 Дарыкана кайда? と聞くよりやわらかく聞こえます。")+
+ g131H("まちがえやすい所")+
+ g131P("Ал кайда иштейт билбейм. と、質問をそのまま билбейм の前に置くのは誤りです。「〜を」の形（иштегенин）か、деп を使いましょう。")},
+
+{id:"klike",lv:"B1",after:"kpart",t:"「〜のような」「〜に似ている」「〜みたいだ」",s:"-дай・сыяктуу・окшош・окшойт。",u:[28],b:
+ g131H("たとえる言い方は3つ")+
+ g131T([["形","前の形","例"],["<em>-дай</em>（語尾）","名詞にくっつける","бал<em>дай</em> таттуу（はちみつのように甘い）"],["<em>сыяктуу</em>","名詞はそのまま","сен <em>сыяктуу</em>（きみのような）"],["<em>окшош</em>","-га をつけて","апасы<em>на окшош</em>（お母さんに似ている）"]])+
+ g131P("-дай も母音調和と子音の決まりに従います：-дай・-дей・-дой・-дөй／-тай・-тей・-той・-төй。")+
+ g131E([["Бул алма балдай таттуу.","この りんごは はちみつの ように 甘い。"],["Мен сен сыяктуу сүйлөгүм келет.","私は きみの ように 話し たいです。"],["Кызы апасына окшош.","娘は お母さんに 似て います。"]])+
+ g131H("使い分け")+
+ g131P("-дай は<b>たとえ話</b>（実際には別の物）によく合い、сыяктуу は<b>同じ種類の例</b>をあげるとき（「きみのような人」）によく合います。окшош は<b>見た目や性格が似ている</b>という事実を言います。")+
+ g131H("「〜みたいだ・〜ようだ」：文のあとに окшойт")+
+ g131P("окшойт（似ている）を文の最後に置くと、「見たところ〜のようだ」という推量になります。前の文の形はそのままです。")+
+ g131E([["Ал келбейт окшойт.","彼は 来ない ようです。"],["Жамгыр жаайт окшойт.","雨が 降り そうです。"]])+
+ g131H("「まるで〜したかのように」：-гандай")+
+ g131P("動詞を -ган にして -дай をつけます。本当はそうではないのに、そう見えるときに使います。")+
+ g131E([["Ал баарын билгендей сүйлөйт.","彼は 何でも 知って いるかの ように 話します。"]])+
+ g131H("推量の言い方をくらべる")+
+ g131T([["言い方","根拠","例"],["окшойт","見た目・様子","Ал келбейт окшойт.（来ないみたいだ）"],["-са керек","考えて出した答え","Ал үйдө болсо керек.（家にいるはずだ）"],["-ышы мүмкүн","可能性だけ","Ал келиши мүмкүн.（来るかもしれない）"],["экен","聞いた・気づいた","Ал келет экен.（来るそうだ）"]])+
+ g131N("日本語の「ようだ・はずだ・かもしれない・そうだ」に1つずつ当たります。セットで覚えると、会話でとても役に立ちます。")},
+
+{id:"kderiv",lv:"B1",after:"kvoice",t:"言葉をふやす語尾（-чы・-лык・-луу・-сыз・-ла）",s:"1つ覚えると5つ分かる。単語をふやす近道。",u:[28,29],b:
+ g131H("なぜこの章が大切か")+
+ g131P("B1 では、必要な単語の数が A2 の2倍以上にふえます。キルギス語の単語は、もとの言葉に語尾をつけて作ったものがとても多いので、<b>語尾の意味を知っていれば、初めて見る言葉でも意味が当てられます</b>。")+
+ g131T([["語尾","意味","もとの言葉 → できた言葉"],["<em>-чы</em>","〜する人","ыр（歌）→ ыр<em>чы</em>（歌手）、бий（踊り）→ бий<em>чи</em>（ダンサー）"],["<em>-лык</em>","〜であること・〜用","дос（友）→ дос<em>тук</em>（友情）、жалгыз（ひとりの）→ жалгыз<em>дык</em>（孤独）"],["<em>-луу</em>","〜がある","даам（味）→ даам<em>дуу</em>（おいしい）、булут（雲）→ булут<em>туу</em>（くもりの）"],["<em>-сыз</em>","〜がない","акы（料金）→ акы<em>сыз</em>（無料の）、ыңгай（都合）→ ыңгай<em>сыз</em>（不便な）"],["<em>-даш</em>","〜を同じくする人","класс（学年）→ класс<em>таш</em>（同級生）、мекен（故郷）→ мекен<em>деш</em>（同郷の人）"],["<em>-гыч</em>","〜する道具","ач-（開ける）→ ач<em>кыч</em>（鍵）、муздат-（冷やす）→ муздат<em>кыч</em>（冷蔵庫）"],["<em>-ла</em>","〜にする・〜する（動詞）","таза（清潔な）→ таза<em>лоо</em>（掃除する）、баа（価格）→ баа<em>лоо</em>（評価する）"],["<em>-ча</em>","〜語で・〜風に","кыргыз → кыргыз<em>ча</em>（キルギス語で）"]])+
+ g131P("最初の子音と母音は、これまでの語尾と同じ決まりで変わります（-луу／-дуу／-туу、-лык／-дык／-тык）。")+
+ g131H("-луу と -сыз は反対のペア")+
+ g131T([["もと","〜がある","〜がない"],["түшүнүк（理解）","түшүнүк<em>түү</em>（分かりやすい）","түшүнүк<em>сүз</em>（分かりにくい）"],["ыңгай（都合）","ыңгай<em>луу</em>（便利な）","ыңгай<em>сыз</em>（不便な）"],["акы（料金）","акы<em>луу</em>（有料の）","акы<em>сыз</em>（無料の）"]])+
+ g131E([["Бул музей акысыз.","この 博物館は 無料 です。"],["Бүгүн күн булуттуу.","今日は くもり です。"],["Анын достугу мен үчүн маанилүү.","彼の 友情は 私に とって 大切 です。"]])+
+ g131H("「水<b>なしで</b>」も -сыз")+
+ g131P("-сыз は名詞に自由につけて、「〜なしで」と言えます：кант（砂糖）→ кантсыз のように、飲み物を頼むときにも使えます。")+
+ g131E([["Мага кантсыз чай бериңиз.","私に 砂糖 なしの お茶を ください。"]])+
+ g131H("知らない言葉に出会ったら")+
+ g131G("① うしろの語尾を外す（格 → だれの → たくさん）<br>② 残った言葉に -чы・-лык・-луу などがないか見る<br>③ もとの言葉の意味に、語尾の意味を足す")+
+ g131P("たとえば <b>ырчылардын</b> は、-дын（の）と -лар（たち）を外すと ырчы。さらに ыр（歌）＋чы（する人）。だから「歌手たちの」と分かります。")}
+];
+
+var P131_QB={
+kele:[
+"Мен мурун мугалим ＿.|私は以前、先生でした。|элем|эле=「私は」の語尾がありません。|экен=今気づいた・聞いたときの言葉です。|名詞の過去は эле＋「私は」の -м。",
+"Кечээ абдан суук ＿.|昨日はとても寒かった。|эле|болот=「寒くなる」と、これからの話になります。|элем=天気に「私は」の語尾はつきません。|自分で感じて覚えている過去は эле。",
+"Бул тамак даамдуу ＿!|（食べてみて）この料理はおいしいんですね！|экен|эле=「おいしかった」と過去の話になります。|элең=「きみは〜だった」です。|今気づいたことは экен。",
+"Ал дарыгер ＿.|（聞いた話では）彼は医師だそうです。|экен|элем=「私は〜だった」です。|болсун=「〜でありますように」です。|聞いて知ったことは экен。",
+"Мен келгенде, ал кетип калган ＿.|私が来たとき、彼はもう帰ってしまっていた。|эле|жок=「帰っていなかった」と反対になります。|деп=「〜と」です。|それより前に終わっていたことは -ган эле。",
+"Биз кечээ үйдө жок ＿.|私たちは昨日、家にいませんでした。|элек|элем=「私は」です。|эле=「彼は」です。「私たちは」の -к が必要です。|эле＋「私たちは」の -к。",
+"Ал кечээ үйдө ＿?|彼は昨日、家にいましたか。|беле|экенби=今知ったことをたしかめる言い方です。|болобу=「なりますか・いいですか」です。|эле＋質問の -бы ＝ беле。",
+"Сиз мурун студент ＿.|（私が覚えているとおり）あなたは以前、学生でした。|элеңиз|элең=сен（きみ）の形です。|экенсиз=「〜だそうですね」と聞いた話になります。|сиз の過去は -ңиз。"],
+kdir:[
+"Мен кыргызча үйрөнө ＿.|私はキルギス語を学び始めました。|баштадым|бүттүм=бүт- の前は үйрөнүп です。|чыктым=чык- の前は үйрөнүп です。|「〜し始める」は -а баштa-。",
+"Бул китепти ＿ чыктым.|この本を最後まで読みました。|окуп|окуй=-й は「始める・できる」の前の形です。|окуу=「読むこと」です。|「最後まで〜する」は -ып чык-。",
+"Мага суу алып ＿.|私に水を持ってきてください。|келиңизчи|кетиңизчи=「持っていって」と反対になります。|барыңызчы=「持っていって」になります。|こちらへ来るので кел-。",
+"Жамгыр ＿ баштады.|雨が降り始めました。|жаай|жаап=баштa- の前は -а／-й です。|жаады=баштa- の前は -а／-й です。|жаа-＋-й。",
+"Ал күлүп ＿.|彼は思わず笑い出しました。|жиберди|койду=「笑っておいた」になります。|берди=「笑ってあげた」になります。|勢いよく・思わずは -ып жибер-。",
+"Уулумду мектепке алып ＿.|息子を学校へ連れていきます。|барам|келем=「連れてくる」になります。|алам=「取る」です。|学校へ「行く」ので бар-。",
+"Айта ＿, мен угуп жатам.|どうぞ続けて話してください、聞いていますよ。|бериңиз|алыңыз=「言えてください」になってしまいます。|көрүңүз=「〜してみる」の前は -ып です。|「かまわず続ける」は -а бер-。",
+"Балдар терезени сындырып ＿.|子どもたちが窓をこわしてしまいました。|ташташты|башташты=баштa- の前は -а です。|көрүштү=「こわしてみた」になります。|「思い切って〜してしまう」は -ып ташта-。"],
+kask:[
+"Ал качан ＿ билбейм.|彼がいつ来るのか知りません。|келерин|келет=質問をそのまま билбейм の前に置けません。|келерим=-им は「私の」です。|これからのことは -ар＋и＋н。",
+"Ал кайда ＿ билбейм.|彼がどこで働いたのか知りません。|иштегенин|иштеди=「〜を」の形にします。|иштеген=「だれの」と「を」の語尾が必要です。|もう起きたことは -ган＋и＋н。",
+"Дарыкана кайда ＿ билесизби?|薬局がどこにあるかご存じですか。|экенин|экен=「〜を」の語尾が必要です。|элем=「私は〜だった」です。|名詞・場所には экен＋ин。",
+"Ал келер-＿ айткан жок.|彼は来るか来ないか言いませんでした。|келбесин|келбейт=「〜を」の形にします。|келерин=同じ「来る」が2回になります。|「〜かどうか」は -ар と -бас を並べます。",
+"Кирсем болобу ＿ сурадым.|入ってもいいかとたずねました。|деп|деген=деген は名詞の前で使います。|үчүн=「ために」です。|質問をそのまま伝えるときは деп。",
+"Эмне ＿ билбейм.|（私は）何をすればいいのか分かりません。|кыларымды|кыларын=「彼が何をするのか」になります。|кылам=「〜を」の形にします。|кыл-＋-ар＋ым（私の）＋ды（を）。",
+"Сен кайда ＿ билем.|きみがどこへ行ったか知っています。|барганыңды|барганымды=「私が行った」です。|бардың=「〜を」の形にします。|бар-＋-ган＋ың（きみの）＋ды。",
+"Ал: «Качан келесиң?» деп ＿.|彼は「いつ来るの？」とたずねました。|сурады|жооп берди=「答えた」です。質問には合いません。|билди=「知った」です。|質問を伝えるのは деп сура-。"],
+klike:[
+"Бул алма ＿ таттуу.|このりんごははちみつのように甘い。|балдай|балга=「はちみつに」です。|балдан=「はちみつより（甘い）」になります。|たとえは -дай。",
+"Кызы ＿ окшош.|娘はお母さんに似ています。|апасына|апасын=окшош は「〜に」をとります。|апасынан=「お母さんから」です。|окшош の前は -га。「彼女の」のあとなので -на。",
+"Ал келбейт ＿.|（様子を見ると）彼は来ないようです。|окшойт|окшош=「似ている」という形容詞で、前に「〜に」（-га）の名詞が必要です。|керек=推量の керек の前は -са です。|文のあとに окшойт で「〜みたいだ」。",
+"Мен сен ＿ сүйлөгүм келет.|私はきみのように話したいです。|сыяктуу|окшойт=окшойт は文の最後に置きます。|менен=「きみと」です。|名詞をそのまま置いて сыяктуу。",
+"Ал баарын ＿ сүйлөйт.|彼は何でも知っているかのように話します。|билгендей|билгенде=「知ったとき」です。|билсе=「知っていれば」です。|「まるで〜のように」は -гандай。",
+"Ал азыр үйдө болсо ＿.|（考えると）彼は今、家にいるはずです。|керек|окшойт=окшойт の前は -са になりません。|мүмкүн=мүмкүн の前は -ышы です。|「〜のはずだ」は -са керек。",
+"Ал бүгүн келиши ＿.|彼は今日来るかもしれません。|мүмкүн|окшойт=окшойт の前は келет です。|экен=экен の前は келет です。|可能性だけなら -ышы мүмкүн。",
+"Бул суу ＿ муздак.|この水は氷のように冷たい。|муздай|музга=「氷に」です。|музду=「氷を」です。|з のあとなので -дай。муз＋дай。"],
+kderiv:[
+"Ал белгилүү ＿.|彼は有名な歌手です。|ырчы|ырдуу=-дуу は「〜がある」です。|ырсыз=-сыз は「〜がない」です。|「〜する人」は -чы。",
+"Бул музей ＿.|この博物館は無料です。|акысыз|акылуу=「有料の」と反対になります。|акычы=「〜する人」の形です。|「〜がない」は -сыз。",
+"Бүгүн күн ＿.|今日はくもりです。|булуттуу|булутсуз=「雲がない」と反対になります。|булутчу=「〜する人」の形です。|「〜がある」は -луу。т のあとなので -туу。",
+"Биздин ＿ күчтүү.|私たちの友情は強い。|достугубуз|досубуз=「私たちの友人」です。|достуубуз=「友情」は -лык の語尾で作ります。|дос＋тук（〜であること）＋убуз。к は г に。",
+"Мага ＿ чай бериңиз.|砂糖なしのお茶をください。|кантсыз|канттуу=「砂糖入りの」と反対になります。|кантка=「砂糖に」です。|「〜なしの」は -сыз。",
+"Ал менин ＿.|彼は私の同級生です。|классташым|классчым=-чы は「〜する人」です。|классым=「私の学年」です。|「〜を同じくする人」は -даш → -таш。",
+"Бөлмөнү ＿ керек.|部屋を掃除しなければなりません。|тазалоо|таза=「清潔な」という形容詞です。|тазасыз=「〜がない」の形です。|形容詞を動詞にするのは -ла。таза＋ла → тазалоо。",
+"Бул сөз ＿.|この言葉は分かりにくい。|түшүнүксүз|түшүнүктүү=「分かりやすい」と反対になります。|түшүнүү=「理解すること」です。|「理解」＋「〜がない」。"]
+};
+
+/* 前からあるB1の12章の問題：ほかの答えがちがう理由（問題の順番・選択肢の順番と同じ）。2026-12-25 */
+var P131_WHY={
+kprog:[["жүрөм は「このごろずっと」です。いま目の前でしている最中ではありません。", "жаттым は「していた」と過去の話になります。"], ["-ың は「きみは」です。主語は私です。", "турат は「彼は立っている」の形です。「このごろ」は жүр- を使います。"], ["「待つ」と言い切る形なので、うしろに турам を続けられません。", "「待った（人）」の形で、турам の前には置けません。"], ["「いましている最中？」と現在の質問になります。昨日の話です。", "「このごろしている？」と現在の質問になります。"], ["-ам は「私は」です。主語は父です。", "-дум は「私は〜した」です。主語も時もちがいます。"], ["言い切る形なので、うしろに жатабыз を続けられません。", "「〜した（もの・人）」の形で、жат- の前には置けません。"], ["-өм は「私は」です。主語は彼らです。", "「私がいま〜している最中」です。主語も意味もちがいます。"], ["-ам は「私は」です。主語は彼です。", "-абыз は「私たちは」です。主語は彼です。"]],
+kfut:[["「行った」と過去になります。", "「行かないだろう」と反対になります。"], ["-мын は「私は」です。主語は私たちです。", "「買った」と過去になります。"], ["くだけた「何する？」で、сен への形です。「つもり」の意味もありません。", "「何をしましたか」と過去になります。"], ["「来た」と過去になります。", "「来ない」と反対になります。"], ["「降った」と過去になります。", "「降る」と反対になります。"], ["「電話した」と過去になります。", "「電話した（人）」の形で、「つもり」の意味がありません。"], ["「結婚した」と過去になります。", "「結婚するだろう」という見込みで、本人の「つもり」ではありません。"], ["「読み終えた」と過去になります。", "「（それが）終わる」で、「私は」の形ではありません。"]],
+kpst:[["「（あのとき）行きました」という、できごとの報告です。「〜したことがある」という経験は -ган で言います。", "「よく行ったものだ」と、昔の習慣になります。"], ["「泳いだ」という1回のできごとになります。", "「泳いだことがある」という経験になります。"], ["自分が知っている過去の言い方です。人から聞いた話には экен を使います。", "「〜になった」で、жашаган のうしろには置きません。"], ["барган эмесмин は「行ったことがない」という経験の否定です。昨日の1回のことには жокмун を使います。", "「私たちは」の形です。主語は私です。"], ["「出た」と言い切る形で、うしろに жок を続けられません。", "「出る」と言い切る形で、うしろに жок を続けられません。"], ["「降ってしまった」と、起きるのを自分で見ていた言い方です。", "これからの話になります。"], ["「（あのとき）来ましたか」で、経験をたずねる形ではありません。", "「来ますか」と、これからの話になります。"], ["「働いた」という1回のできごとになります。", "「いま働いている」になります。"]],
+kconv:[["言い切る形なので、文がここで終わってしまいます。", "「帰るまで」です。"], ["「着いた（人）」の形で、「〜したら」の意味になりません。", "「着くまで」です。"], ["「食べたとき」で、кийин の前には置けません。", "「食べるまで」です。"], ["「あとで」です。前に -ардан があるので「前に」です。", "「〜まで」で、前は -га の形です。"], ["「来たとき」です。待つのは来る前なので合いません。", "「来て」と順番になり、「〜まで」の意味がありません。"], ["言い切る形なので、文がここで終わってしまいます。", "「出たら」と条件になります。"], ["「来たあとで」です。来たときの話です。", "「来るまで」です。"], ["「終わったとき（帰るな）」になります。", "「終わって」と順番になり、「〜まで」の意味がありません。"]],
+kcond:[["「あった」と言い切る形です。эгер（もし）には合いません。", "「ある・いい」と言い切る形です。эгер（もし）には合いません。"], ["「降った」と言い切る形で、да と合わせても「〜しても」になりません。", "「降って」です。「〜しても」は -са の形にします。"], ["-м は「私が」です。来るのはきみです。", "「来た」と過去になります。"], ["「〜と（言って）」です。", "「〜だった・〜だけ」です。"], ["「行く」と、これからの話になります。", "「行った」と、本当に行ったことになります。"], ["「晴れるはずだ」という推量になります。", "「晴れても」と、文が途中で終わります。"], ["-м は「私が」です。主語はあなたです。", "「行った」と過去になります。"], ["「行くなら」と反対になります。", "「行かない」と言い切る形で、条件になりません。"]],
+kaux:[["「食べておいてください」になります。", "「食べてしまってください」になります。"], ["「買ってみた」になります。", "「買い終えた」になります。"], ["「寝てみた」になります。", "「（人のために）寝てあげた」になります。"], ["「書いてしまった」になります。", "「書いてみた」になります。"], ["自分のためにする形で、人にしてもらう意味になりません。", "「言ってみてください」になります。"], ["「（人のために）書いてあげよう」になります。", "「書いてみよう」になります。"], ["「話しておいた」になります。", "「話してあげた」になります。"], ["「着ておいて」になります。", "「着てしまって」になります。"]],
+kneed:[["「起きるかもしれない」になります。", "「〜だそうだ」です。「〜しなければ」の意味がありません。"], ["言い切る形は керек の前に置けません。「〜すること」の形にします。", "「診てもらった」の形です。「〜すること」の形にします。"], ["「遅れなければならない」になってしまいます。", "「〜だそうだ」です。前は -ышы の形になりません。"], ["「家にいなければならない」という義務になります。", "「〜だった（もの・人）」の形で、керек の前には置けません。"], ["「吸わなければならない」と反対になります。", "「吸わない」と言い切る形で、керек の前には置けません。"], ["言い切る形は керек の前に置けません。", "「着いた」と過去の形で、керек の前には置けません。"], ["「必要ですか」と質問になります。前も -ууга にはなりません。", "「できますか」と質問になります。"], ["「行った」という過去の形は керек の前に置けません。", "-са керек は「〜するはずだ」という推量で、「〜しなければ」になりません。"]],
+kpart:[["「来た」と文を言い切る形です。名詞の前には置けません。", "「来る」と文を言い切る形です。名詞の前には置けません。"], ["「きみはくれた」と言い切る形です。名詞の前では -ган にします。", "「きみはくれる」と言い切る形です。"], ["「行った（場所）」と過去の形で、турган の前には置けません。", "「行って」の形です。これからのことは -а турган です。"], ["「見た映画」と反対になります。", "「私は見ない」と言い切る形です。名詞の前には置けません。"], ["「私は学ぶ」と言い切る形です。", "「私は学んだ」と言い切る形です。名詞の前では -ган にします。"], ["「あなたは作った」と言い切る形です。名詞の前では -ган にします。", "「あなたは作る」と言い切る形です。"], ["「私は話す」と言い切る形で、「できる」の意味もありません。", "「話した」と言い切る形で、名詞の前には置けません。"], ["иштеген は жер（場所）を説明しています。「働きましたか」という質問の形ではありません。", "「家」（үй）という言葉は文にありません。жер は「場所」です。"]],
+kverbn:[["「私は読む」と言い切る形です。主語にするには「〜すること」の形にします。", "「読んだ」と言い切る形です。"], ["「私は泳ぐ」と言い切る形です。気に入っているものは「泳ぐこと」です。", "「私は泳いだ」と言い切る形です。"], ["「話すこと」までは合っていますが、「〜を」の語尾がありません。", "「私は話す」と言い切る形です。"], ["「来る」と言い切る形です。「〜したことを」の形にします。", "「来た」と言い切る形です。「〜したことを」の形にします。"], ["「きみは〜した」と言い切る形です。「〜したことを」の形にします。", "「きみは〜する」と言い切る形です。"], ["「私は作る」と言い切る形です。", "「作った」と言い切る形です。気に入っているものは「作ること」です。"], ["「する」と言い切る形です。", "「した」と言い切る形です。"], ["сүзүүнү（泳ぐことを）と үйрөн-（習う）があるので、「泳ぎたい」だけではありません。", "経験の「〜したことがある」は сүзгөмүн です。"]],
+kspeech:[["「〜と（言って）」で、文がまだ終わっていません。", "「〜という（名詞）」の形です。うしろに名詞が必要です。"], ["「〜と言った」で文が終わります。「思う」の前は деп です。", "「〜という（名詞）」の形です。"], ["「言った」です。質問を伝えるときは「たずねた」を使います。", "「来た」です。"], ["「〜と」です。名詞（кыз）の前では деген にします。", "「〜と言った」で文が終わります。"], ["「彼は来る」です。言った人の言葉のまま「私は来る」にします。", "「来た」と過去になります。"], ["「行くと（言って）」で、文が終わりません。", "「ある」です。「店に」のあとには「行った」が来ます。"], ["「（ある人が）〜と言った」です。世間の話には「人々が言う」形を使います。", "「〜と」で、文がまだ終わっていません。"], ["「彼は言う」です。主語はあなたです。", "「〜という（名詞）」の形です。"]],
+kpurp:[["「〜といっしょに・〜で」です。目的には使いません。", "「〜から」の語尾です。語尾は前の言葉にくっつけて書きます。"], ["「きみは分かる」と言い切る形で、үчүн の前には置けません。", "「きみは分かった」と言い切る形で、үчүн の前には置けません。"], ["「病気になった」で文が終わります。理由のつながりがありません。", "「病気になったら」と条件になります。"], ["「遠ければ」と条件になります。", "「遠くて」と順番になり、理由がはっきりしません。"], ["「だから」です。理由と結果が逆になります。", "「〜のために」で、前に名詞か -уу が必要です。"], ["「私はためる」と言い切る形で、үчүн の前には置けません。", "「ためた」と言い切る形で、үчүн の前には置けません。"], ["「きみといっしょに」です。", "「〜と（言って）」です。"], ["「私が呼んだら」と条件になり、文が終わりません。", "「呼ぶこと」で、文が終わりません。"]],
+kvoice:[["「（だれかが）開ける」です。「店が何かを開ける」になってしまいます。", "「（人に）開けさせる」です。"], ["「（だれかが）書いた」です。本は書かれるほうです。", "「（人に）書かせた」です。"], ["「自分で切った」になります。", "「（私が）切られた」になります。чачымды（髪を）とも合いません。"], ["「寝た」です。баланы（子どもを）とは合いません。", "「寝て」の形で、文が終わりません。"], ["「話した」で、「おたがいに」の意味がありません。", "「話させた」になります。"], ["「見る」です。「会う」は「見合う」と言います。", "「見せる」です。"], ["「売られた」と過去になります。", "「（人に）売らせる」です。"], ["「自分で直した」になります。", "「（私が）直された」になります。машинамды（車を）とも合いません。"]]};
+
+/* ---------- 目次への組み込み（キルギス語版だけ） ---------- */
+(function(){
+if(typeof P47_LANG==="undefined"||P47_LANG!=="ky"||!window.P72_GUIDE||!window.P130_Q)return;
+var LISTS=[P72_GUIDE];if(window.P79_GUIDE&&P79_GUIDE!==P72_GUIDE)LISTS.push(P79_GUIDE);
+/* 1) 書き足しと新しい章。学ぶ順番（A1 → A2 → B1）になる場所に入れる */
+LISTS.forEach(function(L){
+  L.forEach(function(g){if(P131_ADD[g.id]&&!g.p131){g.b+=P131_ADD[g.id];g.p131=1;}});
+  P131_CHA.concat(P131_CHB).forEach(function(c){
+    if(L.some(function(g){return g.id===c.id;}))return;
+    var at=-1;L.forEach(function(g,i){if(g.id===c.after)at=i;});
+    if(at<0)L.push(c);else L.splice(at+1,0,c);});
+  /* 「助詞のずれ」のまとめは A2 の最後、数・時は A1 の中に来るよう、レベルの順に並べ直す（同じレベルの中の順番は変えない） */
+  var LV={basics:"A1",harmony:"A1",pred:"A1",plural:"A1",poss:"A1",cases:"A1",loc:"A1",dat:"A1",acc:"A1",abl:"A1",present:"A1",question:"A1",past:"A2",want:"A2",polite:"A2",connect:"A2",compare:"A2",jpdiff:"A2"};
+  L.forEach(function(g){if(!g.lv&&LV[g.id])g.lv=LV[g.id];});
+  var o=[];["A1","A2","B1"].forEach(function(v){L.forEach(function(g){if((g.lv||"A2")===v)o.push(g);});});
+  L.splice.apply(L,[0,L.length].concat(o));
+});
+/* B1 の印（phase82）は、新しい B1 の章だけに */
+try{if(window.P82_IDS)P131_CHB.forEach(function(c){P82_IDS[c.id]=1;});}catch(_){}
+
+/* 単語帳の形だけでは正しく引けない言葉（同じつづりの別の語・不規則な形）：[もとの形, 意味, 形の説明] */
+var X={"айгүл":["Айгүл","アイグル（女性の名前）",""],"айгүлдү":["Айгүл","アイグルを","対格（〜を）"],"айгүлгө":["Айгүл","アイグルに","与格（〜へ・〜に）"],"айгүлдүн":["Айгүл","アイグルの","属格（〜の）"],
+  "экөөбүз":["эки","私たち2人で","эки（2）→ экөө（2人）＋「私たちの」"],"үчөө":["үч","3人で","үч（3）→ үчөө（3人）"],"эч":["эч","（〜ない）ひとつも","эч ким（だれも）・эч нерсе（何も）の эч"],"нерсе":["нерсе","物・こと","эч нерсе で「何も〜ない」"],
+  "бири-бирибизге":["бири-бири","お互いに","「私たちの」＋与格（〜に）"],"бири-бирибизди":["бири-бири","お互いを","「私たちの」＋対格（〜を）"],
+  "келсин":["келүү","来るように","「〜させて・〜しますように」の形（-сын）"],"берсин":["берүү","あげるように","「〜させて・〜しますように」の形（-сын）"],"болсун":["болуу","〜でありますように","「〜させて・〜しますように」の形（-сын）"],"ачсынбы":["ачуу","開けさせましょうか","-сын ＋ 質問の -бы"],
+  "чоңун":["чоң","大きいのを","形容詞＋「その」＋対格（〜を）"],"арзаны":["арзан","安いの","形容詞＋「その」"],
+  "эле":["эле","〜だった／〜だけ","文の最後なら過去、かぎりたい言葉のすぐうしろなら「〜だけ」"],"элем":["эле","（私は）〜だった","эле ＋「私は」"],"элең":["эле","（きみは）〜だった","эле ＋「きみは」"],"элеңиз":["эле","（あなたは）〜だった","эле ＋「あなたは」"],"элек":["эле","（私たちは）〜だった","эле ＋「私たちは」"],"беле":["эле","〜だったか","эле ＋ 質問の -бы"],
+  "экенби":["экен","〜なのか","экен ＋ 質問の -бы"],"экенсиз":["экен","（あなたは）〜だそうだ","экен ＋「あなたは」"],"экенин":["экен","〜であることを","экен ＋「その」＋対格（〜を）"],
+  "балдай":["бал","はちみつのように","「〜のように」（-дай）"],"муздай":["муз","氷のように","「〜のように」（-дай）"],"билгендей":["билүү","知っているかのように","「まるで〜のように」（-гандай）"],
+  "мунун":["бул","これの","属格（〜の）"],"буга":["бул","これに","与格（〜へ・〜に）"],"муну":["бул","これを","対格（〜を）"],"ошону":["ошол","それを","対格（〜を）"],"ошого":["ошол","それに","与格（〜へ・〜に）"],
+  "майда":["май","5月に","位格（〜で・〜に）"],"кечикпеңиз":["кечигүү","遅れないでください","否定のお願い"],"жолуңуз":["жол","あなたの道","「あなたの」の語尾"],"жайыраак":["жай","もっとゆっくり","比較（-ыраак）"],
+  "баарын":["баары","全部を・みんなを","対格（〜を）"],"атым":["ат","私の名前","ат（名前）＋「私の」"],"атын":["ат","（彼の）名前を","「彼の」＋対格（〜を）"],
+  "алмакчымын":["алуу","取るつもり","「〜するつもり」の形（-макчы）"],"жиберди":["жиберүү","（思わず）〜した","-ып ＋ жибер-：勢いよく・思わず〜する"],"апабыз":["апа","私たちの母","「私たちの」の語尾"],
+  "балдар":["бала","子どもたち","複数（不規則：бала → балдар）"],"убактым":["убакыт","私の時間","「私の」の語尾（ы が落ちる）"],"убакта":["убакыт","時に","位格（ы が落ちる）"],
+  "кантсыз":["кант","砂糖なしの","「〜がない」（-сыз）"],"булутсуз":["булут","雲のない","「〜がない」（-сыз）"],"канттуу":["кант","砂糖入りの","「〜がある」（-луу）"],"түшүнүксүз":["түшүнүктүү","分かりにくい","「〜がない」（-сыз）。反対は түшүнүктүү"],
+  "классташым":["классташ","私の同級生","「私の」の語尾"],"достугубуз":["достук","私たちの友情","「私たちの」の語尾"],"сөздү":["сөз","言葉を","対格（〜を）"],"кыпкызыл":["кызыл","真っ赤な","強める形（はじめの音＋п）"],"кызылраак":["кызыл","もっと赤い","比較（-ыраак）"],
+  "бирөө":["бирөө","だれか（1人）",""],"өзүм":["өзүм","（私が）自分で","өз（自分）＋「私の」"],"өз":["өз","自分の",""],"баары":["баары","みんな・すべて",""],"кызы":["кыз","（彼の・その）娘","「彼の」の語尾"],
+  "жокмун":["жок","（私は）〜ない","жок ＋「私は」"],"жокпуз":["жок","（私たちは）〜ない","жок ＋「私たちは」"],"эмесмин":["эмес","（私は）〜ではない","эмес ＋「私は」"],
+  "дан":["-дан","〜から（語尾）","奪格の語尾"],"ар":["ар бир","それぞれの・毎〜",""],"сүрөткө":["сүрөт","写真に","与格（〜へ・〜に）"]};
+var _lk=p72Look;p72Look=function(tok,ctx){var q=X[p71N(tok)];if(!q||(ctx&&ctx.w&&ctx.hit))return _lk.apply(this,arguments);
+  var id=null;try{id=p72WId(q[0])||null;}catch(_){}var w=id&&WMAP[id];return {id:id,base:w?(w.accent||w.word):q[0],mean:q[1],form:q[2],g:null};};
+var DMP=/^(бул|ошол|тигил|ушул)$/;var _gl=p72CtxGloss;p72CtxGloss=function(ws,k){var x=ws[k],n=x.n,nx=ws[k+1]?ws[k+1].n:"",q=X[n];
+  /* 「この本」：бул・ошол・тигил のすぐうしろに名詞か形容詞があり、文がまだ続くとき */
+  var DM={"бул":"この","ошол":"その","тигил":"あの"}[n];
+  if(DM&&ws[k+2]&&!/^эмес/.test(ws[k+2].n)&&!/(н|д|т)[ыиуү]н$/.test(ws[k+1].n)){var r=null;try{r=p72Look(ws[k+1].t);}catch(_){}var w=r&&r.id&&WMAP[r.id];
+    if(w&&/^(noun|adjective)$/.test(w.pos)&&!(w.pos==="adjective"&&k+3===ws.length))return {html:DM,label:"名詞の前では「"+DM+"」",note:""};}
+  /* となりの言葉で意味が決まるもの */
+  var pv=k>0?ws[k-1].n:"",R=function(m,l){return {html:esc(m),label:l||"",note:""};};
+  if(/^жер(де|ге|ден)$/.test(n)&&DMP.test(pv))return R({"жерде":"場所で（бул жерде＝ここで）","жерге":"場所へ（бул жерге＝ここへ）","жерден":"場所から（бул жерден＝ここから）"}[n],kyLabelOf(x));
+  if(n==="саат"&&k>0&&/^(бир|эки|үч|төрт|беш|алты|жети|сегиз|тогуз|он|канча)$/.test(pv))return R("時間");
+  if(n==="саат"&&nx&&k<ws.length-1&&!/^(бар|жок)$/.test(nx))return R("（時刻）〜時","саат ＋ 数で時刻");
+  if(n==="мүнөт")return R("分");
+  if(n==="кыргыз"&&/^(тил|эл)/.test(nx))return R("キルギスの");
+  if(n==="кеч"&&/^кал/.test(nx))return R("遅く","кеч кал- で「遅刻する」");
+  if(/^тарт/.test(n)&&/^тамеки/.test(pv))return R("（たばこを）吸う",kyLabelOf(x));
+  if(/^тарт/.test(n)&&/^сүрөт/.test(pv))return R("（写真を）とる",kyLabelOf(x));
+  if(/^көр/.test(n)&&pv==="жакшы")return R("好きだ","жакшы көр-（〜を好む）："+kyLabelOf(x));
+  if(/^кел(ет|бейт|ген|ди)/.test(n)&&/[гк][ыиуү](м|ң|ңыз|ңиз|ңуз|ңүз|сы|си|су|сү|быз|биз)$/.test(pv))return R("〜したい（気持ちが来る）","「〜したい」の形（-гы ＋ келет）");
+  if(/^чык/.test(n)&&/^(окуп|көрүп)$/.test(pv))return R("最後まで〜する","-ып ＋ чык-："+kyLabelOf(x));
+  if(/^ташта/.test(n)&&/[ыиуү]п$/.test(pv))return R("思い切って〜してしまう","-ып ＋ ташта-："+kyLabelOf(x));
+  if(/^бер/.test(n)&&/^(айта|окуй)$/.test(pv))return R("かまわず〜し続ける","-а ＋ бер-："+kyLabelOf(x));
+  if(n==="эле")return R(k===ws.length-1?"〜だった":"〜だけ",k===ws.length-1?"過去の эле":"かぎりたい言葉のすぐうしろの эле");
+  if(q)return {html:esc(q[1]),label:q[2],note:""};
+  var g=_gl.apply(this,arguments);
+  /* うしろに置く言葉（менен など）や「〜年前」の前の名詞には「を」をつけない */
+  if(g&&/^(менен|үчүн|сыяктуу|мурун|сайын|жөнүндө|боюнча)$/.test(nx)&&/を<\/b>$/.test(g.html)){g.html=g.html.replace(/<b class="p72-pt">を<\/b>$/,"");g.note="";}
+  /* 「映画を見よう」「本を読もう」：文の最後の動詞が「〜しよう」なら、すぐ前の名詞は「を」 */
+  if(g&&k>0&&k===ws.length-2&&/は<\/b>$/.test(g.html)&&/(алы|ели|олу|өлү|лу|лү|айын|ейин|оюн|өйүн|юн|йүн)$/.test(nx))g.html=g.html.replace(/は<\/b>$/,"を</b>");
+  return g;};
+function kyLabelOf(x){try{var r=p72Look(x.t);return (r&&r.form)||"";}catch(_){return "";}}
+
+/* 2) 問題を P82_Q の形 [文,訳,正解,[まちがい],ポイント,[ちがう理由]] に */
+function parse(r){var p=r.split("|"),w1=p[3].split("="),w2=p[4].split("=");
+  return [p[0],p[1],p[2],[w1[0],w2[0]],p[5],[w1.slice(1).join("="),w2.slice(1).join("=")]];}
+[P131_QA,P131_QB].forEach(function(Q){Object.keys(Q).forEach(function(k){P130_Q[k]=Q[k].map(parse);});});
+
+Object.keys(P131_WHY).forEach(function(k){(P130_Q[k]||[]).forEach(function(q,i){if(!q[5])q[5]=P131_WHY[k][i];});});
+
+/* 3) 答えたあと：ほかの答えがちがう理由。理由がないときは語尾の名前を出す */
+function whyWrong(q,o){var i=q[3].indexOf(o);if(q[5]&&q[5][i])return q[5][i];
+  try{var r=p72Look(o);if(r&&r.form)return "「"+r.form+"」の形です。";}catch(_){}
+  return "";}
+if(typeof p71Render==="function"){var _r=p71Render;p71Render=function(){var x=_r.apply(this,arguments);
+  try{var S=P71,st=S&&!S.confirm&&S.steps[S.pos];
+    if(st&&st.t==="gq"&&S.picked!==null){var m=document.getElementById("p71"),box=m&&m.querySelector(".p71-exp .p71-det");
+      if(box&&!m.querySelector(".p131-why")){var q=st.q,ord=q[3].slice().sort(function(a,b){return (b===S.picked)-(a===S.picked);});
+        var rows=ord.map(function(o){var t=whyWrong(q,o);return t?'<li class="'+(o===S.picked?"me":"")+'"><b>'+esc(o)+'</b>'+(o===S.picked?'<i>選んだ答え</i>':'')+'<span>'+esc(t)+'</span></li>':"";}).join("");
+        if(rows)box.insertAdjacentHTML("afterend",'<div class="p131-why"><p>ほかの答えがちがう理由</p><ul>'+rows+'</ul></div>');
+        try{p72Wrap(m);}catch(_){}}}
+  }catch(_){}
+  return x;};}
+
+/* 章の最初の「この章でわかること」とアイコン */
+try{var G={kabc:["көл・үй・жаңы","日本語にない音と、китеп → китебим の音の変化がわかります。"],kpron:["мага・ага・муну","「私に」「彼を」「これを」の形が選べます。"],
+  kneg:["эмес／жок／-ба","「〜ではない」「〜がない」「〜しない」を区別できます。"],knum:["Биз үчүнчү кабатта жашайбыз.","数・順番・「2人で」が言えます。"],
+  ktime:["Саат үчтөн он мүнөт өттү.","時刻・曜日・「〜前」「〜後」が言えます。"],kpossc:["Мен үйүмө барам.","「私の家へ」「彼の家で」の形が作れます。"],
+  kperm:["Кирсем болобу?","「〜してもいい」「〜してはいけない」が言えます。"],kimper:["Кечинде кино көрөлү.","「〜しよう」「〜しましょうか」「〜させて」が言えます。"],
+  kpostp:["Сабактан кийин базарга барам.","「〜と」「〜まで」「〜のあとで」の前の形がわかります。"],kgov:["Мага бул ыр жагат.","日本語の助詞とずれる動詞が、理由つきでわかります。"],
+  kindef:["Эч ким келген жок.","「だれか」「だれも」「自分で」が言えます。"],kadj:["Мага чоңун бериңиз.","形容詞の使い方と強め方がわかります。"],
+  kele:["Бул тамак даамдуу экен!","「〜だった」と「〜なんだ！」を言い分けられます。"],kdir:["Окуй баштадым.","「〜し始める」「持ってくる」「思わず〜する」が言えます。"],
+  kask:["Ал качан келерин билбейм.","「いつ来るのか知らない」「〜かどうか」が言えます。"],klike:["Ал келбейт окшойт.","「〜のような」「〜みたいだ」が言えます。"],
+  kderiv:["ыр → ырчы","語尾から、知らない単語の意味を当てられます。"]};
+  if(window.P72_GOAL)Object.keys(G).forEach(function(k){P72_GOAL[k]=G[k];});}catch(_){}
+try{var IC={kabc:["ө ү ң","#3B82C4"],kpron:["мага","#8A63C9"],kneg:["жок","#E0503F"],knum:["1 2 3","#4A9BB0"],ktime:["саат","#C98A12"],kpossc:["-ына","#5B8C3A"],kperm:["OK?","#2E9C8F"],kimper:["-алы","#3B82C4"],
+  kpostp:["менен","#4A9BB0"],kgov:["に/を","#C98A12"],kindef:["эч ким","#8A63C9"],kadj:["кып-","#E0503F"],kele:["эле","#5B8C3A"],kdir:["башта","#2E9C8F"],kask:["〜か","#C98A12"],klike:["-дай","#3B82C4"],kderiv:["＋чы","#8A63C9"]};
+  if(window.P72_ICON)Object.keys(IC).forEach(function(id){var q=IC[id];P72_ICON[id]=function(){var fs=q[0].length>5?8.5:q[0].length>3?10:12;
+    return '<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="1" y="1" width="42" height="42" rx="11" fill="'+q[1]+'" opacity=".15"/><rect x="5" y="9" width="34" height="26" rx="8" fill="'+q[1]+'"/><text x="22" y="'+(22+fs*0.36)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">'+q[0]+'</text></svg>';};});}catch(_){}
+try{var c=document.createElement("style");c.textContent=
+ '.p131-why{margin:10px 0 6px;text-align:left}.p131-why>p{margin:0 0 4px;font-size:13px;font-weight:800;color:var(--muted)}'+
+ '.p131-why ul{list-style:none;margin:0;padding:0}.p131-why li{padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;font-size:14px;line-height:1.65}'+
+ '.p131-why li.me{border-color:#E0503F}.p131-why li i{font-style:normal;font-size:11.5px;color:#E0503F;font-weight:700;margin-left:8px}.p131-why li span{display:block}';
+ document.head.appendChild(c);}catch(_){}
+})();
+
 /* ===== Phase130：キルギス語版でも「B1まで管理できるホーム」にする（2026-12-20 Yuta） =====
    Yuta：「キルギス語のほうもロシア語みたいに B1 までの管理ができるトップ画面に。3Dモデルなどはいらない。ロシア語と同じような感じに」。
    ・AI学習コーチ（今日やること・今日は何分できる？・いまの現在地と残りの時間・100日コース・勉強時間）は
      phase85/87/89/90/91/102/112 の入口を p85On()（ロシア語・キルギス語）に変えて、キルギス語版でも出すようにした。
    ・このファイルは、キルギス語版だけの調整：
      1) 検定（ТРКИ）の問題はキルギス語にないので、今日やること・100日コースに出さない（P86_LG を空に）。
-     2) レベルまでの時間の目安：A1 約110・A2 約270・B1 約550時間（公式の表はない。ロシア語の目安と、文法が規則的なことからの見積もり）。
+     2) レベルまでの時間の目安：A1 約110・A2 約270・B1 約550時間（自習を入れた見積もり。国の検定 Kyrgyztest の授業時間の目安は B1 まで合計300〜420時間 → phase131_ky_100d）。
      3) 文法書の章のレベル：章ごとの lv（A1/A2/B1）で決める（ロシア語版は章の番号で決めている）。
      4) 学ぶ目的は「会話」だけ（検定の選択肢を出さない）。最初の案内は「今のレベル」から始める。
      5) ロシア語の章の練習問題（P82_Q）がキルギス語の章（basics・jpdiff）に混ざらないよう、キルギス語の問題だけにする。
@@ -31217,6 +32167,89 @@ if(typeof p102ObHtml==="function"){var _ob=p102ObHtml;
     h=h.replace(/<div class="p102-obdots"><i[^>]*><\/i>/,'<div class="p102-obdots">');
     if(O&&O.step===1&&!O.re)h=h.replace('<p class="p102-obk">今のレベル</p>','<p class="p102-obk">ようこそ ・ 今のレベル</p>');
     return h;};}
+})();
+
+/* ===== Phase131-C：キルギス語版：1日3時間×100日のコースと、章の練習のまぜ方・読み上げ 2026-12-25 =====
+   Yuta：「私のキルギス語のレベルを毎日3時間100日で B1 まで上げる、ということに貢献してほしい」。
+   1) 100日コースに「1日3時間」を足す（文法47章・約1,900語・瞬間作文30文・聞く・話すを毎日）。
+   2) レベルの目安の文を、国の検定 Kyrgyztest（kyrgyztest.gov.kg）の数字で書き直す（前は「公式の表がない」と書いていた。誤り）。
+   3) 章の練習は、手書きの問題のあとに、作文の文から作る「形を選ぶ」問題を足して10問ほどにする。
+   4) 文の意味を選ぶ問題は、選ぶ前に文を読み上げる（空欄の問題は、答えの所を無音にして読む：phase61・phase101）。
+   保存：settings.p85.course.min に 180 が入るだけ。古い画面で開いてもこわれない（コースが出ないだけ）。 */
+(function(){
+if(typeof P47_LANG==="undefined"||P47_LANG!=="ky")return;
+var RU="ロシア"+"語";
+
+/* ---------- 1) 1日3時間のコース ---------- */
+try{
+  P85_CRS[180]={h:300,lv:"B1",words:1900,goal:"A2到達と、B1の中ほどまで（文法書47章と約1,900語）",trki:0};
+  P85_PUR.talk.g[180]="A2に到達し、B1の中ほどまで（B1の文法を全部と、約1,900語をひと通り）";
+  P85_CRS_MINS=[30,60,90,120,180];
+  P90_MINS=[10,30,60,90,120,180];/* 幅320pxでも1行に入る6つ */
+}catch(_){}
+/* 3時間のコースは B1 の言葉も数える */
+if(typeof p85CWords==="function"){var _w=p85CWords;p85CWords=function(c){if(!c||c.min!==180)return _w.apply(this,arguments);
+  var n=0;Object.keys(progress).forEach(function(id){var p=progress[id];if(WMAP[id]&&p&&p.status&&p.status!=="new")n++;});return n;};}
+/* 節目の到達テストのレベル：25日目 A1、50・75日目 A2、100日目 B1 */
+if(typeof p85CState==="function"){var _st=p85CState;p85CState=function(){var X=_st.apply(this,arguments);
+  if(X&&X.c.min===180)X.C=Object.assign({},X.C,{lv:X.d<50?"A1":X.d<100?"A2":"B1"});return X;};}
+/* 3時間ぶんのメニュー：もとの項目を増やし、聞く・話すを毎日、前の章の解き直しを2つ */
+if(typeof p85CPlan==="function"){var _pl=p85CPlan;p85CPlan=function(base){
+  var it=_pl.apply(this,arguments);
+  try{var c=p85Crs();if(!c||c.min!==180||!Array.isArray(it))return it;
+    var X=p85CState(),L=p85TodayLog(),per=p85SecPerQ(),has=function(k){return it.some(function(x){return x.k===k;});};
+    var due=0;try{due=p85DueIds().length;}catch(_){}
+    it.forEach(function(x){
+      if(x.k==="compose"){x.title="瞬間作文 30文（話す練習）";x.amt="30文 ・ 約15分";x.sec=900;x.done=L.filter(function(e){return e[1]==="compose";}).length>=30;x.why="日本語を見て、すぐキルギス語で言う練習です。10文を3回に分けて、朝・昼・夜にやると覚えやすくなります。";}
+      if(x.k==="rev"&&due>0){var n=Math.min(due,Math.floor(2700/per));if(n>(+String(x.act).split(":")[1]||0)){x.act="rev:"+n;x.amt=n+"語 ・ 約"+Math.max(1,Math.round(n*per/60))+"分";}}
+      if(x.k==="talk"||x.k==="listen"){x.amt="約20分";x.sec=1200;}});
+    if(!has("listen"))it.push({k:"listen",act:"listening",title:"リスニング（聞き流し）",amt:"約20分",sec:1200,why:"習った言葉を音で聞いて、耳を慣らします。家事や移動のあいだでもできます。",done:p85CTapped(c,"listening")});
+    if(!has("talk"))it.push({k:"talk",act:"p55talk",title:"AI会話（場面のロールプレイ）",amt:"約20分",sec:1200,why:"お店や道案内などの場面で、AIと短いやりとりをします。",done:p85CTapped(c,"p55talk")});
+    /* まだ時間が余る日（はじめのころ）は、次の章も */
+    var tot=0;it.forEach(function(x){tot+=p90Sec(x,per);});
+    if(tot<7200&&X.next){var nx=X.ch.filter(function(id){return !p85ChDone(c,id);})[1];
+      if(nx)it.splice(it.map(function(x){return x.k;}).lastIndexOf("ch")+1,0,{k:"ch",act:"ch:"+nx,title:"文法書 "+(X.ch.indexOf(nx)+1)+"章「"+p85ChName(nx)+"」"+(c.rd&&c.rd[nx]?"の練習":"を読む"),amt:"読む 約10分 ＋ 練習10問",sec:600+10*per,why:"時間に余裕があるので、次の章まで進めます。早く終えた分は、解き直しに使えます。",done:false});}
+    /* 前の章の解き直し：終えた章を順番に、1日2章 */
+    var D=X.chDone,m=D.length;
+    for(var j=0;j<Math.min(2,m-1);j++){var id=D[(X.d*2+j)%m],act="ch:"+id;if(it.some(function(x){return x.act===act;}))continue;
+      it.push({k:"weak",act:act,title:"前の章の解き直し「"+p85ChName(id)+"」",amt:"10問 ・ 約"+Math.max(3,Math.round(10*per/60))+"分",sec:10*per,why:"一度やった章を、日をあけてもう一度解くと、語尾が自動で出るようになります。",
+        done:L.filter(function(e){return e[1]==="gp"&&e[5]&&e[5].indexOf(id)>=0;}).length>=10});}
+  }catch(_){}
+  return it;};}
+if(typeof p90Sec==="function"){var _sec=p90Sec;p90Sec=function(it,per){var c=null;try{c=p85Crs();}catch(_){}
+  return c&&c.min===180&&it.sec&&/^(compose|talk|listen)$/.test(it.k)?it.sec:_sec.apply(this,arguments);};}
+
+/* ---------- 2) 目安の文（国の検定の数字） ---------- */
+var OFF="国の検定 Kyrgyztest の目安では、授業の時間は A1 が100〜120時間、A2 と B1 がそれぞれ100〜150時間で、B1 までに合わせて300〜420時間です。必要な単語は A1 が900語、A2 が約1,300語、B1 が約3,000語です。";
+if(typeof p85CourseHtml==="function"){var _ch=p85CourseHtml;p85CourseHtml=function(edit){
+  var h=String(_ch.apply(this,arguments));
+  h=h.replace(/<div class="p85c-honest">[\s\S]*?<\/div>/,'<div class="p85c-honest"><b>正直な見積もり</b><p>'+OFF+'</p><p>自習の時間も入れると、このアプリでは A1 約110・A2 約270・B1 約550時間と見積もっています。<b>1日3時間（合計300時間）</b>なら、A2 に届き、B1 の文法をひと通り終えるところまでが現実的です。いちばん足りなくなるのは単語です（このアプリにあるのは約1,950語）。授業や実際の会話も合わせれば B1 に近づきますが、合格を約束するものではありません。</p><p>3時間は1回でやらず、朝・昼・夜に分けるのがおすすめです。</p></div>');
+  return h;};}
+if(typeof p90Html==="function"){var _ph=p90Html;p90Html=function(){var h=String(_ph.apply(this,arguments));
+  return h.replace(/<p class="p85c-fnote">参考：[\s\S]*?<\/p>/,'<p class="p85c-fnote">参考：'+OFF+'これは授業の時間なので、自習を入れた時間として、B1 まで約550時間と見積もっています（語順が日本語と同じで語尾も規則的なので、'+RU+'の約700時間より少なめ）。</p>');};}
+
+/* ---------- 3) 章の練習：手書きの問題＋作文の文の問題 ---------- */
+if(typeof p77GpStart==="function"){var _gs=p77GpStart;p77GpStart=function(t){var r=_gs.apply(this,arguments);
+  try{var S=P71;if(S&&S.gq&&S.gp===t&&!S.p131){S.p131=1;var n=Math.min(4,10-S.steps.length);
+    if(n>0){var ex=p77GpSteps(t).filter(function(x){return x.t==="form";}).slice(0,n);if(ex.length){S.steps=S.steps.concat(ex);p71Render();}}}}catch(_){}
+  return r;};}
+if(typeof p71Result==="function"){var _rs=p71Result;p71Result=function(){var S=P71;if(!S||!S.gq||S.steps.every(function(x){return x.t==="gq";}))return _rs.apply(this,arguments);
+  var all=S.steps,mi=S.mist;try{S.steps=all.filter(function(x){return x.t==="gq";});S.mist={};S.steps.forEach(function(x){if(mi[x.id])S.mist[x.id]=1;});return _rs.apply(this,arguments);}finally{S.steps=all;S.mist=mi;}};}
+
+/* ---------- 4) 文の意味を選ぶ問題は、選ぶ前に読み上げる ---------- */
+if(typeof p71Render==="function"){var _r=p71Render;p71Render=function(){var x0=_r.apply(this,arguments);
+  try{var S=P71,x=S&&!S.confirm&&S.steps[S.pos];
+    if(x&&x.t==="gq"&&x.q[0].indexOf("＿")<0){var m=document.getElementById("p71"),tg=m&&m.querySelector(".p71-tag");if(tg)tg.textContent=(x.again?"もう一度・":"")+x.q[1];
+      var bl=m&&m.querySelector(".p71-sent .p71-blank");if(bl)bl.remove();
+      var ja=m&&m.querySelector(".p71-paper .p71-ja");if(ja)ja.remove();
+      m.querySelectorAll(".p71-ospk").forEach(function(b){b.remove();});/* 日本語の答えに読み上げボタンは不要 *//* 読み上げは phase101 の p101AutoQ */}}catch(_){}
+  return x0;};}
+/* ---------- 5) 単語クイズの穴埋めも、選ぶ前に文を読む（答えの所は無音） ---------- */
+if(typeof p52Render==="function"){var _q=p52Render;p52Render=function(s){var h=_q.apply(this,arguments);
+  try{var q=s&&s.p52;if(q&&q.type==="cloze"&&q.pick===null)autoSay("p131c:"+q.id+":"+(s.pos||0),null,p61Gap);}catch(_){}
+  return h;};}
+/* 「今日は何分できる？」が6つになったので、せまい画面で「180」がはみ出さないように見出しとボタンを2段に分ける */
+try{var c6=document.createElement("style");c6.textContent="@media(max-width:360px){.p90-ask{flex-wrap:wrap!important}.p90-ask>span{flex:0 0 100%!important}.p90-ask button{flex:1 1 0!important}}";document.head.appendChild(c6);}catch(_){}
 })();
 
 /* ===== init ===== */

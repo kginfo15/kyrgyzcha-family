@@ -74,7 +74,7 @@ p77GpSteps=function(t){
 /* ---------- キルギス語の語尾の見分け（ロシア語の性・格の判定を使わない） ---------- */
 var KV="аыоуеэиөүяёю";
 function kyVow(s){for(var i=s.length-1;i>=0;i--){var c=s.charAt(i);if(KV.indexOf(c)>=0)return c;}return "а";}
-function kyA(s){var v=kyVow(s);return /[аыя]/.test(v)?"а":/[оуёю]/.test(v)?"о":/[еэи]/.test(v)?"е":"ө";}
+function kyA(s){var v=kyVow(s);/* у のあとは о ではなく а（жумушка・сууга）。2026-12-25 訂正 */return /[аыяую]/.test(v)?"а":/[оё]/.test(v)?"о":/[еэи]/.test(v)?"е":"ө";}
 function kyI(s){var v=kyVow(s);return /[аыя]/.test(v)?"ы":/[оуёю]/.test(v)?"у":/[еэи]/.test(v)?"и":"ү";}
 function kyEnd(s){var c=s.charAt(s.length-1);return KV.indexOf(c)>=0?"v":/[кпстфхцчшщ]/.test(c)?"x":"d";}
 /* 名詞の格・複数の形を規則で作る */
@@ -104,11 +104,14 @@ function kyNounInfo(b,t){var suf=kyStemMatch(b,t);if(suf===null)return null;var 
   return o;}
 var KY_CJ={"位格":"位格（〜で・〜に）","与格":"与格（〜へ・〜に）","奪格":"奪格（〜から）","対格":"対格（〜を）","属格":"属格（〜の）"};
 function kyNounLabel(o,lg){var a=[];if(o.pl)a.push("複数");if(o.ps)a.push("「"+o.ps+"」の語尾");a.push(o.c?(lg?KY_CJ[o.c]:o.c):"主格（語尾なし）");if(o.pr)a.push("「〜です」の語尾");if(o.q)a.push("質問の -бы");return a.join("＋");}
-function kyStem(w){var b=p71Plain(w.word).toLowerCase();if(w.pos!=="verb")return b;if(b==="жеш")return "же";
-  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/[аеоө]у$/.test(b))return b.slice(0,-1);if(/оо$/.test(b))return b.slice(0,-2)+"а";if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
-function kyVerbLabel(st,t){var suf=t.indexOf(st)===0?t.slice(st.length):null;if(suf===null)return "";
+function kyStem(w){var b=p71Plain(w.word).toLowerCase();if(w.pos!=="verb")return b;if(b==="жеш")return "же";if(b==="коюу")return "кой";
+  if(/(уу|үү)$/.test(b))return b.slice(0,-2);if(/[аеоө]у$/.test(b))return b.slice(0,-1);if(/оо$/.test(b))return b.slice(0,-2)+(/о[^аыоуеэиөүяёю]*$/.test(b.slice(0,-2))?"о":"а");if(/өө$/.test(b))return b.slice(0,-2)+(/[өү]/.test(b.slice(0,-2))?"ө":"е");return b;}
+/* 語幹の最後の г は、うしろの語尾によって к になる（чыгуу → чыкты、угуу → укту）。2026-12-25 */
+function kyVSuf(st,t){if(t.indexOf(st)===0)return t.slice(st.length);var l=st.slice(-1),a={"г":"к","б":"п"}[l];return a&&st.length>=2&&t.indexOf(st.slice(0,-1)+a)===0?t.slice(st.length):null;}
+function kyVerbLabel(st,t){var suf=kyVSuf(st,t);if(suf===null)return "";
   var b1=kyVerbB1(suf,st);if(b1)return b1;
   if(/^[ыиуү]?(ңыз|ңиз|ңуз|ңүз)(чы|чи|чу|чү)?$/.test(suf))return "ていねいなお願い（〜してください）";
+  if(/^(гыла|гиле|гула|гүлө|кыла|киле|кула|күлө)$/.test(suf))return "みんなへの命令・さそい（〜して）";
   if(/^(гы|ги|гу|гү|кы|ки|ку|кү)/.test(suf))return "「〜したい」の形（-гы ＋ келет）";
   if(/^(ба|бе|бо|бө|па|пе|по|пө)/.test(suf))return "否定（〜しない）";
   if(/^(ды|ди|ду|дү|ты|ти|ту|тү)/.test(suf))return "過去形（〜した）";
@@ -165,7 +168,7 @@ function kyFind(n){
   if(/^де(п|ди|йт|йм|шет|диңиз|дим|диң|ген|генди|генде|сең|се|сем)$/.test(n)){var dp=VOCAB.filter(function(v){return p71N(v.word)==="деп";})[0];if(dp)return dp;}
   if(!KY_WL){KY_WL=VOCAB.filter(function(w){return !/[\s\-]/.test(p71N(w.word))&&p71N(w.word).length>=2;}).slice().sort(function(a,b){return p71N(b.word).length-p71N(a.word).length;});}
   for(var i=0;i<KY_WL.length;i++){var w=KY_WL[i],b=p71N(w.word);
-    if(w.pos==="verb"){var st=kyStem(w);if(st.length>=2&&n.indexOf(st)===0&&n!==b&&kyVerbLabel(st,n))return w;continue;}
+    if(w.pos==="verb"){var st=kyStem(w);if(st.length>=2&&kyVSuf(st,n)!==null&&n!==b&&kyVerbLabel(st,n))return w;continue;}
     if(n.length<=b.length)continue;var suf=kyStemMatch(b,n);if(suf===null)continue;
     if(KY_PRED.test(suf)||KY_Q.test(suf))return w;
     if(/^(noun|proper_noun|pronoun|number|numeral)$/.test(w.pos)){var o=kyNounInfo(b,n);if(o&&(o.c||o.ps||o.pl||o.pr||o.q)&&o.suf.length<=8)return w;}}
@@ -198,7 +201,7 @@ p72CtxGloss=function(ws,k){
   if(/^(эмне|ким|канча|кайда|кайдан|качан)$/.test(x.n))return {html:esc(String(w.meaning).split(/[／\/、,]/)[0]),label:"疑問の言葉",note:""};
   var mean=String(r.mean||w.meaning||"").split(/[／\/、,]/)[0].replace(/（.*?）/g,"").trim();
   if(w.pos==="verb"){var l=kyVerbLabel(kyStem(w),x.n),pv=k>0?ws[k-1].n:"";
-    if(/^ал/.test(x.n)&&p71N(w.word)==="алуу"&&/[аеоөй]$/.test(pv))return {html:"できる",label:"「〜できる」の形（-а ＋ ал-）"+(/(бы|би|бу|бү)$/.test(x.n)?"・質問":/ба/.test(x.n)?"・否定":""),note:""};
+    if(/^ал/.test(x.n)&&p71N(w.word)==="алуу"&&/[аеоөй]$/.test(pv)&&k>0&&(function(){var q=p72Look(ws[k-1].t),z=q&&q.id&&WMAP[q.id];return z&&z.pos==="verb";})())return {html:"できる",label:"「〜できる」の形（-а ＋ ал-）"+(/(бы|би|бу|бү)$/.test(x.n)?"・質問":/ба/.test(x.n)?"・否定":""),note:""};
     if(/^жат/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"〜しているところ",label:"「いま〜している」の形（-ып ＋ жат-）",note:""};
     if(/^жүр/.test(x.n)&&/[ыиуү]п$/.test(pv))return {html:"（このごろ）〜している",label:"「最近〜している」の形（-ып ＋ жүр-）",note:""};
     if(/^(отур|тур)/.test(x.n)&&/[ыиуү]п$/.test(pv)&&/^(отуруу|туруу)$/.test(p71N(w.word)))return {html:"〜し続けている",label:"「（座って・立って）〜している」の形（-ып ＋ "+(/^отур/.test(x.n)?"отур-":"тур-")+"）",note:""};

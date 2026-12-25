@@ -190,7 +190,13 @@ try{var st=document.createElement("style");st.textContent=css;document.head.appe
    3) 解説の「③ 主格の作り方」で、男性・女性・中性がすべて「辞書の形」だけの表は役に立たないので出さない */
 (function(){
 var T=null;
-window.p96Say2=function(a,b){try{clearTimeout(T);if(a)speak(a);if(b){var ms=1200+String(a||"").length*90;T=setTimeout(function(){try{speak(b);}catch(_){}},ms);}}catch(_){}};
+/* 次の問題へ進む・やめる・閉じるを押したら、「少しあけて読む」予約を取り消す（前の問題の文が、次の問題の上で鳴らないように。2026-12-25） */
+window.addEventListener("click",function(e){var el=e.target&&e.target.closest?e.target.closest("[data-act]"):null;
+  if(el&&/next$|quit|close|again/i.test(el.getAttribute("data-act"))){clearTimeout(T);try{clearTimeout(P52_SAYT);}catch(_){}}},true);
+window.p96Say2=function(a,b){try{clearTimeout(T);
+  /* キルギス語版：録音のない形（まちがいの選択肢など）は、別の言語の声で読まずに、正しい文だけを読む */
+  if(b&&P47_LANG==="ky"&&typeof p61Has==="function"&&P61.idx&&!p61Has(a)){speak(b);return;}
+  if(a)speak(a);if(b){var ms=1200+String(a||"").length*90;T=setTimeout(function(){try{speak(b);}catch(_){}},ms);}}catch(_){}};
 /* 2段階の案内（「2回選ぶ問題です」）を1行に */
 function tidy(m){if(!m)return;
   var how=m.querySelector(".p83-how");if(how){var b=how.querySelector(":scope>b");if(b&&/^2回選ぶ問題です$/.test(b.textContent))b.textContent="2回選ぶ：";how.classList.add("p96-how");}

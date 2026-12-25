@@ -95,7 +95,10 @@ function p102Apply(base){
     var U=p102Unit(s),n=p102Count(s,U),cur=base.filter(function(x){return x.act===s.act;})[0]||base.filter(function(x){return x.k===s.k&&x.k!=="lec";})[0];
     var done=!!s.dn;
     if(!done){
-      if(U.bin)done=cur?!!cur.done:true;               /* 数えられない項目：元の判定。今の提案から消えた＝終わった */
+      /* 文法書の章は、その章そのものが終わったかで見る（ほかの章で代用すると「まだ」のままになる。2026-12-25） */
+      var cid=s.k==="ch"&&String(s.act).indexOf("ch:")===0?String(s.act).slice(3):"",crs=cid&&p85Crs();
+      if(cid&&crs)done=p85ChDone(crs,cid);
+      else if(U.bin)done=cur?!!cur.done:true;               /* 数えられない項目：元の判定。今の提案から消えた＝終わった */
       else if(U.lec)done=n>=U.g||(cur?!!cur.done:false);
       else if(s.k==="test")done=n>=U.g||!cur;           /* 到達テストを終えると提案から消える */
       else done=n>=U.g||(cur?!!cur.done&&n>0:false);

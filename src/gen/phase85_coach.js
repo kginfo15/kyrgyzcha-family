@@ -1307,6 +1307,7 @@ var P85_CRS={
   90:{h:150,lv:"A1",words:913,goal:"ТЭУ（A1・入門）合格の目安",trki:3},
   120:{h:200,lv:"A2",words:1383,goal:"A1合格と、A2（ТБУ）の途中まで",trki:3}
 };
+var P85_CRS_MINS=[30,60,90,120];/* 選べる1日の時間（キルギス語版は phase131_ky_100d で 180 を足す） */
 var P85_CMS=[25,50,75,100];
 /* 2026-11-28 Yuta：「検定を目指す人・日常会話をしたい人に分かれる。コースを選ぶときに目的を選べるように」。
    course.pur = "trki"（検定）| "talk"（日常会話）| "both"（両方）。前から使っている人は "trki"（予定は変わらない）。
@@ -1476,7 +1477,7 @@ function p85CourseHtml(edit){
     h+='<div class="p85c-step"><b>1</b>何のために勉強しますか？</div><div class="p85c-psel" role="radiogroup" aria-label="目的">'+["trki","talk","both"].map(function(k){var P=P85_PUR[k];
       return '<button type="button" role="radio" aria-checked="'+(k===pu)+'" class="p85c-popt p85c-p-'+k+(k===pu?" on":"")+'" data-act="p85cpur" data-val="'+k+'"><i>'+P85_PIC[k]+'</i><span><b>'+esc(P.name)+'</b><small>'+esc(P.lead)+'</small></span></button>';}).join("")+'</div>';
     if(!pu){h+='<p class="p85c-fnote">目的を選ぶと、1日の時間と届く目安が出ます。あとからいつでも変えられます。</p>';return h;}
-    h+='<div class="p85c-step"><b>2</b>1日に何分できますか？</div><div class="p85c-csel" role="radiogroup" aria-label="1日の時間">'+[30,60,90,120].map(function(m){var C=P85_CRS[m];return '<button type="button" role="radio" aria-checked="'+(m===cur)+'" class="p85c-copt'+(m===cur?" on":"")+'" data-act="p85cmin" data-val="'+m+'"><b>1日'+(m<60?m+"分":(m/60)+"時間")+'</b><span>100日で約'+C.h+'時間</span><em>'+esc(P85_PUR[pu].g[m])+'</em></button>';}).join("")+'</div>';
+    h+='<div class="p85c-step"><b>2</b>1日に何分できますか？</div><div class="p85c-csel" role="radiogroup" aria-label="1日の時間">'+P85_CRS_MINS.map(function(m){var C=P85_CRS[m];return '<button type="button" role="radio" aria-checked="'+(m===cur)+'" class="p85c-copt'+(m===cur?" on":"")+'" data-act="p85cmin" data-val="'+m+'"><b>1日'+(m<60?m+"分":(m/60)+"時間")+'</b><span>100日で約'+C.h+'時間</span><em>'+esc(P85_PUR[pu].g[m])+'</em></button>';}).join("")+'</div>';
     h+='<div class="p85c-honest"><b>正直な見積もり</b><p>A1（入門）までは約150時間、A2までは約350時間、B1までは約700時間が目安です（試験対策モードの「合格までの道のり」と同じ数字）。100日でB1に届くには1日7時間が必要なので、このコースでは目指しません。'+
       (pu==="talk"?'会話の力は点数では測りにくいので、到達テストと瞬間作文の正答率で目安を出します。実際に人と話す練習は、AI会話や外のAIでの会話練習を使ってください。':(pu==="both"?'検定と会話に時間を分けるので、検定だけのコースより問題集を解く数は少なめです。':'本番の作文と会話は、瞬間作文で別に練習してください。'))+
       '毎日の分をこなせば上の見込みに届くように組みますが、100%約束するものではありません。</p></div>';

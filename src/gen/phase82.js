@@ -5,7 +5,11 @@
    4) 「使い方」に、B1までの時間と周回の目安を足す
    記録：章の練習（t:"gq"）の結果は保存しません（その場の正解率とまちがえた文だけを結果画面に出す）。新しい保存場所は作っていません。 */
 (function(){
-if(!window.P72_GUIDE||P47_LANG==="ky")return;
+if(!window.P72_GUIDE)return;
+/* 2026-12-25：キルギス語版でも「2) 章専用の練習問題」を使う。前はここで全体を止めていたため、キルギス語の章の問題が一度も出ていなかった。
+   1)・3)・4) はロシア語の内容なので、ロシア語版だけ。 */
+var KY=P47_LANG==="ky";if(KY)window.P82_IDS=window.P82_IDS||{};
+if(!KY){
 
 /* ---------- 1) 章を入れる ---------- */
 P82_CH.forEach(function(c){
@@ -51,6 +55,8 @@ var P82_FIX={
  ["девятнадцать","девятна́дцати","девятна́дцатью"],["двадцать","двадцати́","двадцатью́"],["тридцать","тридцати́","тридцатью́"]].forEach(function(r){
   P82_FIX[r[0]]=NUM5+"生格・与格・前置格 "+r[1]+"、造格 "+r[2]+"。"+NUMEND;});
 VOCAB.forEach(function(w){var k=String(w.word||"").replace(/́/g,"").toLowerCase();if(P82_FIX[k])w.changeRule=P82_FIX[k];});
+
+}
 
 /* ---------- 2) 章専用の練習問題 ---------- */
 function p82Steps(t){var Q=P82_Q[t]||[];return shuffle(Q.map(function(q,i){return {t:"gq",id:"gq:"+t+":"+i,q:q,opts:shuffle([q[2]].concat(q[3]))};})).slice(0,10);}
@@ -121,8 +127,8 @@ p72GuideRender=function(){_gr.apply(this,arguments);var m=document.getElementByI
   var t=P72G.id;if(!P82_Q[t])return;
   m.querySelectorAll(".p77-gpb small").forEach(function(s){s.textContent="この章のために作った問題を"+Math.min(10,P82_Q[t].length)+"問。答えたあとに理由つきの解説が出ます。";});};
 
-/* ---------- 4) 使い方に B1 までの目安 ---------- */
-var _gh=p81GuideHtml;
+/* ---------- 4) 使い方に B1 までの目安（ロシア語版だけ） ---------- */
+if(!KY){var _gh=p81GuideHtml;
 p81GuideHtml=function(){var h=_gh.apply(this,arguments);
   var b='<div class="p81-gh">B1（中級の入り口）までの目安</div><div class="p82-plan">'+
    '<p>ロシアの検定の基準では、ゼロからB1までに<b>約440〜460時間</b>の学習が必要とされています。このアプリの中だけでできるのは、そのうち<b>約190時間分</b>です（下の表の合計）。残りは、AI会話・読み物・ロシア語の動画や音声などで「読む・聞く・話す」を増やしてください。</p>'+
@@ -137,6 +143,8 @@ p81GuideHtml=function(){var h=_gh.apply(this,arguments);
    '<p><b>全部覚えるまで</b>　最後の単語を習ってから、120日あけても答えられるようになるまで、最短でも約4か月かかります。1日30分なら約1年2か月、1日1時間なら約7か月が目安です。</p>'+
    '<p class="p82-mut">時間は1レッスン約4分として計算した見積もりです。人によって速さは変わります。</p></div>';
   return h.replace('<div class="p81-tipbox">',b+'<div class="p81-tipbox">');};
+
+}
 
 /* ---------- 見た目 ---------- */
 var st=document.createElement("style");st.textContent=

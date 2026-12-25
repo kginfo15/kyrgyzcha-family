@@ -60,7 +60,7 @@ python3 -I src/kg/build_kg.py russian/index.html index.html kyrgyz/index.html
 | phase57 | その他の練習の戻るボタン |
 | phase58 | 画面切替時に先頭へ、集中表示、到達テスト（45問） |
 | phase59 | 単語の絵（`src/ru/pics*.txt` の「ID 絵文字」表）、5問ごとの中断画面の廃止 |
-| phase61 | 録音済み音声の再生（キルギス語、2026-12-20 から Mamtil の女性の声）。`audio/ky-index.json` と `audio/ky-*.mp3` があれば端末の読み上げより優先 |
+| phase61 | 録音済み音声の再生（キルギス語）。`audio/k/index.json` が「文 → [ファイル番号, 位置, 長さ, 単語の切れ目]」。先の問題の分を先読みし、録音がなければ端末の読み上げ。`p61Gap` は穴埋め問題の答えの所だけを無音にして読む |
 | phase62 | ホーム画面の形（4種）と色（8種）の選択、クイズの「次へ」を画面下に固定 |
 | phase63 | 見た目の作り直し（影・グラデーション・絵アイコンをやめ、平らな面と細い線に）、色テーマ5種、ホームの絵の表示切替 |
 | phase64 | 右上のボタンから開く「見た目の変更」シート、ホームを1画面に収めてスクロールを止める処理 |
@@ -188,8 +188,10 @@ python3 -I src/kg/build_kg.py russian/index.html index.html kyrgyz/index.html
   2. `kyrgyz-tts-mini` を clone し、`woman.ckpt` `man.ckpt` `vocoder.pt` を `/tmp/w/models/kg2/` に置く（`vocoder.pt` は古い保存形式なので、中身が数値だけなのを確かめてから `torch.save` で保存し直す）。音声認識モデルは `/tmp/w/models/asr/`。パスは `gen_audio_matcha.py` の先頭で指定。
   3. `python3 -I src/kg/tts/list_texts.py kyrgyz/audio/ky-index.json kyrgyz/index.html list.json`（今の録音の一覧＋アプリ内のまだ録音のないキルギス語の文を、句読点つきで書き出す）。
   4. `python3 src/kg/tts/gen_audio_matcha.py list.json cache woman 1.0 w` と、最後を `ec` にしたものを同時に実行（途中で止まっても続きから）。
-  5. `python3 -I src/kg/tts/pack_audio.py list.json cache kyrgyz/audio kyrgyz/audio/ky-index.json woman 1.0` で `ky-w0.mp3` などと `ky-index.json` を作る（22kHz・48kbps）。古い一覧の文がすべて残っているか最後に表示。
-- **公開**：Artifact を publish するとき、`files` で `audio/ky-index.json` と `audio/ky-*.mp3` を一緒に送り、使わなくなった `audio/ky-*.mp3` は `remove` で消します。
+  5. `python3 -I src/kg/tts/pack_small.py 順番.json kyrgyz/audio/k --old 古いindex.json 古いmp3のフォルダ --wav cache` で、約210KBずつの小さなファイル（`audio/k/0.mp3` …、`audio/k/index.json`）を作る。
+  6. `python3 src/kg/tts/align.py kyrgyz/audio/k al0.json 0 4`（0〜3 を同時に）で単語の切れ目を調べ、5 を `--cuts al0.json al1.json …` 付きでもう一度実行する。
+- **なぜ小さく分けたか（2026-12-25）**：1語を鳴らすのに最大8MBのファイルを丸ごと読むことがあり、問題が出てもしばらく無音だった。ファイル数は1回の公開の上限（256個・64MB）に収める。
+- **公開**：`kyrgyz/index.html` と `kyrgyz/audio/k/*` を必ず同じ publish で送る（表と音声の位置がずれると別の音が鳴る）。古い `audio/ky-*.mp3` と `ky-index.json` は、古い画面を開いたままの人のために残してある。
 - **ライセンス**：声のモデルは「研究・教育・アクセシビリティ向け」。販売するときは Ulutsoft／Mamtil に商用利用の許可を取るか、商用可の声に差し替えが必要です。旧 `src/kg/tts/gen_audio.py`（TTS_small, CC BY-NC）は記録として残しています。
 
 ## 単語の絵（イラスト画像）
@@ -257,3 +259,12 @@ python3 -I src/kg/build_kg.py russian/index.html index.html kyrgyz/index.html
 - 辞書の意味のずれは fixHomo で表示時に直す（стои́т＝立っている、сади́ться＝座る、У меня есть の есть＝ある）。trkiWhy もこれで包む。
 - phase86：wTerms の HTML 混入、-ить の я 形（посети́ть→посещу́ など т→щ の語）。
 - 点検：P82_Q 全342通り（/home/user/scripts/gqsum.js）で理由なし0件、pageerror 0。動詞の一歩レッスン32件。キルギス語版は対象外（P47_LANG==="ky" で読み込まない）。
+
+
+### 2026-12-25 キルギス語：選ぶ前の読み上げ・文法書47章・1日3時間コース
+- **読み上げ**：原因は2つ。(1) 音声ファイルが大きすぎて届くのが遅い（上の「なぜ小さく分けたか」）。(2) 穴埋め問題は録音がなく、端末の別の言語の声で読んでいた → `p61Gap`。「日本語→キルギス語」の単語問題だけは、答えが分かるので選んだあとに読む（ロシア語と同じ）。
+- **phase131_ky_gram_a.js**（A1・A2の新しい12章、古い18章への追記、問題）、**phase131_ky_gram_b.js**（B1の5章、96問の「ほかの答えがちがう理由」、訳の上書き、つなぎ込み）、**phase131_ky_100d.js**（180分コース、章の練習に作文の文を混ぜる）。
+- **phase82.js** はキルギス語版では丸ごと止まっていて、2026-12-20 に作ったB1の96問が一度も表示されていなかった。問題の表示部分だけをキルギス語でも動かすようにした。
+- **参考にした資料**（事実の照合だけに使い、文章・例文・問題はすべて書き下ろし）：Peace Corps の Kyrgyz 教材（1993）、Wikibooks "A Handbook of Kyrgyz Grammar"、Биялиев の文法便覧（2013）、KRSU の初級教材、Абдувалиев の形態論（2008）、Ryskulova（2007）、アンカラ大学の公開講義、日髙（2024）、アクマタリエワ（2023）、Universal Dependencies Kyrgyz、Kyrgyztest の級別要件（A1 約900語・100〜120時間、A2 約1,300語・100〜150時間、B1 約3,000語・100〜150時間）。
+- **未確認**：キルギス語の母語話者による点検、実際の iPhone での音。
+- 公開中の index.html がリポジトリより546バイト大きいのは、公開サーバーが付ける `<!doctype>` などの外枠だけ。上書きしてよい。

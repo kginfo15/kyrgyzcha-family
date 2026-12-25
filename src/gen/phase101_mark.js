@@ -207,7 +207,10 @@ function p101AutoQ(){
   var key=pos+"|"+t;if(P101Q.k===key)return;P101Q.k=key;
   if(typeof autoOk==="function"&&!autoOk())return;
   /* 到達テストは、答えると前の問題の答えの言葉を読む（phase102）ので、それが終わってから次の問題を読む */
-  if(pos.indexOf("58:")===0&&ui.p58.pos>0){var pp=ui.p58.pos;setTimeout(function(){try{if(ui.view==="p58test"&&ui.p58&&ui.p58.pos===pp&&P101Q.k===key)speak(t);}catch(_){}},1500);return;}
+  if(pos.indexOf("58:")===0&&ui.p58.pos>0){var pp=ui.p58.pos;setTimeout(function(){try{if(ui.view==="p58test"&&ui.p58&&ui.p58.pos===pp&&P101Q.k===key&&!(P47_LANG==="ky"&&/…/.test(t)&&p61Gap()))speak(t);}catch(_){}},1500);return;}
+  /* キルギス語版：録音の、答えの部分だけを無音にして読む（phase61） */
+  try{if(P47_LANG==="ky"&&/…/.test(t)&&typeof p61Gap==="function"){var kk=key,go=function(){if(P101Q.k===kk&&!p61Gap())speak(t);};
+    if(!P61.idx&&P61.ready&&!P61.gave)P61.ready.then(go);else go();return;}}catch(_){}
   try{speak(t);}catch(_){}
 }
 (function(){
