@@ -78,6 +78,7 @@ label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
 .c{margin:4px 0 0 24px}.c>i{display:inline-block;font-style:normal;font-size:12px;font-weight:800;border-radius:7px;padding:1px 9px;background:var(--card2);color:var(--ink)}.k-fix .c>i{background:#8F5C05;color:#fff}.k-ok .c>i{background:#167A43;color:#fff}.k-b .c>i,.k-ja .c>i{background:var(--me);color:#fff}.c>b{display:block;font-size:18px;line-height:1.55}.c>small{display:block;font-size:13.5px;color:var(--muted)}.c>p{font-size:14px;margin:4px 0 0}
 .w{border-bottom:1px dotted currentColor}
 #toast{position:fixed;left:50%;bottom:calc(190px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);font-size:14.5px;line-height:1.6;font-weight:700;border-radius:13px;padding:10px 15px;z-index:9;pointer-events:none}#toast:empty{display:none}
+.kb .w3,.kb .st,.kb .mrow,.kb .hint{display:none}.kb .bot{padding-bottom:8px}.kb .typ{margin-top:0}
 @media (max-height:620px){.mic{width:66px;height:66px}.w3 .ws>small{display:none}}
 @media (prefers-reduced-motion:reduce){.dots i{animation:none}.mic::before{display:none}}
 </style>
@@ -107,11 +108,17 @@ function fixS(s){s=s&&typeof s==="object"&&!Array.isArray(s)?s:{};if(!s.set||typ
 function load(){if(S)return S;var o=null,raw=null;try{raw=localStorage.getItem(STK);o=JSON.parse(raw||"null");}catch(_){
   /* 記録がこわれて読めないとき：上書きで消さず、別の名前でとっておく */
   try{if(raw)localStorage.setItem(STK+"_broken",raw);}catch(_){}}
-  return (S=fixS(o));}
-var warned=0;
+  S=fixS(o);myRev=S.rev||null;return S;}
+var warned=0,myRev=null;
+/* 2つのタブで開いているとき：ほかのタブが保存していたら、上書きせずに足し合わせる。消した会話は del で消えたままにする */
+function mergeIn(s){var o=null;try{o=JSON.parse(localStorage.getItem(STK)||"null");}catch(_){}if(!o||!o.rev||o.rev===myRev)return;o=fixS(o);var del={},by={};
+  s.del=(s.del||[]).concat(o.del||[]).filter(function(x,i,a){return a.indexOf(x)===i;}).slice(-200);s.del.forEach(function(x){del[x]=1;});
+  s.tk.concat(o.tk).forEach(function(t){if(!del[t.id]&&(!by[t.id]||(by[t.id].rv&&!t.rv)))by[t.id]=t;});s.tk=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return b.at-a.at;}).slice(0,TKMAX);
+  Object.keys(o.wb).forEach(function(k){s.wb[k]=1;});Object.keys(o.use).forEach(function(k){if(!s.use[k]||s.use[k].n<o.use[k].n)s.use[k]=o.use[k];});
+  if(!s.cur)s.cur=o.cur||null;if(s.cur&&(by[s.cur.id]||del[s.cur.id]))s.cur=null;}
 function save(){var s=load();s.tk.sort(function(a,b){return b.at-a.at;});
   s.tk.slice(TKMAX).forEach(function(t){(t.u||[]).forEach(function(w){s.wb[w]=1;});});s.tk=s.tk.slice(0,TKMAX);
-  try{localStorage.setItem(STK,JSON.stringify(s));return true;}catch(_){if(!warned){warned=1;toast("この端末に保存できません。プライベートブラウズを切るか、空き容量を確かめてください",6000);}return false;}}
+  try{mergeIn(s);s.rev=myRev=Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem(STK,JSON.stringify(s));return true;}catch(_){if(!warned){warned=1;toast("この端末に保存できません。プライベートブラウズを切るか、空き容量を確かめてください",6000);}return false;}}
 function getKey(){try{return localStorage.getItem(KEYK)||memKey;}catch(_){return memKey;}}
 function setKey(k){memKey=k;try{if(k)localStorage.setItem(KEYK,k);else localStorage.removeItem(KEYK);return true;}catch(_){return false;}}
 var tt=null;function toast(t,ms){$("toast").textContent=t;clearTimeout(tt);tt=setTimeout(function(){$("toast").textContent="";},ms||3200);}
@@ -233,12 +240,13 @@ async function listen(){
   var st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
   catch(e){if(my!==tok)return;sess("playback");var n=e&&e.name;err={m:n==="NotAllowedError"||n==="SecurityError"?"マイクが許可されていません。Safari の画面下（上）のアドレスらんの左のマーク →「Webサイトの設定」→「マイク」を「許可」にして、開き直してください":n==="NotFoundError"?"マイクが見つかりませんでした。「文字で」から入れることもできます":"マイクを使えませんでした。ほかのアプリの通話や録音を終えて、もう一度押してください。直らないときは Safari を一度終わらせてください"};setPh("idle");draw();return;}
   if(my!==tok||V!=="chat"){st.getTracks().forEach(function(t){t.stop();});return;}
-  R.st=st;R.ch=[];R.heard=0;R.voiced=0;R.quiet=0;R.at=Date.now();R.floor=.01;R.cancel=0;R.dead=0;
+  R.st=st;R.ch=[];R.heard=0;R.voiced=0;R.quiet=0;R.at=Date.now();R.floor=.01;R.cancel=0;R.dead=0;R.force=0;R.keep=0;
   var ty=MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"",mr;
   try{mr=new MediaRecorder(st,ty?{mimeType:ty,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});}catch(_){mr=new MediaRecorder(st);}
   R.mr=mr;mr.ondataavailable=function(e){if(e.data&&e.data.size)R.ch.push(e.data);};
-  mr.onstop=function(){var b=new Blob(R.ch,{type:mr.mimeType||ty||"audio/mp4"}),c=R.cancel,h=R.heard||R.dead;R.ch=[];micOff();if(my!==tok)return;if(c){setPh("idle");return;}
-    if(!h||b.size<800){toast("声が聞こえませんでした。まん中のボタンを押して、もう一度どうぞ");setPh("idle");return;}sendVoice(b);};
+  mr.onstop=function(){var b=new Blob(R.ch,{type:mr.mimeType||ty||"audio/mp4"}),c=R.cancel,h=R.heard||R.dead||R.force,k=R.keep;R.ch=[];micOff();if(my!==tok)return;if(c){setPh("idle");return;}
+    if(!h||b.size<800){toast("声が聞こえませんでした。まん中のボタンを押して、もう一度どうぞ");setPh("idle");return;}
+    if(k){pend={b:b,c:load().cur.id};err={m:"画面を離れたので、録音を止めました。ここまでの分は送れます",re:1};setPh("idle");draw();return;}sendVoice(b);};
   mr.start();
   /* 声の大きさを見て、話し終わりを決める。大きさが測れないとき（R.dead）は、ボタンで送ってもらう */
   try{var AC=window.AudioContext||window.webkitAudioContext,x=R.ctx=new AC();if(x.state!=="running")x.resume().catch(function(){});var an=x.createAnalyser();an.fftSize=1024;x.createMediaStreamSource(st).connect(an);var buf=new Uint8Array(1024);
@@ -251,7 +259,7 @@ async function listen(){
       var m=$("mic");if(m)m.style.setProperty("--lv",Math.min(1,rms*6).toFixed(2));
       if(loud){R.voiced+=100;R.quiet=0;if(!R.heard&&R.voiced>=200){R.heard=1;status();}actAt=now;}
       else if(still&&R.heard){if(!R.quiet)R.quiet=now;else if(q&&now-R.quiet>q){stopRec();return;}}
-      if(!R.heard&&now-R.at>20000){stopRec();return;}}
+      if(q&&!R.heard&&now-R.at>20000){stopRec();return;}}
     if(now-R.at>90000)stopRec();
   },100);
   status();
@@ -279,20 +287,22 @@ function say(t,rate,done){var id=++spId,fin=function(){if(id!==spId)return;spId+
 function hush(){spId++;clearTimeout(spTm);try{speechSynthesis.cancel();}catch(_){}}
 
 /* ================= 会話 ================= */
-var ab=null,live=null,pend=null;
+var ab=null,live=null,pend=null,cutTalk=null;
 function curLive(){var c=load().cur;return c&&c.m.some(function(x){return x.r==="u";})?c:null;}
 function start(){var T=topic();if(curLive())record(load().cur);load().cur={id:"V"+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),d:day(),at:Date.now(),tp:T.t,role:T.role,w3:T.w,m:[],sec:0};tp=null;save();enter();ask(null);}
-function enter(){V="chat";err=null;pend=null;hintOn=0;ph="idle";actAt=Date.now();draw();lock();}
+function enter(){V="chat";if(!pend||pend.c!==load().cur.id)pend=null;err=pend?{m:"まだ送っていない録音があります",re:1}:null;hintOn=0;ph="idle";actAt=Date.now();draw();lock();}
 function setPh(p){ph=p;status();}
-function sendVoice(b){pend={b:b};ask(pend);}
+function sendVoice(b){pend={b:b,c:load().cur.id};ask(pend);}
 function sendText(t){var c=load().cur;c.m.push({r:"u",t:t,ty:1});save();pend=null;ask(null);}
 /* p：録音（{b}）。文字で入れたときと、最初のひとことのときは null */
 async function ask(p){
   var c=load().cur,my=++tok;if(!c)return;if(c.m.length>=MSGMAX){err={m:"会話が長くなりました。「終わる」を押して、ふりかえりを見ましょう"};setPh("idle");draw();return;}
-  err=null;hintOn=0;live=null;ab=new AbortController();var sig=ab.signal,spoke=0,fin=0,talkEnd=0;setPh("think");draw();
+  err=null;hintOn=0;live=null;ab=new AbortController();var sig=ab.signal,spoke=0,fin=0,talkEnd=0,want=0;setPh("think");draw();
   /* 返事が全部届き、読み上げも終わったら、続けて聞く */
-  var next=function(){if(my!==tok||!fin||!talkEnd)return;if(load().set.auto&&V==="chat"&&!document.hidden&&!typeOn&&recOk())listen();else setPh("idle");};
-  var talk=function(t){if(spoke||my!==tok||document.hidden)return;spoke=1;setPh("speak");say(t,0,function(){if(my!==tok)return;talkEnd=1;if(fin)next();else setPh("think");});};
+  var next=function(){if(my!==tok||!fin||!talkEnd)return;if((load().set.auto||want)&&V==="chat"&&!document.hidden&&!typeOn&&recOk())listen();else setPh("idle");};
+  /* 読み上げを途中で止めたとき：読み終わったのと同じ扱いにする（合図が来ないまま固まらないように） */
+  cutTalk=function(w){hush();if(my!==tok)return;want=w;talkEnd=1;if(fin)next();else setPh("think");};
+  var talk=function(t){if(spoke||my!==tok||document.hidden||talkEnd)return;spoke=1;setPh("speak");say(t,0,function(){if(my!==tok)return;talkEnd=1;if(fin)next();else setPh("think");});};
   try{
     var aud=null;if(p){if(!p.a){var mt=mime(p.b.type),bb=mt?p.b:await wav(p.b);p.a={mime:mt||"audio/wav",b64:await b64(bb)};}aud=p.a;}
     if(my!==tok)return;
@@ -308,7 +318,7 @@ async function ask(p){
     var l=c.m[c.m.length-1];if(!l||l.r!=="u"||(r.fix&&norm(r.fix)===norm(l.t))){r.fix="";r.why="";}
     delete r.he;delete r.past;Object.keys(r).forEach(function(k){if(r[k]==="")delete r[k];});
     c.m.push(r);pend=null;actAt=Date.now();save();fin=1;
-    if(!spoke){if(r.t&&!document.hidden)talk(r.t);else talkEnd=1;}
+    if(!spoke&&!talkEnd){if(r.t&&!document.hidden)talk(r.t);else talkEnd=1;}
     draw();if(talkEnd)next();
   }catch(e){if(my!==tok)return;live=null;hush();
     if(e&&e.code==="refused"){if(!p&&c.m.length&&c.m[c.m.length-1].r==="u")c.m.pop();pend=null;save();}
@@ -316,23 +326,23 @@ async function ask(p){
     setPh("idle");draw();}
 }
 function none(h){return !/[А-Яа-яЁёA-Za-z\u3040-\u30ff\u4e00-\u9fff]/.test(h||"");}
-function retry(){var c=load().cur;if(pend)ask(pend);else if(!c.m.length||c.m[c.m.length-1].r==="u")ask(null);}
+function retry(){var c=load().cur;if(pend)ask(pend);else if(!c.m.length||c.m[c.m.length-1].r==="u")ask(null);else{err=null;draw();listen();}}
 function lastAi(c){for(var i=c.m.length-1;i>=0;i--)if(c.m[i].r==="a"&&c.m[i].t)return c.m[i];return null;}
 function halt(){tok++;try{if(ab)ab.abort();}catch(_){}hush();if(R.st||R.mr&&R.mr.state==="recording"){R.cancel=1;try{R.mr.stop();}catch(_){}micOff();}live=null;}
 /* まん中のボタン */
 function micTap(){unlock();actAt=Date.now();
-  if(ph==="listen"){if(R.st)stopRec();else{halt();setPh("idle");}}
+  if(ph==="listen"){if(R.st){R.force=1;stopRec();}else{halt();setPh("idle");}}
   else if(ph==="think"){halt();err={m:"止めました",re:1};setPh("idle");draw();}
   else if(ph==="speak"){
     /* 話の途中で割りこむ。返事がまだ届いている途中なら、読み上げだけ止める */
-    if(live){hush();setPh("think");toast("返事が届くまで、少し待ってください");}else listen();}
+    if(live){cutTalk(1);toast("返事が届くまで、少し待ってください");}else listen();}
   else if(pend||(err&&err.re))retry();else listen();}
 
 /* 時間：この画面で、2分以内に何かした間だけ数える */
 setInterval(function(){if(V!=="chat"||document.hidden||Date.now()-actAt>120000)return;var c=load().cur;if(!c||!c.m.some(function(x){return x.r==="u";})&&ph!=="listen")return;c.sec+=5;if(c.sec%20===0)save();var e=$("min");if(e)e.textContent=minT(c);},5000);
 function minT(c){return (c.sec<60?"1分未満":Math.floor(c.sec/60)+"分")+" ・ 相手："+c.role;}
-document.addEventListener("visibilitychange",function(){if(document.hidden){if(V==="chat"&&ph!=="think"){var w=ph;if(w!=="idle"){if(live){hush();}else{halt();setPh("idle");}}}if(S)save();}else lock();});
-window.addEventListener("pagehide",function(){if(S)save();});
+document.addEventListener("visibilitychange",function(){if(document.hidden){if(V==="chat"&&ph!=="think"){var w=ph;if(w!=="idle"){if(w==="listen"&&R.st&&R.heard){R.keep=1;stopRec();}else if(live)cutTalk(0);else{halt();setPh("idle");}}}if(S&&V==="chat")save();}else lock();});
+window.addEventListener("pagehide",function(){if(S&&V==="chat")save();});
 /* 会話中は画面を消さない（対応している端末だけ） */
 var wl=null;function lock(){try{if(V==="chat"&&navigator.wakeLock&&!document.hidden)navigator.wakeLock.request("screen").then(function(x){if(V!=="chat")x.release();else wl=x;},function(){});}catch(_){}}
 function unlockW(){try{if(wl)wl.release();}catch(_){}wl=null;}
@@ -483,15 +493,15 @@ document.addEventListener("click",function(e){
   else if(a==="test"){unlock();say("Здравствуйте! Как у вас дела?");}
   else if(a==="key")saveKey();
   else if(a==="delkey"){if(delId!=="key"){delId="key";draw(1);return;}delId="";setKey("");V="start";draw();toast("鍵を消しました");}
-  else if(a==="delall"){if(delId!=="all"){delId="all";draw(1);return;}delId="";s.tk=[];s.cur=null;s.wb={};save();draw(1);toast("会話の記録を消しました");}
-  else if(a==="del"){if(delId!==histId){delId=histId;draw(1);return;}delId="";s.tk=s.tk.filter(function(x){return x.id!==histId;});histId="";save();draw();}
+  else if(a==="delall"){if(delId!=="all"){delId="all";draw(1);return;}delId="";s.del=(s.del||[]).concat(s.tk.map(function(t){return t.id;}));mergeIn(s);s.del=s.del.concat(s.tk.map(function(t){return t.id;}));s.tk=[];s.cur=null;s.wb={};try{myRev=JSON.parse(localStorage.getItem(STK)).rev;}catch(_){}save();draw(1);toast("会話の記録を消しました");}
+  else if(a==="del"){if(delId!==histId){delId=histId;draw(1);return;}delId="";s.del=(s.del||[]).concat([histId]);s.tk=s.tk.filter(function(x){return x.id!==histId;});histId="";save();draw();}
   else if(a==="home"){V="start";draw();}
   else if(a==="back"){hush();if(V==="chat"){halt();unlockW();ph="idle";save();V="start";}else if(V==="hist"&&histId)histId="";else if(V==="end"&&histId)V="hist";else V="start";draw();}
 });
 document.addEventListener("change",function(e){var k=e.target.getAttribute&&e.target.getAttribute("data-s");if(!k)return;load().set[k]=k==="voice"?e.target.value:+e.target.value;save();});
 document.addEventListener("keydown",function(e){if(e.target.id==="ta"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();document.querySelector('[data-a="send"]').click();}});
 /* キーボードが出たとき：見えている高さに合わせる */
-if(window.visualViewport)visualViewport.addEventListener("resize",function(){var v=visualViewport,a=$("app"),k=v.height<window.innerHeight-80;a.style.height=k?v.height+"px":"";a.style.bottom=k?"auto":"";a.style.top=k?v.offsetTop+"px":"";if(V==="chat")down();});
+if(window.visualViewport)visualViewport.addEventListener("resize",function(){var v=visualViewport,a=$("app"),k=v.height<window.innerHeight-80;a.classList.toggle("kb",k&&!!$("ta"));a.style.height=k?v.height+"px":"";a.style.bottom=k?"auto":"";a.style.top=k?v.offsetTop+"px":"";if(V==="chat")down();});
 /* iPhone は、声の一覧が少し遅れて届く */
 try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",function(){if(V==="start"&&$("nov")&&voices().length)$("nov").remove();});}catch(_){}
 /* 保存した記録を、ブラウザが勝手に消しにくくする（できる端末だけ） */
