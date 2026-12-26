@@ -32299,6 +32299,18 @@ if(typeof p52Pool==="function"){
     var have={};k.forEach(function(x){have[x.id]=1;});
     return k.concat(VOCAB.filter(function(x){return !have[x.id]&&x.id!==w.id&&x.word!==w.word&&x.level===w.level&&x.pos===w.pos&&!near(m,segs(x.meaning));}));};
 }
+/* 6) 選択肢がキルギス語の問題（「キルギス語でどう言う？」・穴埋め・到達テスト）は、選ぶ前に聞けるスピーカーを各選択肢の横に置く（2026-12-26 Yuta）。
+   押しても答えにはならない。4つとも同じ形で付くので、答えの手がかりにもならない。答えたあとは今までどおりの表示。 */
+var optRe=/<button type="button" class="p52-opt" data-act="(?:p52|p58)pick"[^>]*>[\s\S]*?<\/button>/g;
+var optSpk=function(h){h=String(h);
+  /* 録音のない選択肢が1つでもあれば、どれにも付けない（1つだけボタンが無いと手がかりになる・別の言語の声で読んでしまう） */
+  var all=(h.match(optRe)||[]).every(function(b){var m=b.match(/<span class="p52-t">([\s\S]*?)<\/span>/);return !P61.idx||!m||p61Has(m[1]);});if(!all)return h;
+  return h.replace(optRe,function(b){
+  var m=b.match(/<span class="p52-t">([\s\S]*?)<\/span>/),t=m&&m[1];if(!t||!/[А-Яа-яЁёҢңӨөҮү]/.test(t)||/[ぁ-んァ-ヶ一-龠]/.test(t))return b;
+  return '<div class="p131-orow">'+b+'<button type="button" class="p52-spk p131-ospk" data-act="say" data-say="'+t.replace(/<[^>]*>/g,"").replace(/"/g,"&quot;")+'" aria-label="この選択肢を聞く">'+P52_SPK+'</button></div>';});};
+if(typeof p52Render==="function"){var _o52=p52Render;p52Render=function(){var h=_o52.apply(this,arguments);return h?optSpk(h):h;};}
+if(typeof renderP58==="function"){var _o58=renderP58;renderP58=function(){var h=_o58.apply(this,arguments);return h?optSpk(h):h;};}
+try{var c7=document.createElement("style");c7.textContent=".p131-orow{display:flex;align-items:center;gap:8px}.p131-orow .p52-opt{flex:1;min-width:0;width:auto}.p131-orow .p52-t{overflow-wrap:anywhere;min-width:0}.p52-spk.p131-ospk{flex:none;width:48px!important;height:48px!important;margin:0!important}";document.head.appendChild(c7);}catch(_){}
 /* 「今日は何分できる？」が6つになったので、せまい画面で「180」がはみ出さないように見出しとボタンを2段に分ける */
 try{var c6=document.createElement("style");c6.textContent="@media(max-width:360px){.p90-ask{flex-wrap:wrap!important}.p90-ask>span{flex:0 0 100%!important}.p90-ask button{flex:1 1 0!important}}";document.head.appendChild(c6);}catch(_){}
 })();
