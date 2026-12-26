@@ -45,7 +45,11 @@ var KEY=K.set+"_p132",TKMAX=20,TKCHARS=150000,MSGMAX=120;
 function fix(s){s=(s&&typeof s==="object")?s:{};if(!Array.isArray(s.tk))s.tk=[];if(!Array.isArray(s.del))s.del=[];return s;}
 function load(){if(P132.st)return P132.st;var s=null;try{s=JSON.parse(localStorage.getItem(KEY)||"null");}catch(_){}return (P132.st=fix(s));}
 /* 会話の全文は新しい20回まで。クラウドの1文書の上限（25万字）をこえないよう、合計15万字までにする */
-function trim(s){s.tk.sort(function(a,b){return (b.at||0)-(a.at||0);});s.tk=s.tk.slice(0,TKMAX);while(s.tk.length>1&&JSON.stringify(s.tk).length>TKCHARS)s.tk.pop();s.del=s.del.slice(-200);return s;}
+function trim(s){s.tk.sort(function(a,b){return (b.at||0)-(a.at||0);});s.tk=s.tk.slice(0,TKMAX);
+  /* 多すぎるときは、古い会話の解説の付け足し（例文・ポイント）を先に外し、それでも多ければ古い会話から消す */
+  for(var i=s.tk.length-1;i>4&&JSON.stringify(s.tk).length>TKCHARS;i--){var T=s.tk[i];delete T.pt;Object.keys(T.fx||{}).forEach(function(k){delete T.fx[k].e;delete T.fx[k].ej;});}
+  while(s.tk.length>1&&JSON.stringify(s.tk).length>TKCHARS)s.tk.pop();
+  s.del=s.del.slice(-200);return s;}
 function putLocal(){try{localStorage.setItem(KEY,JSON.stringify(load()));return true;}catch(_){return false;}}
 function save(){trim(load());if(!putLocal())toast("端末の保存容量がいっぱいで、会話を保存できませんでした");try{p50Schedule();}catch(_){}}
 function pub(){var s=load();return {day:s.day||null,tk:s.tk,del:s.del,wb:s.wb||null};}
@@ -88,7 +92,7 @@ var _m98=p98Merge;p98Merge=function(a,b){var o=_m98.apply(this,arguments),by={};
 
 window.p132Ok=function(){var s=load();if(!s.ok){s.ok=Date.now();putLocal();}};
 function autoOn(){return settings.p132auto!==0;}
-function cut(s,n){return p98Cut(s,n);}
+function cut(s,n){return s&&typeof s==="object"?"":p98Cut(s,n);}
 function errMsg(e){var c=e&&e.code;
   if(c==="none")return "AIは、Claude のページとして開いたときに使えます";
   if(c==="cancelled")return "止めました";
@@ -476,11 +480,11 @@ function record(c){
   var m=c.m.filter(function(x){return !x.x&&!x.o;}).map(function(x){var o={r:x.r,t:x.t};["ja","fix","why","note","q","h"].forEach(function(k){if(x[k])o[k]=x[k];});return o;});
   /* つづきを話して終えたとき：前の添削とレベルは、新しいふりかえりが届くまで残す。自分の文が増えていなければ、作り直さない */
   var nu=function(a){return a.filter(function(x){return x.r==="u";}).length;},fx=tkO&&tkO.fx||null,same=!!(old&&tkO&&!old.rv&&nu(tkO.m)===nu(m));
-  if(same){old.min=mins(c);old.at=old.up=tkO.up=Date.now();tkO.min=old.min;c.done=1;save();try{saveAll();}catch(_){}return old;}
+  if(same){old.min=mins(c);old.up=tkO.up=Date.now();tkO.min=old.min;c.done=1;save();try{saveAll();}catch(_){}return old;}
   var U=wordsUsed(m,fx);
-  var r={id:c.id,d:c.d,at:Date.now(),up:Date.now(),min:mins(c),tp:cut(c.tp,80),u:U.ok,uf:U.fix,uw:[],w:(old&&old.w)||[],ww:(old&&old.ww)||[],mx:mx.slice(-8),ok:(old&&old.ok)||"",nx:(old&&old.nx)||"",hs:"",src:"in",rv:1};if(old&&old.lv)r.lv=old.lv;
+  var r={id:c.id,d:c.d,at:Date.now(),up:Date.now(),min:mins(c),tp:cut(c.tp,80),u:U.ok,uf:U.fix,uw:[],w:(old&&old.w)||[],ww:(old&&old.ww)||[],mx:mx.slice(-8),ok:(old&&old.ok)||"",nx:(old&&old.nx)||"",hs:"",src:"in",rv:1};if(old&&old.lv)r.lv=old.lv;if(old&&old.g)r.g=old.g;
   S.h=[r].concat(S.h.filter(function(x){return x.id!==c.id;})).slice(0,P98_MAXREC);fold();
-  var s=load();s.tk=[{id:c.id,d:c.d,at:c.at,tp:c.tp,role:c.role,min:r.min,up:r.up,m:m,fx:fx||undefined}].concat(s.tk.filter(function(x){return x.id!==c.id;}));
+  var s=load();s.tk=[{id:c.id,d:c.d,at:c.at,tp:c.tp,role:c.role,min:r.min,up:r.up,m:m,fx:fx||undefined,pt:tkO&&tkO.pt||undefined}].concat(s.tk.filter(function(x){return x.id!==c.id;}));
   c.done=1;save();try{saveAll();}catch(_){}
   return r;
 }
@@ -502,30 +506,35 @@ async function review(id){
   var t=load().tk.filter(function(x){return x.id===id;})[0];if(!t)throw {code:"bad"};
   var up=t.up,US=[],tr=t.m.map(function(x,i){if(x.r==="u"){US.push(i);return "["+US.length+"] 学習者"+(x.q?"（日本語の質問）":x.h?"（ヒントの文をそのまま入れた）":"")+": "+x.t;}return "相手: "+(x.t||x.note);}).join("\n");
   if(tr.length>24000)tr="（前半は省略）\n"+tr.slice(-24000);
-  var S=stat(t.m),can=S.n>=LVMIN&&S.w>=LVW;
+  var GD=window.P72_GUIDE||[],S=stat(t.m),can=S.n>=LVMIN&&S.w>=LVW;
   var j=await P132_AI.json("あなたは、日本人にロシア語を教える、ていねいな先生です。次は、学習者とAIの会話練習の記録です。会話が終わったので、学習者の文を1つずつ細かく見て、ふりかえりを作ってください。\n\n# 会話（場面："+cut(t.tp,60)+"）\n"+tr+"\n\n"+
     "# 作るもの\n"+
     "s：学習者の文の添削。番号 i は [ ] の数字。学習者の文を、1つも抜かさず全部入れる（見落としを防ぐため）。\n"+
     "  k：\"ok\"＝そのままでよい（c・j・w は書かない） ／ \"fix\"＝文法や語のまちがいがある ／ \"b\"＝まちがいではないが、もっと自然な言い方がある ／ \"ja\"＝日本語で書いた文（ロシア語での言い方を教える）\n"+
     "  c：直した文、またはすすめる言い方を、文まるごと。学習者の言いたいことと、レベルに合う易しさを変えない。母音の後ろにアクセント記号（а́）を付ける。1音節の言葉には付けない\n"+
     "  j：c の日本語訳\n"+
-    "  w：直すところを、1つずつ全部、日本語で説明する。どの言葉の、どの文字が、何のために変わるか（名詞の性・格・動詞の形・語順など）を、初心者が読んで分かるように具体的に。200字まで\n"+
+    "  w：直すところを、1つずつ全部、日本語でくわしく説明する。①どの言葉の、どの文字が、どう変わるか ②なぜその形か（名詞の性・格・動詞の形・語順など。文のどの言葉がその形を求めているか） ③学習者の書いた形だと、どう聞こえるか、何の形になるか。文法の用語には短い説明を付け、初心者が初めて読んで分かるように。直しが1つなら250字まで、いくつもあるなら400字まで\n"+
+    "  e：k が fix のときだけ。同じ直しが出てくる、別の短い例文を1つ（やさしい言葉で。アクセント記号付き）。ej：その日本語訳\n"+
     "  次のことは直さない：アクセント記号がない、ё を е と書いた、大文字と小文字、句読点、音声入力による小さな書きまちがい、会話として自然な短い答え\n"+
-    "ok：よくできたこと。学習者の実際の文にもとづいて1文、60字まで。ほめすぎない\nnx：次の会話で試すこと。具体的に1つ、1文、60字まで\n"+
+    "pt：今回の会話全体を見た、大事なポイントの解説を1〜3つ。くり返し出たまちがい、または次に伸ばすと効果が大きいところ。t＝見出し（20字まで）、b＝学習者の実際の文を引いて、日本語とロシア語の考え方のちがいや、形の選び方の手順をくわしく（250字まで）。1文ごとの説明のくり返しにしない\n"+
+    "g：いま読み直すとよい文法の章。下の一覧の番号を、大事な順に2つまで。この会話のまちがい・言えなかったことに直接関係する章だけ（なければ空）。why＝この会話のどこからそう思ったか（70字まで。数字は書かない）\n"+
+    "  章の一覧："+GD.map(function(x,i){return i+"="+x.t;}).join("、")+"\n"+
+    "ok：よくできたこと。学習者の実際の文を引いて、どの形が正しく使えたか。1〜2文、120字まで。ほめすぎない\nnx：次の会話で試すこと。具体的に1つ、使うとよい言い方の例も入れて、100字まで\n"+
     "w：学習者が言えなかった・まちがえた・日本語で聞いたロシア語の言葉。辞書の形（名詞は主格の単数、動詞は不定形）で5つまで。なければ空\n"+
     (can?"lv：この会話に出た学習者のロシア語だけから見た、話す力の目安。n＝1〜6の数字、why＝そう見た理由（できている形と、まだ出ていない・くずれる形を具体的に。100字まで）、next＝次の段階に上がるために必要なこと（60字まで）\n"+
       "  1＝A1前半：あいさつや単語だけ、決まった短い言い方\n  2＝A1後半：「わたしは〜がほしい」など、現在形の短い文を自分で作れる。格はよくまちがえる\n  3＝A2前半：身近なことを短い文でつなげて話せる。過去形や「〜を」「〜で」の形が少し使える\n"+
       "  4＝A2後半：過去・未来と、おもな格をだいたい正しく使い、理由や予定を2〜3文で言える\n  5＝B1前半：完了体と不完了体、複文（что・потому что・который など）を使い、経験や意見を続けて話せる\n  6＝B1後半：なじみのない話題でも、まとまった説明ができ、まちがいがあっても意味ははっきり伝わる\n"+
       "  まよったら低いほうにする。学習者の文に実際に出た形だけで決める。短い答えばかりなら、正しくても高くしない。ヒントの文・日本語の文・相手の文は数えない\n  アプリが数えた量：ロシア語の文 "+S.n+"、1文の平均 "+S.avg+"語。文の数や%を、自分で数えて書かない\n":"")+
     "\n・日本語は、です・ます調。責めない。"+P55_SAFE+"\n\n次のJSONだけを返す："+
-    '{"s":[{"i":1,"k":"fix","c":"","j":"","w":""}],"ok":"","nx":"","w":[""]'+(can?',"lv":{"n":1,"why":"","next":""}':'')+'}',{fast:settings.p132fast===1,effort:"medium"});
+    '{"s":[{"i":1,"k":"fix","c":"","j":"","w":"","e":"","ej":""}],"pt":[{"t":"","b":""}],"g":[{"i":0,"why":""}],"ok":"","nx":"","w":[""]'+(can?',"lv":{"n":1,"why":"","next":""}':'')+'}',{fast:settings.p132fast===1,effort:"medium"});
   if(!j||typeof j!=="object"||!Array.isArray(j.s)||(US.length&&!j.s.length))throw {code:"bad"};
   var fx={};j.s.forEach(function(z){
     var i=z&&US[+z.i-1];if(i==null||fx[i])return;var c=acc(cut(String(z.c||"").replace(/\*+|`+/g,""),400)),k=z.k==="b"||z.k==="ja"?z.k:"fix",o=t.m[i];
     if(z.k==="ok"||(/[А-Яа-яЁё]/.test(c)&&norm(c)===norm(o.t))){fx[i]={k:isJa(o.t)||!/[А-Яа-яЁё]/.test(o.t)?"q":"ok"};return;}
     if(!/[А-Яа-яЁё]/.test(c))return;
     if(k!=="ja"&&!/[А-Яа-яЁё]/.test(o.t))k="ja";
-    fx[i]={k:k,c:c,j:cut(z.j,200),w:cut(z.w,400)};});
+    fx[i]={k:k,c:c,j:cut(z.j,200),w:cut(z.w,700)};
+    var ex=acc(cut(String(z.e||"").replace(/\*+|`+/g,""),200));if(k==="fix"&&/[А-Яа-яЁё]/.test(ex)){fx[i].e=ex;fx[i].ej=cut(z.ej,120);}});
   /* AIが見落とした文：会話中の直しがあればそれを使う。なければ「未確認」と出す（見ていない文を「OK」と言わない） */
   US.forEach(function(i){if(fx[i])return;var n=t.m[i+1];if(n&&n.fix)fx[i]={k:"fix",c:n.fix,j:"",w:n.why||""};else if(isJa(t.m[i].t))fx[i]={k:"q"};});
   var ids=[],rest=[];(Array.isArray(j.w)?j.w:[]).slice(0,5).forEach(function(x){x=cut(x,40);if(!/[А-Яа-яЁё]/.test(x))return;var w=p98Id(x);if(w){if(ids.indexOf(w)<0)ids.push(w);}else rest.push(x.replace(/\u0301/g,""));});
@@ -534,8 +543,10 @@ async function review(id){
   if(!R||!T||T.up!==up)return;
   var U=wordsUsed(T.m,fx),S2=stat(T.m,fx),n=can&&j.lv?Math.round(+j.lv.n):0;
   T.fx=fx;T.up=R.up=Date.now();
-  R.u=U.ok;R.uf=U.fix;R.ok=cut(j.ok,160);R.nx=cut(j.nx,160);R.w=ids;R.ww=rest;
-  R.mx=US.filter(function(i){return fx[i].k==="fix";}).slice(-8).map(function(i){return [cut(T.m[i].t,120),cut(fx[i].c,120),cut(fx[i].w,160)];});
+  T.pt=(Array.isArray(j.pt)?j.pt:[]).map(function(x){return {t:cut(x&&x.t,40),b:cut(x&&x.b,500)};}).filter(function(x){return x.b;}).slice(0,3);
+  R.g=[];(Array.isArray(j.g)?j.g:[]).forEach(function(x){var c=x&&x.i!=null&&x.i!==""?GD[+x.i]:null;if(c&&R.g.length<2&&!R.g.some(function(y){return y[0]===c.id;}))R.g.push([c.id,cut(x.why,140)]);});
+  R.u=U.ok;R.uf=U.fix;R.ok=cut(j.ok,240);R.nx=cut(j.nx,200);R.w=ids;R.ww=rest;
+  R.mx=US.filter(function(i){return fx[i]&&fx[i].k==="fix";}).slice(-8).map(function(i){return [cut(T.m[i].t,120),cut(fx[i].c,120),cut(fx[i].w,160)];});
   R.lv={s:n>=1&&n<=6?n:0,why:n?cut(j.lv.why,220):"",nx:n?cut(j.lv.next,140):"",n:S2.n,avg:S2.avg,ok:S2.ok,w:S2.w};
   delete R.rv;save();saveAll();
 }
@@ -583,12 +594,51 @@ function lvHtml(r,t){
     (L.why?'<p>'+esc(L.why)+'</p>':'')+(L.nx?'<p><b>次の段階へ：</b>'+esc(L.nx)+'</p>':'')+
     '<p class="p132-s">今回の量：ロシア語 '+L.n+'文 ・ 1文 平均'+L.avg+'語 ・ 直しなし '+L.ok+'文'+(pv?'<br>前回は '+LVN[pv.lv.s]:'')+(av?' ・ 最近5回のまん中は '+LVN[av]:'')+'<br>この会話だけからAIが見た目安です。検定の級や、ホームの「いまの現在地」とは別のものです。</p></div>';
 }
+/* ---- 次にやるとよいこと（言葉はアプリの記録から計算。AIがなくても出る） ----
+   会話でできなかった言葉 → この14日によくまちがえた言葉 → 忘れかけの言葉（忘却曲線）の順。
+   忘却曲線：phase88 の「覚えている見込み」（最後に答えてからの日数と、記憶の強さから計算）が、復習の目標より下がったもの。低い順 */
+function recall(id){var q=progress[id];if(!q||q.status==="new"||!q.lastReviewed)return null;var f=p88Guess(p88On()?q:{status:q.status,lastReviewed:q.lastReviewed,intervalDays:q.intervalDays,intervalStep:q.intervalStep});if(!f)return null;return p88R((Date.now()-q.lastReviewed)/P88_DAY,f.s*p88Set().k);}
+function recWords(r){
+  var A=[],F=[],seen={},used={},since=r.at||0;(r.u||[]).forEach(function(id){used[id]=1;});
+  var add=function(L,id,why){if(seen[id]||!WMAP[id])return;seen[id]=1;L.push([id,why]);};
+  var bad={},last={};try{p85Recent(60).forEach(function(e){if(!e[3]&&e[0]>Date.now()/1000-14*86400)(e[6]||[]).forEach(function(id){bad[id]=(bad[id]||0)+1;});if(e[2])last[e[2]]=e;});}catch(_){}
+  /* 会話のあとに、アプリの問題で正しく答え直した言葉は、もう出さない（また忘れかけたら、下の「忘れかけ」に出る） */
+  var again=function(id){var e=last[id];return !!(e&&e[3]&&e[0]*1000>since);};
+  (r.uf||[]).forEach(function(id){if(!again(id))add(A,id,"会話で形を直した");});
+  (r.w||[]).forEach(function(id){if(!again(id))add(A,id,"会話で言えなかった");});
+  Object.keys(bad).filter(function(id){return bad[id]>=2&&!(last[id]&&last[id][3])&&!used[id];}).sort(function(a,b){return bad[b]-bad[a];}).slice(0,6).forEach(function(id){add(A,id,"この14日で"+bad[id]+"回まちがい");});
+  var T=p88Set().r;Object.keys(progress).map(function(id){return [id,WMAP[id]&&!used[id]?recall(id):null];}).filter(function(x){return x[1]!=null&&x[1]<T;}).sort(function(a,b){return a[1]-b[1];})
+    .forEach(function(x){add(F,x[0],"覚えている見込み "+Math.round(x[1]*100)+"%");});
+  /* 1回の復習は20語まで。できなかった言葉を先に、残りを忘れかけの言葉で */
+  A=A.slice(0,12);return {a:A,f:F.slice(0,20-A.length),fn:F.length};
+}
+/* 文法：AIがこの会話から選んだ章。足りなければ、この30日の正答率が低い章 */
+function recGram(r){
+  var G=(r.g||[]).filter(function(x){return p85IsCh(x[0]);}).map(function(x){return [x[0],x[1],1];}),W=[];try{W=p85Weak();}catch(_){}
+  G.forEach(function(x){var b=W.filter(function(z){return z.k==="g:"+x[0];})[0];if(b)x[1]+=(x[1]?"　":"")+"アプリの問題でも、この30日の正答率は"+b.pct+"%です。";});
+  W.forEach(function(b){if(b.k[0]!=="g"||b.rec||G.length>=2)return;var id=b.k.slice(2);if(!G.some(function(x){return x[0]===id;}))G.push([id,b.why,0]);});
+  return G;
+}
+function recHtml(r){
+  var R=recWords(r),G=recGram(r),n=R.a.length+R.f.length,h="";if(!n&&!G.length&&!(r.ww||[]).length)return "";
+  var row=function(x){var w=WMAP[x[0]];return '<div class="p132-rw"><b class="p132-ru">'+esc(w.accent||w.word)+'</b><span>'+esc(ja1(x[0]))+'</span><em>'+esc(x[1])+'</em></div>';};
+  var sec=function(t,L,m,all){return L.length?'<div class="p132-rh">'+t+'</div>'+L.slice(0,m).map(row).join("")+(all>m?'<p class="p132-s">ほか '+(all-m)+'語</p>':''):"";};
+  if(n){
+    h+=sec("うまくできなかった言葉",R.a,6,R.a.length)+sec("忘れかけている言葉",R.f,5,R.fn);
+    h+='<button type="button" class="p132-go" data-act="p132rw" data-val="'+esc(r.id)+'">上の'+(n>R.a.slice(0,6).length+R.f.slice(0,5).length?"言葉から順に ":"")+n+'語を復習（約'+Math.max(1,Math.round(n*p85SecPerQ()/60))+'分）</button>';
+    if(R.f.length)h+='<p class="p132-s">「覚えている見込み」は、忘却曲線（時間がたつほど忘れる割合の計算）から出した目安です。最後に答えた日と、これまでの正解・まちがいから計算しています。</p>';
+  }
+  if((r.ww||[]).length)h+='<div class="p132-rh">単語帳にない言葉</div><div class="p132-ws">'+r.ww.map(function(x){return '<span><b class="p132-ru">'+esc(x)+'</b></span>';}).join("")+'</div>';
+  if(G.length)h+='<div class="p132-rh">読み直すとよい文法</div>'+G.map(function(x){var c=0;try{c=p77GpCount(x[0]);}catch(_){}
+    return '<div class="p132-rg"><b>'+esc(p85ChName(x[0]))+'</b>'+(x[1]?'<p>'+esc(x[1])+'</p>':'')+'<div><button type="button" class="p132-sub" data-act="p132rg" data-val="'+esc(x[0])+'">解説を読む</button>'+(c?'<button type="button" class="p132-sub" data-act="p132rp" data-val="'+esc(x[0])+'">問題で練習</button>':'')+'</div></div>';}).join("");
+  return '<div class="p132-box p132-rc"><small>次にやるとよいこと</small>'+h+'</div>';
+}
 /* 1文ずつの添削 */
 function fxHtml(t){
   var LB={ok:"そのままでOK",fix:"直すと",b:"もっと自然に",ja:"ロシア語では",q:"日本語の文",n:"未確認（AIが見落としました）"},n=0,nf=0;
   var h=t.m.map(function(x,i){if(x.r!=="u")return "";var f=t.fx[i]||{k:"n"};n++;if(f.k==="fix")nf++;
     return '<div class="p132-fx k-'+f.k+'"><div class="p132-o"><em>'+n+'</em><span>'+esc(x.t)+'</span></div>'+
-      (f.c?'<div class="p132-c"><i>'+LB[f.k]+'</i><b class="p132-ru">'+esc(f.c)+'</b>'+(f.j?'<small>'+esc(f.j)+'</small>':'')+(f.w?'<p>'+esc(f.w)+'</p>':'')+spk(f.c)+'</div>':'<div class="p132-c"><i>'+(x.h&&f.k==="ok"?"ヒントの文":LB[f.k])+'</i></div>')+'</div>';}).join("");
+      (f.c?'<div class="p132-c"><i>'+LB[f.k]+'</i><b class="p132-ru">'+esc(f.c)+'</b>'+(f.j?'<small>'+esc(f.j)+'</small>':'')+(f.w?'<p>'+esc(f.w)+'</p>':'')+spk(f.c)+(f.e?'<div class="p132-eg"><small>同じ形の例</small><b class="p132-ru">'+esc(f.e)+'</b>'+(f.ej?'<small>'+esc(f.ej)+'</small>':'')+spk(f.e)+'</div>':'')+'</div>':'<div class="p132-c"><i>'+(x.h&&f.k==="ok"?"ヒントの文":LB[f.k])+'</i></div>')+'</div>';}).join("");
   return '<div class="p132-box"><small>話した文の添削（'+n+'文 ・ 直した文 '+nf+'）</small>'+h+'</div>';
 }
 function endHtml(){
@@ -602,13 +652,13 @@ function endHtml(){
   if(busy)h+=row("AIのふりかえり",'<p>1文ずつ添削して、話す力の目安を出しています。1〜2分かかることがあります。閉じても、あとで「前の会話」から見られます。</p><span class="p132-dots"><i></i><i></i><i></i></span>');
   else if(serr||(r.rv&&t))h+='<div class="p132-e">'+esc(serr||"AIのふりかえりは、まだ作れていません")+'<button type="button" data-act="p132rev">ふりかえりをもう一度作る</button></div>';
   if(!busy)h+=lvHtml(r,t);
+  if(t&&t.pt&&t.pt.length&&!busy)h+=row("今回のポイント",t.pt.map(function(x){return '<div class="p132-pt">'+(x.t?'<b>'+esc(x.t)+'</b>':'')+'<p>'+esc(x.b)+'</p></div>';}).join(""));
+  if(r.ok&&!busy)h+=row("よくできたこと",'<p>'+esc(r.ok)+'</p>');
+  if(r.nx&&!busy)h+=row("次の会話で試すこと",'<p>'+esc(r.nx)+'</p>');
+  if(!busy)h+=recHtml(r);
   if(t&&t.fx&&!busy)h+=fxHtml(t);
   else if(r.mx.length)h+=row("直した文",r.mx.map(function(x){return '<div class="p132-mx"><s>'+esc(x[0])+'</s><b class="p132-ru">'+esc(x[1])+'</b>'+(x[2]?'<p>'+esc(x[2])+'</p>':'')+spk(x[1])+'</div>';}).join(""));
-  if(r.ok)h+=row("よくできたこと",'<p>'+esc(r.ok)+'</p>');
-  if(r.nx)h+=row("次の会話で試すこと",'<p>'+esc(r.nx)+'</p>');
-  if(r.w.length||(r.ww||[]).length)h+=row("つまった言葉（次の復習に入ります）",wd(r.w,r.ww));
   if(un)h+=row("使えた言葉 "+un+"語",wd(r.u));
-  if(uf)h+=row("使ったけれど、形を直した言葉",wd(r.uf));
   if(un||uf)h+='<p class="p132-s">数えるのは、自分で書いたロシア語の中の、単語帳にある言葉です。単語の定着率は、これまでどおりアプリの問題に正解したときだけ上がります。</p>';
   return h+'<button type="button" class="p132-go" data-act="p132close">ホームにもどる</button>'+(c&&c.id===r.id?'<button type="button" class="p132-sub" data-act="p132more">つづきを話す</button>':'')+'</div>';
 }
@@ -618,7 +668,7 @@ function histHtml(){
   var L=load().tk,x=P132.hid?L.filter(function(t){return t.id===P132.hid;})[0]:null;
   if(x)return top(x.tp,p98Md(x.d)+" ・ "+x.min+"分")+'<div class="p132-body p132-hl">'+x.m.map(function(m,i){return bubble(m,i,1);}).join("")+(p98Recs().some(function(r){return r.id===x.id;})?'<button type="button" class="p132-go" data-act="p132hrev" data-val="'+esc(x.id)+'">添削とふりかえりを見る</button>':'')+'<button type="button" class="p132-sub" data-act="p132del" data-val="'+esc(x.id)+'">'+(P132.dl===x.id?"もう一度押すと、この会話を消します":"この会話の文を消す")+'</button></div>';
   var pw=progLine();
-  return top("前の会話",null)+'<div class="p132-body">'+(pw?'<p class="p132-p"><b>'+pw+'</b></p>':'')+(L.length?L.map(function(t){return '<button type="button" class="p132-hr" data-act="p132hopen" data-val="'+esc(t.id)+'"><span>'+p98Md(t.d)+'</span><b>'+esc(t.tp)+'</b><em>'+t.min+'分</em></button>';}).join(""):'<p class="p132-s">まだ会話はありません。</p>')+'<p class="p132-s">新しい'+TKMAX+'回分の全文を残しています。</p></div>';
+  return top("前の会話",null)+'<div class="p132-body">'+(pw?'<p class="p132-p"><b>'+pw+'</b></p>':'')+(L.length?L.map(function(t){return '<button type="button" class="p132-hr" data-act="p132hopen" data-val="'+esc(t.id)+'"><span>'+p98Md(t.d)+'</span><b>'+esc(t.tp)+'</b><em>'+t.min+'分</em></button>';}).join(""):'<p class="p132-s">まだ会話はありません。</p>')+'<p class="p132-s">新しい会話の全文を、最大'+TKMAX+'回分まで残しています。</p></div>';
 }
 function draw(bottom){
   if(!P132.open)return;var m=el(),c=load().cur;
@@ -676,6 +726,11 @@ document.addEventListener("click",function(e){
     if(c.d!==todayKey()){if(!c.done)finish(1);var n0=newCur({t:c.tp,role:c.role,w:c.w});n0.m=c.m.map(function(z){var y={};Object.keys(z).forEach(function(k){y[k]=z[k];});y.o=1;return y;});c=s.cur=n0;}
     c.done=0;putLocal();P132.v="chat";P132.err="";draw(1);var l=c.m[c.m.length-1];if(l&&l.r==="u"&&!l.x){P132.err="前の文の返事が、まだ届いていません";P132.retry=1;draw(1);}}
   else if(a==="p132rev")endReview();
+  else if(a==="p132rw"){var rr=p98St().h.filter(function(x){return x.id===v;})[0],rw=rr?recWords(rr):{a:[],f:[]},ids=rw.a.concat(rw.f).map(function(x){return x[0];});
+    if(!ids.length){toast("復習する言葉は、もうありません");draw();return;}
+    close();ui.mixQueue=null;clearTransientUI();ui.bnav="wordbook";ui.view="word";ui.learnOpen=true;startSessionFromIds(ids,"会話のあとの復習");}
+  else if(a==="p132rg"){try{p72GuideOpen(v);}catch(_){}}
+  else if(a==="p132rp"){close();P71=null;p77GpStart(v);}
   else if(a==="p132stop"||a==="p132end")finish();
   else if(a==="p132send")send();
   else if(a==="p132retry"){unlock();reply();}
@@ -696,6 +751,9 @@ document.addEventListener("click",function(e){
   else if(a==="p132gpt"){close();p98Open("make");}
 },true);
 window.addEventListener("pagehide",function(){if(P132.open)putLocal();});
+var _gps=p77GpStart;p77GpStart=function(){if(P132.open)close();return _gps.apply(this,arguments);};
+/* ふりかえりの上に開いた文法書から、練習やレッスンへ進むときは、うしろの会話の画面を先に閉じる */
+window.addEventListener("click",function(e){if(!P132.open)return;var b=e.target.closest&&e.target.closest("#p72g [data-act]");if(b&&/^(p72gol|p72gram|p72fav)$/.test(b.getAttribute("data-act")))close();},true);
 
 /* ---- ほかの画面の入口と言葉をそろえる：学習タブの「AI会話」も同じ画面へ ---- */
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest('[data-act="openlearn"][data-val="p55talk"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();openTalk();},true);
@@ -744,6 +802,10 @@ window.p132Open=openTalk;
   '.p132-pl{font-size:13.5px;font-weight:700;margin:14px 4px 0}.p132-st{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px}.p132-st i{height:9px;border-radius:5px;background:var(--line)}.p132-st i.on{background:#7A5AF0}.p132-sl{display:grid;grid-template-columns:repeat(3,1fr);font-size:11.5px;color:var(--muted);margin-top:3px}.p132-box .p132-s{font-size:12.5px;margin:10px 0 0}.p132-box .p132-dots{margin-top:8px}'+
   '.p132-fx{padding:11px 0;border-top:1px solid var(--line)}.p132-fx:first-of-type{margin-top:8px}.p132-o{display:flex;gap:8px;font-size:15.5px;line-height:1.55;overflow-wrap:anywhere}.p132-o em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--muted);min-width:15px;padding-top:3px}.p132-c{margin:4px 0 0 23px;overflow-wrap:anywhere}.p132-c>i{display:inline-block;font-style:normal;font-size:11.5px;font-weight:800;border-radius:7px;padding:1px 8px;margin-bottom:3px;background:var(--card2);color:var(--muted)}.p132-c>b{display:block;font-size:17px;line-height:1.55}.p132-c>small{display:block;font-size:13px;color:var(--muted)}.p132-c>p{font-size:13.5px;line-height:1.75;margin:4px 0 0}'+
   '.k-ok .p132-c>i{background:#1E9152;color:#fff}.k-fix .p132-c>i{background:#A86F0B;color:#fff}.k-b .p132-c>i,.k-ja .p132-c>i{background:#2F6BD8;color:#fff}'+
+  'body.p132-on #p72g{z-index:240!important}.p132-rh{font-size:13.5px;font-weight:700;margin:16px 0 4px}.p132-rw{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line)}.p132-rw b{font-size:17px}.p132-rw span{font-size:14px}.p132-rw em{margin-left:auto;font-style:normal;font-size:12.5px;color:var(--muted)}'+
+  '.p132-rc .p132-go{margin-top:12px}.p132-rg{padding:10px 0;border-top:1px solid var(--line)}.p132-rg>b{font-size:16px}.p132-rg p{margin:4px 0 8px}.p132-rg>div{display:flex;gap:8px}.p132-rg .p132-sub{flex:1;margin:0}'+
+  '.p132-pt+.p132-pt{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.p132-pt b{font-size:16px}'+
+  '.p132-eg{margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--card2)}.p132-eg small{display:block;color:var(--muted);font-size:12.5px}.p132-eg b{font-size:16px}'+
   '.p132-mx{padding:8px 0 0;border-top:1px solid var(--line);margin-top:8px}.p132-mx s{display:block;font-size:14px;color:var(--muted)}.p132-mx b{font-size:17px}.p132-mx p{font-size:13.5px}'+
   '.p132-hr{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer}.p132-hr *{pointer-events:none}.p132-hr span,.p132-hr em{font-style:normal;font-size:12.5px;color:var(--muted)}.p132-hr b{flex:1;min-width:0;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
   var st=document.createElement("style");st.textContent=css;document.head.appendChild(st);
