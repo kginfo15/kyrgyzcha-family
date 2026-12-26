@@ -1,0 +1,422 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<meta name="format-detection" content="telephone=no">
+<title>詳細な条件から探す | ODA見える化サイト</title>
+<meta name="description" content="">
+<meta name="keywords" content="">
+<meta name="author" content="">
+<!-- CSS -->
+<link rel="stylesheet" type="text/css" href="common/css/normalize.css" media="all">
+<link rel="stylesheet" type="text/css" href="common/css/bootstrap.min.css" media="all">
+<link rel="stylesheet" type="text/css" href="common/css/layout_b.css" media="all">
+<script>
+let userAgent = window.navigator.userAgent;
+let ua = window.navigator.userAgent.toLowerCase();
+if(ua.indexOf('msie') != -1 || ua.indexOf('trident') != -1) {
+document.write('<link rel="stylesheet" type="text/css" href="common/css/hoge.css">');
+} else {
+document.write('<link rel="stylesheet" type="text/css" href="common/css/megamenu_mobile.css" media="all" />');
+}
+</script>
+<link rel="stylesheet" type="text/css" href="common/css/megamenu_pc.css" media="all" />
+<!-- JS -->
+<script src="common/js/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.5/dist/js.cookie.min.js"></script>
+<script src="common/js/accessibleMegaMenu.js"></script>
+<script src="common/js/main.js"></script>
+<script src="common/js/cookie.js"></script>
+<script src="https://j.wovn.io/1" data-wovnio="key=VxfUrm" async></script>
+<!-- Alpine Plugins -->
+<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+<!-- Alpine Core -->
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<link rel="stylesheet" type="text/css" href="common/css/oda-news.css" media="all" />
+<link rel="stylesheet" type="text/css" href="common/css/oda-header.css" media="all" />
+<link rel="icon" href="//www.jica.go.jp/favicon.ico">
+<script>
+<!-- Google Custom Search -->
+  (function() {
+    var cx = '014146215564963701238:bwckkysiys4';
+    var gcse = document.createElement('script');
+    gcse.type = 'text/javascript';
+    gcse.async = true;
+    gcse.src = 'https://cse.google.com/cse.js?cx=' + cx;
+    var s = document.getElementsByTagName('script')[0];
+    s.parentNode.insertBefore(gcse, s);
+  })();
+
+function getCountryInfo(id){
+    $.ajax({
+        type: 'POST',
+        url: 'country.json',
+        dataType: 'json',
+        success: function(json) {
+            displayResult(id, json);
+        }
+    });
+}
+
+function displayResult(id, json){
+    var req_data = json.data;
+    var obj;
+
+    switch(id){
+        case "area1":
+            obj = document.forms["odaSearch"].elements["country1"];
+            break;
+        case "area2":
+            obj = document.forms["odaSearch"].elements["country2"];
+            break;
+        case "area3":
+            obj = document.forms["odaSearch"].elements["country3"];
+            break;
+    }
+
+    obj.length = 0;
+    obj.options[0] = new Option("指定なし", "");
+
+    for(var i = 0, j = 1; i < req_data.length; i++){
+        if(req_data[i].area_name == document.getElementById(id).value) {
+            obj.options[j] = new Option(req_data[i].country_name, req_data[i].country_name);
+            j++;
+        }
+    }
+}
+
+function clearAll() {
+	//プロジェクト名
+	document.forms["odaSearch"].elements["anken"].value = "";
+
+	//対象地域
+	document.forms["odaSearch"].elements["area1"].selectedIndex = 0;
+	document.forms["odaSearch"].elements["area2"].selectedIndex = 0;
+	document.forms["odaSearch"].elements["area3"].selectedIndex = 0;
+
+	//国名
+	var obj1 = document.forms["odaSearch"].elements["country1"];
+	var obj2 = document.forms["odaSearch"].elements["country2"];
+	var obj3 = document.forms["odaSearch"].elements["country3"];
+
+	obj1.length = 0;
+	obj2.length = 0;
+	obj3.length = 0;
+
+	obj1.options[0] = new Option("指定なし", "");
+	obj2.options[0] = new Option("指定なし", "");
+	obj3.options[0] = new Option("指定なし", "");
+
+	//分野課題
+	document.forms["odaSearch"].elements["field1"].selectedIndex = 0;
+	document.forms["odaSearch"].elements["field2"].selectedIndex = 0;
+	document.forms["odaSearch"].elements["field3"].selectedIndex = 0;
+
+	//事業
+	document.forms["odaSearch"].elements["tech_ga"].checked   = false;
+	document.forms["odaSearch"].elements["oda_loan"].checked  = false;
+	document.forms["odaSearch"].elements["grant_aid"].checked = false;
+
+	//開始年度（西暦4桁）
+	document.forms["odaSearch"].elements["start_from"].value = "";
+	document.forms["odaSearch"].elements["start_to"].value   = "";
+}
+</script>
+</head>
+
+<body class="st-catIndex st-catIndex_scheme">
+<!-- Google Tag Manager -->
+<noscript><iframe src="//www.googletagmanager.com/ns.html?id=GTM-5RZ5NZ"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'//www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-5RZ5NZ');</script>
+<!-- End Google Tag Manager -->
+<div class="st-wrapper">
+<header>
+    <div class="disclaimer" x-data="{expanded:window.innerWidth > 767 ? true : false}" :class="expanded ? 'active': ''">
+        <div class="disclaimer-inner">
+            <h2>About Machine Translation</h2>
+            <div x-show="expanded" x-collapse.duration.500ms x-on:resize.window="expanded=window.innerWidth > 767 ? true : false">
+                <p class="disclaimer-desc"> This site uses machine translation. Please note that it may not always be accurate and may differ from the original Japanese text. <br />This website uses a generative AI </p>
+            </div>
+        </div>
+        <button class="disclaimer-arrow" @click="expanded = !expanded" :aria-expanded="expanded ? 'false' : 'true'" :aria-pressed="expanded ? 'false' : 'true'">
+            <svg viewBox="0 0 13 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M6.63604 7.77821L13 1.41425L11.5858 4.02905e-05L6.63606 4.94976L1.6863 -4.94537e-07L0.272088 1.41421L5.22185 6.36398L5.22183 6.364L6.63604 7.77821Z" fill="#454545" />
+            </svg>
+        </button>
+    </div>
+    <div class="header">
+        <div class="hd-inner d-flex justify-content-between align-items-center bg-white">
+            <p class="hd-logo"><a href="https://www.jica.go.jp/oda/"><img class="hd-logo_img" src="common/images/logo_oda.png" alt="ODA見える化サイト"></a></p>
+            <div class="hd-contents d-flex align-items-center">
+                <div class="hd-contents_inner">
+                    <ul class="hd-contents_menu">
+                        <li class="hd-contents_list hd-contents_list_siteMap bg-gray"><a class="hd-contents_link hd-contents_link_siteMap link-black noDeco" href="https://www.jica.go.jp/oda/sitemap/index.html">サイトマップ</a></li>
+                        <li class="hd-contents_list hd-contents_list_inquiry bg-paleyellow"><a class="hd-contents_link hd-contents_link_inquiry link-black noDeco" href="https://www2.jica.go.jp/ja/opinion/index.php">お問い合わせ</a></li>
+                    </ul>
+                </div>
+                <div id="searchBox" class="hd-contents_search" role="search"><gcse:searchbox-only resultsUrl="https://www.jica.go.jp/oda/search.html">Loading</gcse:searchbox-only></div>
+                    <p class="hd-logoJica"><a class="hd-logoJica_link" href="https://www.jica.go.jp/index.html" title="JICA独立行政法人国際協力機構ホームページへ"><img class="hd-logoJica_img" src="common/images/logo_jica.gif" alt="JICA独立行政法人国際協力機構ロゴ" width="50" height="41"></a></p>
+                </div>
+            </div>
+            <div class="gNav-wrapper">
+            <nav class="gNav megamenu bg-white" role="navigation">
+                <button class="gNav-toggle accessible-megamenu-toggle" aria-expanded="false" aria-pressed="false" aria-controls="">
+                    <span class="gNav-toggle_txt sr-only">メニュー</span>
+                    <span class="gNav-toggle_01 bg-000"></span>
+                    <span class="gNav-toggle_02 bg-000"></span>
+                    <span class="gNav-toggle_03 bg-000"></span>
+                </button>
+                <ol class="gNav-megaMenu accessible-megamenu js-accessible-megamenu bg-white">
+                    <li class="gNav-megaMenu_list accessible-megamenu-top-nav-item"><a class="gNav-megaMenu_link" href="https://www.jica.go.jp/oda/allsearch/index.html" role="button" aria-controls="" aria-expanded="false" tabindex="0">ODAとは</a></li>
+                    <li class="gNav-megaMenu_list accessible-megamenu-top-nav-item"><a class="gNav-megaMenu_link" href="https://www.jica.go.jp/oda/guide/index.html" role="button" aria-controls="" aria-expanded="false" tabindex="0">ODA見える化サイトについて</a></li>
+                    <li class="gNav-megaMenu_list accessible-megamenu-top-nav-item arrow_D"><a class="gNav-megaMenu_link" href="" id="accessible-megamenu-001" role="button" aria-controls="accessible-megamenu-002" aria-expanded="false" tabindex="0"><span class="ico-arrow_D">プロジェクトを探す</span></a>
+                        <div class="cols-3 gNav-megaMenu_panel accessible-megamenu-panel" id="accessible-megamenu-002" role="region" aria-expanded="false" aria-hidden="true" aria-labelledby="accessible-megamenu-001">
+                            <ol class="gNav-megaMenu_panel_menu">
+                                <li class="gNav-megaMenu_panel_list accessible-megamenu-panel-group"><a class="gNav-megaMenu_panel_link link-bluegreen" href="https://www.jica.go.jp/oda/regions/index.html"><img class="gNav-megaMenu_img gNav-megaMenu_img_01" src="common/images/findProject_01.png" alt="" />地域・国から探す</a></li>
+                                <li class="gNav-megaMenu_panel_list accessible-megamenu-panel-group"><a class="gNav-megaMenu_panel_link link-bluegreen" href="https://www.jica.go.jp/oda/issues/index.html"><img class="gNav-megaMenu_img" src="common/images/findProject_02.png" alt="" />取り組む課題から探す</a></li>
+                                <li class="gNav-megaMenu_panel_list accessible-megamenu-panel-group"><a class="gNav-megaMenu_panel_link link-bluegreen" href="https://www.jica.go.jp/oda/schemes/index.html"><img class="gNav-megaMenu_img" src="common/images/findProject_03.png" alt="" />協力形態から探す</a></li>
+                                <li class="gNav-megaMenu_panel_list accessible-megamenu-panel-group"><a class="gNav-megaMenu_panel_link link-bluegreen" href="https://www2.jica.go.jp/ja/oda/index.php"><img class="gNav-megaMenu_img" src="common/images/findProject_04.png" alt="" />詳細な条件から探す</a></li>
+                            </ol>
+                        </div>
+                    </li>
+                    <li class="gNav-megaMenu_list accessible-megamenu-top-nav-item"><a class="gNav-megaMenu_link" href="https://www.jica.go.jp/oda/photo/index.html" role="button" aria-controls="" aria-expanded="false" tabindex="0">写真貸出について</a></li>
+                    <li class="gNav-megaMenu_list gNav-megaMenu_list_siteMap accessible-megamenu-top-nav-item"><a class="gNav-megaMenu_link" href="https://www.jica.go.jp/oda/sitemap/index.html" role="button" aria-controls="" aria-expanded="false" tabindex="0">サイトマップ</a></li>
+                    <li class="gNav-megaMenu_list gNav-megaMenu_list_inquiry accessible-megamenu-top-nav-item"><a class="gNav-megaMenu_link" href="https://www2.jica.go.jp/ja/opinion/index.php" role="button" aria-controls="" aria-expanded="false" tabindex="0">お問い合わせ</a></li>
+                    <li class="gNav-megaMenu_list gNav-megaMenu_list_search accessible-megamenu-top-nav-item"><gcse:searchbox-only resultsUrl="https://www.jica.go.jp/oda/search.html">Loading</gcse:searchbox-only></li>
+                    <li class="gNav-megaMenu_list accessible-megamenu-top-nav-item gNav-megaMenu_list_menuClose"><button class="gNav-megaMenu_list_menuClose txt-white bg-black" type="button" name="button">メニューを閉じる</button></li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+</header>
+<div id='contents'>
+<main>
+<div class='st-main'>
+<article class='st-article'>
+<!-- Topic path -->
+<div class='st-topicPath'>
+<div class='container'>
+<div class='row st-topicPath_wrapper'>
+<div class='col-12 st-topicPath_inner'>
+<ul class='st-topicPath_menu'>
+<li class='st-topicPath_list'><a class='st-topicPath_link link-black' href='https://www.jica.go.jp/oda/index.html'>ホーム</a></li><li class='st-topicPath_list'><a class='st-topicPath_link link-black' href='https://www2.jica.go.jp/ja/oda/index.php'>詳細な条件から探す</a></li><li class='st-topicPath_list st-topicPath_list_current'>検索結果一覧</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<!-- Contents -->
+<section class='st-section st-purpose'>
+<!--Header-->
+<div class='st-purpose_header'>
+<div class='container'>
+<div class='row st-purpose_header_wrapper'>
+<div class='col-12 st-purpose_header_inner'>
+<h1 class='st-hd01 st-purpose_hd01'>検索結果一覧</h1>
+</div>
+</div>
+</div>
+</div>
+<!-- Contents -->
+<div class='st-purpose_contents'>
+<div class='container'>
+<div class='row st-purpose_wrapper'>
+<div class='col-12 st-purpose_inner'>
+<form action="" method="get" name="odaSearch" id="odaSearch"><fieldset title="write"><dl class="nolinkList"><dt><label for="title">プロジェクト名（プロジェクト名の一部だけでも検索可能です）</label></dt><dd><input name="anken" id="anken" value="" size="100" maxlength="200"></dd><dt><label for="regions">対象地域・国名</label></dt><dd>対象1：<br><select name="area1" id="area1" value="" onChange="getCountryInfo('area1')"><option value=''>指定なし</option><option value='アジア' selected >アジア</option><option value='大洋州'>大洋州</option><option value='中南米'>中南米</option><option value='アフリカ'>アフリカ</option><option value='中東'>中東</option><option value='欧州'>欧州</option></select><select name="country1" id="country1" value=""><option value=''>指定なし</option><option value='アジア地域' >アジア地域</option><option value='アゼルバイジャン' >アゼルバイジャン</option><option value='アフガニスタン' >アフガニスタン</option><option value='アルメニア' >アルメニア</option><option value='インド' >インド</option><option value='インドネシア' >インドネシア</option><option value='ウズベキスタン' >ウズベキスタン</option><option value='カザフスタン' >カザフスタン</option><option value='カンボジア' >カンボジア</option><option value='キルギス' selected>キルギス</option><option value='ジョージア' >ジョージア</option><option value='スリランカ' >スリランカ</option><option value='タイ' >タイ</option><option value='大韓民国' >大韓民国</option><option value='タジキスタン' >タジキスタン</option><option value='中華人民共和国' >中華人民共和国</option><option value='トルクメニスタン' >トルクメニスタン</option><option value='ネパール' >ネパール</option><option value='パキスタン' >パキスタン</option><option value='バングラデシュ' >バングラデシュ</option><option value='東ティモール' >東ティモール</option><option value='フィリピン' >フィリピン</option><option value='ブータン' >ブータン</option><option value='ベトナム' >ベトナム</option><option value='マレーシア' >マレーシア</option><option value='ミャンマー' >ミャンマー</option><option value='モルディブ' >モルディブ</option><option value='モンゴル' >モンゴル</option><option value='ラオス' >ラオス</option></select></dd><dd>対象2：<br><select name="area2" id="area2" value="" onChange="getCountryInfo('area2')"><option value='' selected >指定なし</option><option value='アジア'>アジア</option><option value='大洋州'>大洋州</option><option value='中南米'>中南米</option><option value='アフリカ'>アフリカ</option><option value='中東'>中東</option><option value='欧州'>欧州</option></select><select name="country2" id="country2" value=""><option value='' selected>指定なし</option></select></dd><dd>対象3：<br><select name="area3" id="area3" value="" onChange="getCountryInfo('area3')"><option value='' selected >指定なし</option><option value='アジア'>アジア</option><option value='大洋州'>大洋州</option><option value='中南米'>中南米</option><option value='アフリカ'>アフリカ</option><option value='中東'>中東</option><option value='欧州'>欧州</option></select><select name="country3" id="country3" value=""><option value='' selected>指定なし</option></select></dd><dt><label for="field">分野課題</label></dt><dd><select name="field1" id="field1" value=""><option value='' selected >指定なし</option><option value='cd001'>教育</option><option value='cd002'>保健医療</option><option value='cd003'>水資源・防災</option><option value='cd004'>ガバナンス</option><option value='cd005'>平和構築</option><option value='cd006'>社会保障</option><option value='cd007'>運輸交通</option><option value='cd008'>情報通信技術</option><option value='cd009'>資源・エネルギー</option><option value='cd010'>経済政策</option><option value='cd011'>民間セクター開発</option><option value='cd012'>農業開発／農村開発</option><option value='cd013'>自然環境保全</option><option value='cd014'>水産</option><option value='cd015'>ジェンダーと開発</option><option value='cd016'>都市開発・地域開発</option><option value='cd017'>貧困削減</option><option value='cd018'>環境管理</option><option value='cd019'>南南協力</option></select><select name="field2" id="field2" value=""><option value='' selected >指定なし</option><option value='cd001'>教育</option><option value='cd002'>保健医療</option><option value='cd003'>水資源・防災</option><option value='cd004'>ガバナンス</option><option value='cd005'>平和構築</option><option value='cd006'>社会保障</option><option value='cd007'>運輸交通</option><option value='cd008'>情報通信技術</option><option value='cd009'>資源・エネルギー</option><option value='cd010'>経済政策</option><option value='cd011'>民間セクター開発</option><option value='cd012'>農業開発／農村開発</option><option value='cd013'>自然環境保全</option><option value='cd014'>水産</option><option value='cd015'>ジェンダーと開発</option><option value='cd016'>都市開発・地域開発</option><option value='cd017'>貧困削減</option><option value='cd018'>環境管理</option><option value='cd019'>南南協力</option></select><select name="field3" id="field3" value=""><option value='' selected >指定なし</option><option value='cd001'>教育</option><option value='cd002'>保健医療</option><option value='cd003'>水資源・防災</option><option value='cd004'>ガバナンス</option><option value='cd005'>平和構築</option><option value='cd006'>社会保障</option><option value='cd007'>運輸交通</option><option value='cd008'>情報通信技術</option><option value='cd009'>資源・エネルギー</option><option value='cd010'>経済政策</option><option value='cd011'>民間セクター開発</option><option value='cd012'>農業開発／農村開発</option><option value='cd013'>自然環境保全</option><option value='cd014'>水産</option><option value='cd015'>ジェンダーと開発</option><option value='cd016'>都市開発・地域開発</option><option value='cd017'>貧困削減</option><option value='cd018'>環境管理</option><option value='cd019'>南南協力</option></select></dd><dt><label for="class">事業</label></dt><dd><label id="class1"><input type="checkbox" name="tech_ga" value="技術協力"> 技術協力</label>&nbsp;<label id="class2"><input type="checkbox" name="oda_loan" value="有償資金協力"> 有償資金協力</label>&nbsp;<label id="class3"><input type="checkbox" name="grant_aid" value="無償資金協力"> 無償資金協力</label></dd><dt><label for="FY">開始年度（西暦4桁）</label></dt><dd><input name="start_from" id="start_from" value="" size="10" maxlength="4"> 年度から&nbsp;<input name="start_to" id="start_to" value="" size="10" maxlength="4"> 年度まで</dd></dl></fieldset><input type="submit" name="search" value="検索">&nbsp;<input type="reset" name="reset" value="検索条件クリア" onClick="clearAll();return false;"></form><br>
+    <p>検索結果：49件が該当しました。</p>
+    <p class='a-right txtSmall'>事業形態の表記（技協＝技術協力、有償＝有償資金協力、無償＝無償資金協力）</p>
+    <table id='odaSearchResult'>
+      <tr>
+        <th width='35%'>プロジェクト名</th>
+        <th width='6%'>事業形態</th>
+        <th width='16%'>国名</th>
+        <th width='20%'>分野課題</th>
+        <th width='23%'>期間／締結年月</th>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2561350/index.html'>南部地域における中核病院医療機材整備計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>保健医療</td>
+<td width='23%'>贈与契約（G/A）：2025年12月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2561340/index.html'>カスピ海ルートとの連結性向上のためのビシュケク-オシュ道路ナリン川橋梁架け替え計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>運輸交通</td>
+<td width='23%'>贈与契約（G/A）：2025年12月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2560050/index.html'>電力システム運用・保守能力強化のための研修施設整備計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>資源・エネルギー</td>
+<td width='23%'>贈与契約（G/A）：2025年12月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/202313377/index.html'>衛星データ・領域化学輸送モデルを用いた大気汚染評価システムの開発と大気汚染および室内空気汚染対策に関する新拠点の形成</a></td>
+        <td width='6%'>技協</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>環境管理、保健医療</td>
+<td width='23%'>協力期間：2025年4月～2030年4月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2460280/index.html'>ビシュケク市内三次病院における医療機材整備計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>保健医療</td>
+<td width='23%'>贈与契約（G/A）：2024年8月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2460030/index.html'>国際空港航空交通管制施設整備計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>運輸交通</td>
+<td width='23%'>贈与契約（G/A）：2024年8月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2360250/index.html'>灌漑用水路の運用及び維持のための機材整備計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>農業開発／農村開発</td>
+<td width='23%'>贈与契約（G/A）：2023年12月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/202109438/index.html'>一村一品運動を通じた中央アジアにおける地場産業振興プロジェクト</a></td>
+        <td width='6%'>技協</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>農業開発／農村開発</td>
+<td width='23%'>協力期間：2023年4月～</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2260700/index.html'>バトケン州における道路維持管理機材及び舗装機材整備計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>運輸交通</td>
+<td width='23%'>贈与契約（G/A）：2023年3月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/2260230/index.html'>ビシュケク市およびチュイ州における医療機材整備計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>保健医療</td>
+<td width='23%'>贈与契約（G/A）：2023年2月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/201903141/index.html'>キルギス共和国日本人材開発センター・ビジネス人材育成・交流拠点機能強化プロジェクト</a></td>
+        <td width='6%'>技協</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>民間セクター開発</td>
+<td width='23%'>協力期間：2022年4月～2026年3月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/201903145/index.html'>非感染性疾患の早期発見・早期治療のためのパイロットリファラル体制強化プロジェクト</a></td>
+        <td width='6%'>技協</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>保健医療</td>
+<td width='23%'>協力期間：2022年3月～</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/201904278/index.html'>チュイ州世界遺産を活用した地域開発・観光促進プロジェクト</a></td>
+        <td width='6%'>技協</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>民間セクター開発</td>
+<td width='23%'>協力期間：2022年2月～2026年2月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/1860640/index.html'>ビシュケク-オシュ道路地吹雪対策計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>運輸交通</td>
+<td width='23%'>贈与契約（G/A）：2021年12月</td>
+      </tr>
+      <tr>
+        <td width='35%'><a href='http://www.jica.go.jp/oda/project/1860380/index.html'>タラス-タラズ道路ウルマラル川橋梁架け替え計画</a></td>
+        <td width='6%'>無償</td>
+        <td width='16%'>キルギス</td>
+        <td width='20%'>運輸交通</td>
+<td width='23%'>贈与契約（G/A）：2019年7月</td>
+      </tr>
+    </table>
+          <p id='searchList'>
+ <span><b>1</b></span>&nbsp; &nbsp;<a href="/ja/oda/index.php?area1=%E3%82%A2%E3%82%B8%E3%82%A2&amp;country1=%E3%82%AD%E3%83%AB%E3%82%AE%E3%82%B9&amp;search=%E6%A4%9C%E7%B4%A2&amp;p=2" class="wovn_add1" title="page 2">2</a>&nbsp; &nbsp;<a href="/ja/oda/index.php?area1=%E3%82%A2%E3%82%B8%E3%82%A2&amp;country1=%E3%82%AD%E3%83%AB%E3%82%AE%E3%82%B9&amp;search=%E6%A4%9C%E7%B4%A2&amp;p=3" class="wovn_add1" title="page 3">3</a>&nbsp; &nbsp;<a href="/ja/oda/index.php?area1=%E3%82%A2%E3%82%B8%E3%82%A2&amp;country1=%E3%82%AD%E3%83%AB%E3%82%AE%E3%82%B9&amp;search=%E6%A4%9C%E7%B4%A2&amp;p=4" class="wovn_add1" title="page 4">4</a>&nbsp;<a href="/ja/oda/index.php?area1=%E3%82%A2%E3%82%B8%E3%82%A2&amp;country1=%E3%82%AD%E3%83%AB%E3%82%AE%E3%82%B9&amp;search=%E6%A4%9C%E7%B4%A2&amp;p=2" class="wovn_add1" title="next page">次へ</a>          </p>
+<div id='mofaLink'>
+<ul class='linkList'>
+</ul>
+</div>
+<div id='moveLink'>
+<ul class='linkList'>
+<li><a href='https://www.jica.go.jp/oda/index.html'>ホームへ戻る</a></li>
+</ul>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</div>
+</main>
+</div>
+<!-- To page top -->
+<div class="st-pageTop bg-black"><a class="st-pageTop_link noDeco noCC" title="ページの先頭へもどる"></a></div>
+<!-- Cookie banner -->
+<div id="cookie_bnr">
+<div class="cookie_bnr-inner"
+><p id="cookie_bnr-text">JICAウェブサイトでは、提供するサービス向上のため、クッキー（Cookie）を使用しております。<br>このバナーを閉じる、または継続して閲覧することで、<a id="cookie_bnr-link" href="https://www.jica.go.jp/policy/privacy.html">プライバシー・ポリシー</a>に記載されているクッキーの使用に同意いただいたものとさせていただきます。</p>
+<button id="cookie_bnr-btn">閉じる</button>
+</div>
+</div>
+<div class="tp-contents_footer_wrapper">
+
+<!-- Footer -->
+<footer>
+<div class="footer">
+<div class="ft-contents_wrapper">
+<div class="ft-sns">
+<div class="container">
+                    <div class="col-12 ft-sns_wrapper">
+                        <div class="ft-sns_inner">
+                            <a href="https://x.com/share" class="ft-sns_button ft-sns_button-x" title="Xでつぶやく" rel="nofollow noopener" target="_blank">
+                                <img src="/ja/oda/common/images/icon_x.png" alt="Xでつぶやく">
+                            </a>
+                            <a href="http://www.facebook.com/share.php" class="ft-sns_button ft-sns_button-facebook" title="Facebookでシェア" rel="nofollow noopener" target="_blank">
+                                <img src="/ja/oda/common/images/icon_facebook.png" alt="Facebookでシェア">
+                            </a>
+                            <a href="https://www.linkedin.com/sharing/share-offsite/" class="ft-sns_button ft-sns_button-linkedin" title="LinkedInでシェア" rel="nofollow noopener" target="_blank">
+                                <img src="/ja/oda/common/images/icon_linkedin.png" alt="LinkedInでシェア">
+                            </a>
+                        </div>
+                    </div>
+</div>
+</div>
+<div class="ft-contents">
+<ul class="ft-contents_menu d-flex align-items-center flex-wrap">
+<li class="ft-contents_list link-white"><a class="ft-contents_link link-white" href="https://www.jica.go.jp/policy/index.html">サイトポリシー</a></li>
+<li class="ft-contents_list link-white"><a class="ft-contents_link link-white" href="https://www.jica.go.jp/policy/privacy.html">プライバシーポリシー</a></li>
+<li class="ft-contents_list link-white"><a class="ft-contents_link link-white" href="https://www.jica.go.jp/disc/index.html">情報公開</a></li>
+<li class="ft-contents_list link-white"><a class="ft-contents_link link-white" href="https://www.jica.go.jp/disc/personal/index.html">個人情報保護</a></li>
+</ul>
+</div>
+</div>
+<p class="ft-copyright_wrapper"><small class="ft-copyright txt-white">Copyright © <script>document.write(new Date().getFullYear());</script> Japan International Cooperation Agency</small></p>
+</div>
+</footer>
+</div>
+<!-- JS -->
+<script src="common/js/pageTop.js"></script>
+<script src="common/js/toggle.js"></script>
+</script>
+</div>
+</body>
+</html>
