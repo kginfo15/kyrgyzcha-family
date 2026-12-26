@@ -300,3 +300,12 @@ python3 -I src/kg/build_kg.py russian/index.html index.html kyrgyz/index.html
 
 ### 2026-12-26 キルギス語：選択肢のスピーカー
 - 選択肢がキルギス語の問題（「キルギス語でどう言う？」・穴埋め・到達テスト）は、選ぶ前に聞けるボタンを各選択肢の横に置いた（`phase131_ky_100d.js` の6）。録音のない選択肢が混じる問題には、どれにも付けない。
+
+## 声で話すロシア語（voice-ru/、2026-12-26、本体とは別のページ）
+
+- Yuta の要望「音声会話でより自然な会話をしたい」。claude.ai のページからは外のAIに音声を送れず、iPhone の音声認識（SpeechRecognition）は iOS 27 で無音になる不具合が続いている（WebKit bug 321436）ため、GitHub Pages に置く別ページにした。本体（russian/）と学習記録には触れない。
+- 直すのは `src/voice/voice.src.html`。`python3 -I src/voice/build.py` で `voice-ru/index.html` ができる。単語の表 `words.json` は `src/voice/make_words.js`（本体の単語帳と変化形から作る）。単語を足したら作り直す。
+- 流れ：録音（MediaRecorder）→ 静かになったら Gemini に音声のまま送る → 返事 `HEARD/RU/JA/FIX/WHY/NOTE/HINT` を少しずつ受け取り、RU が届いた時点で iPhone の声で読む → 読み終わったら自動で続けて聞く。終わると1文ずつの添削と話す力の目安（決まりは phase132_ai と同じ）。
+- 鍵：使う人が画面で入れ、localStorage `ruvoice_key` にだけ保存。コードには書かない（build.py が鍵らしい文字を見つけると止まる）。通信先は CSP で Google だけに限っている。記録は `ruvoice_v1`（端末だけ、新しい30回）。
+- 本体への戻し方：ふりかえりの「記録をコピーする」→ 本体の「AIと話す」→「声だけで続けて話したいとき」→「② レポート」に貼る（p98Parse が読める形。確認ずみ）。
+- 未確認：本物の Gemini の返事（鍵がないため模擬の返事で点検）、本物の iPhone のマイクと読み上げ。
